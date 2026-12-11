@@ -176,6 +176,10 @@ public sealed class EditorEngineController : IDisposable
                 "paint.updateBrush" => UpdatePaintBrushCmd(req.Payload ?? default),
                 "paint.addLayer" => AddPaintLayerCmd(req.Payload ?? default),
                 "paint.removeLayer" => RemovePaintLayerCmd(req.Payload ?? default),
+                "paint.moveLayer" => MovePaintLayerCmd(req.Payload ?? default),
+                "paint.updateLayer" => UpdatePaintLayerCmd(req.Payload ?? default),
+                "paint.resetLayerDefaults" => ResetPaintLayerDefaultsCmd(),
+                "paint.setDebugMask" => SetPaintDebugMaskCmd(req.Payload ?? default),
                 "paint.selectLayer" => SelectPaintLayerCmd(req.Payload ?? default),
                 "paint.fillLayer" => FillPaintLayerCmd(),
                 "paint.undo" => UndoPaintCmd(),
@@ -2904,7 +2908,25 @@ public sealed class EditorEngineController : IDisposable
             l.Visible,
             l.Locked,
             l.Intensity,
-            l.HeightBlendContrast
+            l.HeightBlendContrast,
+            l.CategoryKey,
+            l.ResolutionLabel,
+            l.PhysicalScaleMeters,
+            l.NormalStrength,
+            l.RoughnessScale,
+            l.HeightInfluence,
+            l.AutoDistribution,
+            l.SlopeMinDegrees,
+            l.SlopeMaxDegrees,
+            l.AltitudeMinMeters,
+            l.AltitudeMaxMeters,
+            l.CurvatureInfluence,
+            l.RegionalVariationStrength,
+            l.AntiTilingEnabled,
+            l.AntiTilingQuality,
+            l.TriplanarEnabled,
+            l.PreserveUvDirection,
+            l.BlendPriority
         }).ToList();
 
         var installedMaterials = catalog
@@ -2932,6 +2954,7 @@ public sealed class EditorEngineController : IDisposable
             installedMaterials,
             tuning = _terrainEditor.Layer1Tuning,
             diagnostics = _renderer.GetTerrainMaterialDiagnostics(),
+            vramDiagnostics = _renderer.GetTerrainVramDiagnostics(),
             customPresets = _customMaterialPresets.Keys.OrderBy(k => k).ToList(),
             canUndo = hist?.CanUndo ?? false,
             canRedo = hist?.CanRedo ?? false
@@ -3010,6 +3033,93 @@ public sealed class EditorEngineController : IDisposable
             {
                 _terrainEditor.RemoveMaterialLayer(terrain, GetActiveOrValidationProjectDir(), PayloadString(payload, "layerId", ""));
                 SyncRenderablesLocked();
+            }
+        }
+        return GetPaintState();
+    }
+
+    private object MovePaintLayerCmd(JsonElement payload)
+    {
+        lock (_sceneLock)
+        {
+            var terrain = ActivePaintTerrain();
+            if (terrain is not null)
+            {
+                int delta = payload.TryGetProperty("delta", out var dEl) ? dEl.GetInt32() : 0;
+                _terrainEditor.MoveMaterialLayer(terrain, GetActiveOrValidationProjectDir(), PayloadString(payload, "layerId", ""), delta);
+                SyncRenderablesLocked();
+            }
+        }
+        return GetPaintState();
+    }
+
+    private object UpdatePaintLayerCmd(JsonElement payload)
+    {
+        lock (_sceneLock)
+        {
+            var terrain = ActivePaintTerrain();
+            if (terrain is not null)
+            {
+                string layerId = PayloadString(payload, "layerId", "");
+                _terrainEditor.UpdateMaterialLayer(terrain, GetActiveOrValidationProjectDir(), layerId, layer =>
+                {
+                    if (payload.TryGetProperty("physicalScaleMeters", out var v)) layer.PhysicalScaleMeters = Math.Clamp(v.GetSingle(), 0.25f, 64f);
+                    if (payload.TryGetProperty("normalStrength", out v)) layer.NormalStrength = Math.Clamp(v.GetSingle(), 0f, 3f);
+                    if (payload.TryGetProperty("roughnessScale", out v)) layer.RoughnessScale = Math.Clamp(v.GetSingle(), 0.1f, 3f);
+                    if (payload.TryGetProperty("heightInfluence", out v)) layer.HeightInfluence = Math.Clamp(v.GetSingle(), 0f, 2f);
+                    if (payload.TryGetProperty("heightBlendContrast", out v)) layer.HeightBlendContrast = Math.Clamp(v.GetSingle(), 0f, 1.5f);
+                    if (payload.TryGetProperty("intensity", out v)) layer.Intensity = Math.Clamp(v.GetSingle(), 0f, 2f);
+                    if (payload.TryGetProperty("autoDistribution", out v)) layer.AutoDistribution = v.GetBoolean();
+                    if (payload.TryGetProperty("slopeMinDegrees", out v)) layer.SlopeMinDegrees = Math.Clamp(v.GetSingle(), 0f, 90f);
+                    if (payload.TryGetProperty("slopeMaxDegrees", out v)) layer.SlopeMaxDegrees = Math.Clamp(v.GetSingle(), 0f, 90f);
+                    if (payload.TryGetProperty("altitudeMinMeters", out v)) layer.AltitudeMinMeters = v.GetSingle();
+                    if (payload.TryGetProperty("altitudeMaxMeters", out v)) layer.AltitudeMaxMeters = v.GetSingle();
+                    if (payload.TryGetProperty("curvatureInfluence", out v)) layer.CurvatureInfluence = Math.Clamp(v.GetSingle(), -1f, 1f);
+                    if (payload.TryGetProperty("antiTilingEnabled", out v)) layer.AntiTilingEnabled = v.GetBoolean();
+                    if (payload.TryGetProperty("antiTilingQuality", out v)) layer.AntiTilingQuality = Math.Clamp(v.GetInt32(), 0, 3);
+                    if (payload.TryGetProperty("triplanarEnabled", out v)) layer.TriplanarEnabled = v.GetBoolean();
+                    if (payload.TryGetProperty("visible", out v)) layer.Visible = v.GetBoolean();
+                });
+                SyncRenderablesLocked();
+                if (_activeProject is not null) MarkDirtyLocked();
+            }
+        }
+        return GetPaintState();
+    }
+
+    private object ResetPaintLayerDefaultsCmd()
+    {
+        lock (_sceneLock)
+        {
+            var terrain = ActivePaintTerrain();
+            if (terrain is not null)
+            {
+                _terrainEditor.ResetLayerStackDefaults(terrain, GetActiveOrValidationProjectDir());
+                SyncRenderablesLocked();
+                if (_activeProject is not null) MarkDirtyLocked();
+            }
+        }
+        return GetPaintState();
+    }
+
+    private object SetPaintDebugMaskCmd(JsonElement payload)
+    {
+        lock (_sceneLock)
+        {
+            var scene = _activeProject?.Scene ?? _validationScene;
+            if (scene is not null)
+            {
+                int slotIndex = payload.TryGetProperty("slotIndex", out var sEl) ? sEl.GetInt32() : -1;
+                scene.Environment.DebugView = slotIndex switch
+                {
+                    0 => DebugViewMode.MaterialLayer0Weight,
+                    1 => DebugViewMode.MaterialLayer1Weight,
+                    2 => DebugViewMode.MaterialLayer2Weight,
+                    3 => DebugViewMode.MaterialLayer3Weight,
+                    4 => DebugViewMode.MaterialLayer4Weight,
+                    _ => DebugViewMode.Lit
+                };
+                SyncRendererSettingsLocked(scene, _activeProject?.EditorLayout ?? new EditorLayoutSettings());
             }
         }
         return GetPaintState();

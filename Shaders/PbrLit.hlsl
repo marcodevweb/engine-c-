@@ -174,6 +174,17 @@ cbuffer LitObjectCB : register(b1)
     float  gObjectUvScale;
 };
 
+cbuffer TerrainLayersCB : register(b3)
+{
+    float4 gLayerParamsA[5]; // x=PhysicalScaleMeters, y=NormalStrength, z=RoughnessScale, w=HeightInfluence
+    float4 gLayerParamsB[5]; // x=SlopeMinDeg, y=SlopeMaxDeg, z=AltitudeMinM, w=AltitudeMaxM
+    float4 gLayerParamsC[5]; // x=CurvatureInfluence, y=RegionalVariationStrength, z=ManualPaintPriority, w=Intensity
+    int4   gLayerFlags[5];   // x=Bitmask(1=Enabled,2=Auto,4=AntiTiling,8=Triplanar,16=Directional,32=NormalGL,64=HasTex), y=AntiQuality, z=Priority, w=Seed
+    float4 gGlobalBlendParams; // x=HeightBlendWidth, y=HeightInfluence, z=ManualPaintPriority, w=DistanceCullingMeters
+    float4 gGlobalScaleParams; // x=MinLayerContribution, y=MesoScaleMeters, z=MacroScaleMeters, w=ActiveLayerCount
+    int4   gGlobalLayerFlags;  // x=MultiLayerIndependentEnabled, y=CurvatureMapEnabled, z=CurvatureTexSize, w=Reserved
+};
+
 Texture2DArray<float>        gShadowCascades   : register(t0);
 Texture2D<float>             gAoTex            : register(t1);
 Texture2D<float4>            gSkyViewLUT       : register(t2);
@@ -195,6 +206,19 @@ Texture2D<float4>            gLayer1MesoModulation : register(t17);
 Texture2D<float4>            gLayer1RegionalModulation : register(t18);
 Texture2D<float4>            gLayer1MacroModulation : register(t19);
 Texture2D<float4>            gLayer1MesoNormal : register(t20);
+Texture2D<float4>            gTerrainSec1Albedo     : register(t21);
+Texture2D<float4>            gTerrainSec1Normal     : register(t22);
+Texture2D<float4>            gTerrainSec1PackedRaoH : register(t23);
+Texture2D<float4>            gTerrainSec2Albedo     : register(t24);
+Texture2D<float4>            gTerrainSec2Normal     : register(t25);
+Texture2D<float4>            gTerrainSec2PackedRaoH : register(t26);
+Texture2D<float4>            gTerrainSec3Albedo     : register(t27);
+Texture2D<float4>            gTerrainSec3Normal     : register(t28);
+Texture2D<float4>            gTerrainSec3PackedRaoH : register(t29);
+Texture2D<float4>            gTerrainSec4Albedo     : register(t30);
+Texture2D<float4>            gTerrainSec4Normal     : register(t31);
+Texture2D<float4>            gTerrainSec4PackedRaoH : register(t32);
+Texture2D<float4>            gTerrainCurvatureMap   : register(t33);
 
 SamplerState           gLinearClamp      : register(s0);
 SamplerComparisonState gShadowCmpSampler : register(s1);
@@ -347,6 +371,84 @@ float WorldCellular2D(float2 p)
 #include "PbrMaterialSampling.hlsli"
 #include "PbrMultiscale.hlsli"
 #include "PbrStochasticSampling.hlsli"
+#include "TerrainMaterialDistribution.hlsli"
+
+void SampleIndependentSecondaryTerrainLayer(
+    Texture2D<float4> texAlb,
+    Texture2D<float4> texNrm,
+    Texture2D<float4> texRaoH,
+    float2 worldXZ,
+    float2 worldXZ_dx,
+    float2 worldXZ_dy,
+    float3 worldPos,
+    float3 geomN,
+    float3 T_world,
+    float3 B_world,
+    float2 triUvX, float2 triDxX, float2 triDyX, float triSignX,
+    float2 triUvZ, float2 triDxZ, float2 triDyZ, float triSignZ,
+    float slope01,
+    float camDist,
+    float4 paramsA,
+    int4 flags,
+    out float3 outAlb,
+    out float3 outWorldN,
+    out float3 outRaoH)
+{
+    float scaleM = max(paramsA.x, 0.1f);
+    float2 uv = worldXZ / scaleM;
+    float2 ddxUv = worldXZ_dx / scaleM;
+    float2 ddyUv = worldXZ_dy / scaleM;
+    bool allowRot = (flags.x & 16) == 0;
+    bool normalGL = (flags.x & 32) != 0;
+    int tier = ((flags.x & 4) != 0 && camDist < 180.0f) ? flags.y : 0;
+    if (camDist > 90.0f && tier > 1) tier = 1;
+
+    float3 nTS;
+    SampleLayerHexStochasticPBR(
+        texAlb, texNrm, texRaoH, uv, ddxUv, ddyUv,
+        gLayer1ContrastPreservation, allowRot, tier, flags.w, normalGL,
+        outAlb, nTS, outRaoH);
+
+    // Transform tangent-space normal into common World Space first
+    float3 tN = float3(nTS.x * paramsA.y, nTS.y * paramsA.y, max(nTS.z, 0.1f));
+    outWorldN = normalize(T_world * tN.x + B_world * tN.y + geomN * tN.z);
+
+    // Selective side-wall triplanar projection for steep rock outcrops (combines in world space!)
+    if ((flags.x & 8) != 0 && slope01 > 0.22f && camDist < 260.0f)
+    {
+        float triFactor = smoothstep(0.22f, 0.56f, slope01);
+        float xzScale = max(gLayer1PhysicalTextureSize / scaleM, 0.1f);
+        float2 uvX = triUvX * xzScale;
+        float2 dxX = triDxX * xzScale;
+        float2 dyX = triDyX * xzScale;
+        float2 uvZ = triUvZ * xzScale;
+        float2 dxZ = triDxZ * xzScale;
+        float2 dyZ = triDyZ * xzScale;
+
+        float3 blendW = pow(abs(geomN), 4.0f);
+        float sideSum = max(blendW.x + blendW.z, 1e-4f);
+        float wx = blendW.x / sideSum;
+        float wz = blendW.z / sideSum;
+
+        float3 albSide = SampleTerrainAnisoGrad(texAlb, uvX, dxX, dyX).rgb * wx +
+                         SampleTerrainAnisoGrad(texAlb, uvZ, dxZ, dyZ).rgb * wz;
+        float3 raoSide = SampleTerrainAnisoGrad(texRaoH, uvX, dxX, dyX).rgb * wx +
+                         SampleTerrainAnisoGrad(texRaoH, uvZ, dxZ, dyZ).rgb * wz;
+        float3 nX = DecodeBc5Normal(SampleTerrainAnisoGrad(texNrm, uvX, dxX, dyX));
+        float3 nZ = DecodeBc5Normal(SampleTerrainAnisoGrad(texNrm, uvZ, dxZ, dyZ));
+        if (normalGL) { nX.y = -nX.y; nZ.y = -nZ.y; }
+        nX.xy *= paramsA.y; nZ.xy *= paramsA.y;
+        float3 wNX = normalize(float3(triSignX * nX.z, nX.y, -triSignX * nX.x));
+        float3 wNZ = normalize(float3(triSignZ * nZ.x, nZ.y, triSignZ * nZ.z));
+        float3 wNSide = normalize(wNX * wx + wNZ * wz);
+
+        outAlb = lerp(outAlb, albSide, triFactor);
+        outRaoH = lerp(outRaoH, raoSide, triFactor);
+        outWorldN = normalize(lerp(outWorldN, wNSide, triFactor));
+    }
+
+    outRaoH.r = clamp(outRaoH.r * paramsA.z, 0.06f, 1.0f);
+}
 
 
 
@@ -797,6 +899,9 @@ float layer1ClearCoat = 0.0f;
     float3 layer1RegionalFactorDebug = 1.0f.xxx;
     float3 layer1MacroFactorDebug = 1.0f.xxx;
     float3 layer1MultiLayerMaskDebug = 0.0f.xxx;
+    float  v34LayerW0 = 1.0f, v34LayerW1 = 0.0f, v34LayerW2 = 0.0f, v34LayerW3 = 0.0f, v34LayerW4 = 0.0f;
+    float  v34SlopeDebug = 0.0f, v34AltDebug = 0.0f, v34CurvDebug = 0.5f;
+    int    v34BranchCount = 1;
 
     // Derivatives are evaluated unconditionally before material/map branches so
     // SampleGrad remains well-defined across divergent terrain-painting and mesh lanes.
@@ -807,6 +912,8 @@ float layer1ClearCoat = 0.0f;
     float2 meshObjectDx = ddx(meshObjectUv);
     float2 meshObjectDy = ddy(meshObjectUv);
     float2 terrainWorldXZ = input.WorldPos.xz - gTerrainWorldRectXZ.xy;
+    float2 worldXZ_dx = ddx(terrainWorldXZ);
+    float2 worldXZ_dy = ddy(terrainWorldXZ);
     float2 terrainNearUv = (terrainWorldXZ / max(gLayer1Tiling, 0.1f)) * float2(gLayer1ScaleX, gLayer1ScaleY) + gLayer1UvOffset;
     float cNearRot = cos(gLayer1RotationRad), sNearRot = sin(gLayer1RotationRad);
     terrainNearUv = Rotate2D(terrainNearUv, cNearRot, sNearRot);
@@ -854,9 +961,9 @@ float layer1ClearCoat = 0.0f;
         float2 rectSize = max(gTerrainWorldRectXZ.zw - gTerrainWorldRectXZ.xy, float2(1.0f, 1.0f));
         float2 terrainUv = saturate((input.WorldPos.xz - gTerrainWorldRectXZ.xy) / rectSize);
         float4 wSample = gTerrainWeightMap.SampleLevel(gLinearClamp, terrainUv, 0);
-        float rawW = wSample.g;
+        float rawW = max(wSample.g, max(wSample.b, wSample.a));
 
-        if (rawW > 0.001f)
+        if (rawW > 0.001f || gGlobalLayerFlags.x != 0)
         {
             float camDist = materialCameraDistance;
             float3 L_world = normalize(gLitSunDirToSky);
@@ -918,7 +1025,7 @@ float layer1ClearCoat = 0.0f;
                     float3 regNrm = DecodeBc5Normal(SampleTerrainAnisoGrad(gLayer1Normal, pomUv, nearDdx, nearDdy));
                     float3 regRaoH = SampleTerrainAnisoGrad(gLayer1PackedRaoH, pomUv, nearDdx, nearDdy).rgb;
                     float3 regMetalCoat = SampleTerrainAnisoGrad(gLayer1PackedMetalCoat, pomUv, nearDdx, nearDdy).rgb;
-                    float3 regClearCoatRough = SampleTerrainAnisoGrad(gLayer1ClearCoatRough, pomUv, nearDdx, ddy(pomUv)).rgb;
+                    float3 regClearCoatRough = SampleTerrainAnisoGrad(gLayer1ClearCoatRough, pomUv, nearDdx, nearDdy).rgb;
                     float3 regEmissive = SampleTerrainAnisoGrad(gLayer1Emissive, pomUv, nearDdx, nearDdy).rgb;
                     float sb = saturate(gLayer1StochasticBlend);
                     nearAlb = lerp(regAlb, hexAlb, sb);
@@ -1007,9 +1114,103 @@ float layer1ClearCoat = 0.0f;
                 layer1MedAlbDebug = texAlb;
             }
 
-            // Physical Multi-Layer Geological Strata Composition (Primary Ground079S + Gravel Beds + Fine Sediment + Rock)
+            // Physical Multi-Layer Geological Strata Composition
             float multiStrength = saturate(gLayer1MultiLayerStrength);
-            if (multiStrength > 0.01f)
+            if (gGlobalLayerFlags.x != 0)
+            {
+                // V3.4: Truly independent CC0 PBR material layers (Terra Original + Terra Fina + Cascalho + Rocha Exposta + Sedimentos)
+                float3 geomN = N;
+                float slope01 = ComputeTerrainSlope01(geomN);
+                float slopeDeg = ComputeTerrainSlopeDegrees(geomN);
+                float altNorm = ComputeNormalizedAltitude01(input.WorldPos.y, gTerrainHeightRange);
+                float sCurv, concavity, ridge, flow;
+                SampleWorldCurvatureAndBasins(
+                    gTerrainCurvatureMap, gLinearClamp, terrainUv, gGlobalLayerFlags.y != 0,
+                    geomN, input.WorldPos.xz, input.WorldPos.y, gTerrainHeightRange,
+                    sCurv, concavity, ridge, flow);
+                v34SlopeDebug = slope01;
+                v34AltDebug = altNorm;
+                v34CurvDebug = sCurv * 0.5f + 0.5f;
+
+                // Evaluate Layer 0 world-space normal before combining with independent layers
+                float3 tN0 = float3(texNrmTS.x * gLayer1NormalStrength, texNrmTS.y * gLayer1NormalStrength, texNrmTS.z);
+                float3 worldN0 = normalize(T_world * tN0.x + B_world * tN0.y + geomN * max(tN0.z, 0.1f));
+
+                // Candidate weights combining world-space geological rules and manual painted weights
+                float minContrib = max(gGlobalScaleParams.x, 0.002f);
+                float distFadeShort = 1.0f - smoothstep(gGlobalBlendParams.w * 0.7f, gGlobalBlendParams.w, camDist);
+
+                float auto1 = EvaluateTerrainLayerAutoMask(input.WorldPos, slopeDeg, sCurv, concavity, ridge, flow, gLayerParamsB[1], gLayerParamsC[1], gLayerFlags[1]);
+                float auto2 = EvaluateTerrainLayerAutoMask(input.WorldPos, slopeDeg, sCurv, concavity, ridge, flow, gLayerParamsB[2], gLayerParamsC[2], gLayerFlags[2]) * lerp(0.35f, 1.0f, distFadeShort);
+                float auto3 = EvaluateTerrainLayerAutoMask(input.WorldPos, slopeDeg, sCurv, concavity, ridge, flow, gLayerParamsB[3], gLayerParamsC[3], gLayerFlags[3]);
+                float auto4 = EvaluateTerrainLayerAutoMask(input.WorldPos, slopeDeg, sCurv, concavity, ridge, flow, gLayerParamsB[4], gLayerParamsC[4], gLayerFlags[4]);
+
+                float manPrio = gGlobalBlendParams.z;
+                float cw1 = ((gLayerFlags[1].x & 64) != 0 && (gLayerFlags[1].x & 1) != 0) ? CombineManualAndAutoLayerWeight(0.0f, auto1, manPrio) : 0.0f;
+                float cw2 = ((gLayerFlags[2].x & 64) != 0 && (gLayerFlags[2].x & 1) != 0) ? CombineManualAndAutoLayerWeight(wSample.b, auto2, manPrio) : 0.0f;
+                float cw3 = ((gLayerFlags[3].x & 64) != 0 && (gLayerFlags[3].x & 1) != 0) ? CombineManualAndAutoLayerWeight(wSample.a, auto3, manPrio) : 0.0f;
+                float cw4 = ((gLayerFlags[4].x & 64) != 0 && (gLayerFlags[4].x & 1) != 0) ? CombineManualAndAutoLayerWeight(0.0f, auto4, manPrio) : 0.0f;
+                float cw0 = max(wSample.g, 0.35f) * max(1.0f - max(cw3, cw4) * 0.65f, 0.15f);
+
+                float3 a1 = texAlb, n1 = worldN0, r1 = texRaoH;
+                float3 a2 = texAlb, n2 = worldN0, r2 = texRaoH;
+                float3 a3 = texAlb, n3 = worldN0, r3 = texRaoH;
+                float3 a4 = texAlb, n4 = worldN0, r4 = texRaoH;
+
+                if (cw1 >= minContrib)
+                {
+                    SampleIndependentSecondaryTerrainLayer(
+                        gTerrainSec1Albedo, gTerrainSec1Normal, gTerrainSec1PackedRaoH,
+                        terrainWorldXZ, worldXZ_dx, worldXZ_dy, input.WorldPos, geomN, T_world, B_world,
+                        triUvX, triDxX, triDyX, triSignX, triUvZ, triDxZ, triDyZ, triSignZ,
+                        slope01, camDist, gLayerParamsA[1], gLayerFlags[1], a1, n1, r1);
+                    v34BranchCount++;
+                }
+                if (cw2 >= minContrib)
+                {
+                    SampleIndependentSecondaryTerrainLayer(
+                        gTerrainSec2Albedo, gTerrainSec2Normal, gTerrainSec2PackedRaoH,
+                        terrainWorldXZ, worldXZ_dx, worldXZ_dy, input.WorldPos, geomN, T_world, B_world,
+                        triUvX, triDxX, triDyX, triSignX, triUvZ, triDxZ, triDyZ, triSignZ,
+                        slope01, camDist, gLayerParamsA[2], gLayerFlags[2], a2, n2, r2);
+                    v34BranchCount++;
+                }
+                if (cw3 >= minContrib)
+                {
+                    SampleIndependentSecondaryTerrainLayer(
+                        gTerrainSec3Albedo, gTerrainSec3Normal, gTerrainSec3PackedRaoH,
+                        terrainWorldXZ, worldXZ_dx, worldXZ_dy, input.WorldPos, geomN, T_world, B_world,
+                        triUvX, triDxX, triDyX, triSignX, triUvZ, triDxZ, triDyZ, triSignZ,
+                        slope01, camDist, gLayerParamsA[3], gLayerFlags[3], a3, n3, r3);
+                    v34BranchCount++;
+                }
+                if (cw4 >= minContrib)
+                {
+                    SampleIndependentSecondaryTerrainLayer(
+                        gTerrainSec4Albedo, gTerrainSec4Normal, gTerrainSec4PackedRaoH,
+                        terrainWorldXZ, worldXZ_dx, worldXZ_dy, input.WorldPos, geomN, T_world, B_world,
+                        triUvX, triDxX, triDyX, triSignX, triUvZ, triDxZ, triDyZ, triSignZ,
+                        slope01, camDist, gLayerParamsA[4], gLayerFlags[4], a4, n4, r4);
+                    v34BranchCount++;
+                }
+
+                float bw0, bw1, bw2, bw3, bw4;
+                ComputeHeightBlendWeights5(
+                    cw0, cw1, cw2, cw3, cw4,
+                    texRaoH.b, r1.b, r2.b, r3.b, r4.b,
+                    (float)gLayerFlags[0].z, (float)gLayerFlags[1].z, (float)gLayerFlags[2].z, (float)gLayerFlags[3].z, (float)gLayerFlags[4].z,
+                    gGlobalBlendParams.y, gGlobalBlendParams.x,
+                    bw0, bw1, bw2, bw3, bw4);
+
+                texAlb = texAlb * bw0 + a1 * bw1 + a2 * bw2 + a3 * bw3 + a4 * bw4;
+                texRaoH = texRaoH * bw0 + r1 * bw1 + r2 * bw2 + r3 * bw3 + r4 * bw4;
+                float3 blendedWorldN = BlendWorldNormalsNormalized(worldN0, bw0, n1, bw1, n2, bw2, n3, bw3, n4, bw4);
+                texNrmTS = normalize(float3(dot(blendedWorldN, T_world), dot(blendedWorldN, B_world), max(dot(blendedWorldN, geomN), 0.1f)));
+
+                v34LayerW0 = bw0; v34LayerW1 = bw1; v34LayerW2 = bw2; v34LayerW3 = bw3; v34LayerW4 = bw4;
+                layer1MultiLayerMaskDebug = float3(bw2, bw4, bw3);
+            }
+            else if (multiStrength > 0.01f)
             {
                 float slopeVal = 1.0f - saturate(N.y);
                 float altNorm = saturate((input.WorldPos.y - gTerrainHeightRange.x) / max(gTerrainHeightRange.y - gTerrainHeightRange.x, 1.0f));
@@ -1328,8 +1529,9 @@ float layer1ClearCoat = 0.0f;
     float3 skySpecEnv = lerp(skySpecDir, skyDiffuse * 0.45f, saturate(roughness * roughness)) * pow(saturate(1.05f - roughness), 1.55f);
     float3 F_ibl = FresnelSchlickRoughness(NdotV, F0, roughness);
     float3 kD_ibl = (1.0f - F_ibl) * (1.0f - metallic);
+    float specOcc = ComputeSpecularOcclusion(NdotV, ao, roughness);
 
-    float3 indirectLighting = (kD_ibl * albedo * indirectDiffuse * gBounceIntensity + F_ibl * skySpecEnv) * gIndirectIntensity * ao;
+    float3 indirectLighting = (kD_ibl * albedo * indirectDiffuse * gBounceIntensity * ao + F_ibl * skySpecEnv * specOcc) * gIndirectIntensity;
 
     // 4. Lighting Mode combination (0=Realtime, 1=Baked, 2=Mixed)
     float3 totalHdr = 0.0f;
@@ -1409,6 +1611,23 @@ float layer1ClearCoat = 0.0f;
     if (gDebugView == 114) return float4(layer1MacroFactorDebug * 4.0f, 1.0f); // MaterialMacroFactor
     if (gDebugView == 115) { float dLin = saturate(input.ViewDepth / 3000.0f); return float4(dLin, dLin, dLin, 1.0f) * 8.0f; } // DepthLinearized
     if (gDebugView == 116) return float4(layer1MultiLayerMaskDebug * 8.0f, 1.0f); // MaterialMultiLayerMask (R=Gravel, G=Sediment, B=Rock)
+    if (gDebugView == 117) return float4(saturate(float3(v34LayerW0, v34LayerW2 + v34LayerW1, v34LayerW3 + v34LayerW4)) * 8.0f, 1.0f); // MaterialHeightBlend
+    if (gDebugView == 118) return float4(lerp(float3(0.12f, 0.72f, 0.30f), float3(0.92f, 0.25f, 0.15f), v34SlopeDebug) * 8.0f, 1.0f); // MaterialSlopeMask
+    if (gDebugView == 119) return float4(lerp(float3(0.10f, 0.25f, 0.75f), float3(0.95f, 0.85f, 0.45f), v34AltDebug) * 8.0f, 1.0f); // MaterialAltitudeMask
+    if (gDebugView == 120) return float4(lerp(float3(0.12f, 0.45f, 0.90f), float3(0.95f, 0.35f, 0.12f), v34CurvDebug) * 8.0f, 1.0f); // MaterialCurvatureMask
+    if (gDebugView == 121) return float4(v34LayerW0.xxx * 8.0f, 1.0f); // MaterialLayer0Weight
+    if (gDebugView == 122) return float4(v34LayerW1.xxx * 8.0f, 1.0f); // MaterialLayer1Weight
+    if (gDebugView == 123) return float4(v34LayerW2.xxx * 8.0f, 1.0f); // MaterialLayer2Weight
+    if (gDebugView == 124) return float4(v34LayerW3.xxx * 8.0f, 1.0f); // MaterialLayer3Weight
+    if (gDebugView == 125) return float4(v34LayerW4.xxx * 8.0f, 1.0f); // MaterialLayer4Weight
+    if (gDebugView == 126) return float4((normalize(input.WorldTangent.xyz) * 0.5f + 0.5f) * 8.0f, 1.0f); // MeshTangents
+    if (gDebugView == 127)
+    {
+        float3 bVis = normalize(cross(normalize(input.WorldNormal), normalize(input.WorldTangent.xyz))) * (input.WorldTangent.w < 0.0f ? -1.0f : 1.0f);
+        return float4((bVis * 0.5f + 0.5f) * 8.0f, 1.0f); // MeshBitangents
+    }
+    if (gDebugView == 128) return float4((input.WorldTangent.w < 0.0f ? float3(0.95f, 0.20f, 0.75f) : float3(0.15f, 0.85f, 0.35f)) * 8.0f, 1.0f); // MeshTbnOrientation
+    if (gDebugView == 129) return float4(lerp(float3(0.15f, 0.75f, 0.30f), float3(0.95f, 0.22f, 0.15f), saturate((v34BranchCount - 1.0f) / 4.0f)) * 8.0f, 1.0f); // ShaderBranchDiagnostics
     if (gDebugView == 80) return float4(layer1MacroDebug.xxx * 4.0f, 1.0f); // MaterialMacroVariation
     if (gDebugView == 81) { float mipL = gLayer1Albedo.CalculateLevelOfDetail(gAniso8, layer1UvDebug); return float4(saturate(mipL / 12.0f), 1.0f - saturate(mipL / 12.0f), 0.1f, 1.0f) * 8.0f; } // MaterialMipLevels
     if (gDebugView == 82) { float bDist = (gTerrainBrushHitValid != 0) ? saturate(1.0f - length(input.WorldPos.xz - gTerrainBrushWorldPos.xz) / max(gTerrainBrushRadius, 0.5f)) : 0.0f; return float4(bDist, 0.4f * layer1Weight, 0.2f, 1.0f) * 8.0f; } // MaterialBrushInfluence

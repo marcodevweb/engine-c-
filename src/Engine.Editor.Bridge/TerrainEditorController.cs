@@ -1405,6 +1405,33 @@ public sealed class TerrainEditorController
         return true;
     }
 
+    public bool MoveMaterialLayer(TerrainData terrain, string? projectDirectory, string layerId, int delta)
+    {
+        var mask = GetOrCreatePaintMask(terrain, projectDirectory);
+        if (!mask.MoveLayer(layerId, delta)) return false;
+        _paintTexturesDirty = true;
+        _paintWeightDirty = true;
+        return true;
+    }
+
+    public bool UpdateMaterialLayer(TerrainData terrain, string? projectDirectory, string layerId, Action<TerrainMaterialLayer> update)
+    {
+        var mask = GetOrCreatePaintMask(terrain, projectDirectory);
+        var layer = mask.Layers.FirstOrDefault(l => string.Equals(l.Id, layerId, StringComparison.OrdinalIgnoreCase));
+        if (layer is null) return false;
+        update(layer);
+        _paintWeightDirty = true;
+        return true;
+    }
+
+    public void ResetLayerStackDefaults(TerrainData terrain, string? projectDirectory)
+    {
+        var mask = GetOrCreatePaintMask(terrain, projectDirectory);
+        foreach (var layer in mask.Layers)
+            layer.ApplyRecommendedDefaults(layer.CategoryKey);
+        _paintWeightDirty = true;
+    }
+
     public void FillActiveLayer(TerrainData terrain, string? projectDirectory)
     {
         var mask = GetOrCreatePaintMask(terrain, projectDirectory);
@@ -1516,9 +1543,62 @@ public sealed class TerrainEditorController
             int gpuSize = 512;
             var rgba = mask.BuildGpuRgbaWeightTexture(gpuSize);
             renderer.UploadTerrainWeightMap(rgba, gpuSize);
+
+            var curvRgba = TerrainMaterialDistribution.BuildGpuCurvatureTexture(terrain.Heightmap, 256);
+            renderer.UploadTerrainCurvatureMap(curvRgba, 256);
+
+            // Upload independent secondary layers (Layers[2..5] -> slots 1..4)
+            for (int slot = 1; slot <= 4; slot++)
+            {
+                int layerIdx = slot + 1;
+                ObjectPbrTextureSet? texSet = null;
+                if (layerIdx < mask.Layers.Count && !string.IsNullOrWhiteSpace(mask.Layers[layerIdx].MaterialPath))
+                {
+                    texSet = PbrMaterialProcessing.ResolveObjectTextureSet(mask.Layers[layerIdx].MaterialPath!, mask.Layers[layerIdx].AssetId);
+                }
+                renderer.UploadTerrainSecondaryLayerTextures(slot, texSet);
+            }
         }
 
         renderSettings.HasPaintedPbrLayer = terrain is not null && _paintMasks.TryGetValue(terrain.EntityId, out var lm) && lm.LayerCount > 1 && !string.IsNullOrWhiteSpace(_layer1AlbedoPath);
+        if (terrain is not null && _paintMasks.TryGetValue(terrain.EntityId, out var activeMask) && activeMask.LayerCount > 2)
+        {
+            var secList = new List<TerrainLayerGpuDescriptor>(4);
+            for (int i = 2; i < activeMask.Layers.Count && secList.Count < 4; i++)
+            {
+                var l = activeMask.Layers[i];
+                secList.Add(new TerrainLayerGpuDescriptor
+                {
+                    Enabled = l.Visible,
+                    PhysicalScaleMeters = l.PhysicalScaleMeters,
+                    NormalStrength = l.NormalStrength,
+                    RoughnessScale = l.RoughnessScale,
+                    HeightInfluence = l.HeightInfluence,
+                    HeightBlendContrast = l.HeightBlendContrast,
+                    AutoDistribution = l.AutoDistribution,
+                    SlopeMinDeg = l.SlopeMinDegrees,
+                    SlopeMaxDeg = l.SlopeMaxDegrees,
+                    AltitudeMinM = l.AltitudeMinMeters,
+                    AltitudeMaxM = l.AltitudeMaxMeters,
+                    CurvatureInfluence = l.CurvatureInfluence,
+                    RegionalVariationStrength = l.RegionalVariationStrength,
+                    AntiTilingEnabled = l.AntiTilingEnabled,
+                    AntiTilingQuality = l.AntiTilingQuality,
+                    TriplanarEnabled = l.TriplanarEnabled,
+                    PreserveUvDirection = l.PreserveUvDirection,
+                    BlendPriority = l.BlendPriority,
+                    DistributionSeed = l.DistributionSeed,
+                    ManualPaintChannel = l.ManualPaintChannel,
+                    ManualPaintPriority = l.ManualPaintPriority,
+                    Intensity = l.Intensity
+                });
+            }
+            renderSettings.TerrainLayers = secList.ToArray();
+        }
+        else
+        {
+            renderSettings.TerrainLayers = Array.Empty<TerrainLayerGpuDescriptor>();
+        }
         var tu = _layer1Tuning;
         renderSettings.Layer1Tint = ParseTint(tu.TintHex);
         renderSettings.Layer1BaseColorStrength = tu.BaseColorStrength;
@@ -1749,6 +1829,44 @@ public sealed class TerrainEditorController
                 t.NearFadeEndMeters = 60f;
                 t.MediumFadeEndMeters = 280f;
                 t.TriplanarEnabled = true;
+                break;
+            case "Cinematic":
+                t.AnisotropicLevel = 16;
+                t.MipBias = -0.25f;
+                t.AntiTilingEnabled = true;
+                t.AntiTilingQuality = 3;
+                t.StochasticBlend = 0.98f;
+                t.ContrastPreservation = 0.92f;
+                t.MacroVariationEnabled = true;
+                t.MacroVariationStrength = 0.52f;
+                t.MacroMaterialStrength = 0.95f;
+                t.MacroNormalStrength = 0.80f;
+                t.SedimentVariation = 0.65f;
+                t.ErosionVariation = 0.60f;
+                t.MediumDetailStrength = 0.92f;
+                t.MesoAlbedoAmplitude = 0.20f;
+                t.RegionalAlbedoAmplitude = 0.18f;
+                t.MultiLayerStrength = 0.82f;
+                t.HeightBlendStrength = 0.85f;
+                t.SlopeDistributionStrength = 0.72f;
+                t.AltitudeDistributionStrength = 0.55f;
+                t.MesoNormalMaxDistanceMeters = 260f;
+                t.MediumScaleMeters = 14.0f;
+                t.DomainWarpStrength = 0.52f;
+                t.SlopeVariationStrength = 0.48f;
+                t.MicroVariationEnabled = true;
+                t.MicroVariationStrength = 0.30f;
+                t.DetailNormalStrength = 0.78f;
+                t.ParallaxStrength = 0.045f;
+                t.PomSamples = 64;
+                t.PomQuality = 3;
+                t.PomMaxDistanceMeters = 60f;
+                t.PomSelfShadow = true;
+                t.NearFadeEndMeters = 65f;
+                t.MediumFadeEndMeters = 320f;
+                t.TriplanarEnabled = true;
+                break;
+            case "Custom":
                 break;
             default: // "GTX 1650 Otimizado" / "GTX 1650 Optimized"
                 t.QualityPreset = preset == "GTX 1650 Optimized" ? "GTX 1650 Optimized" : "GTX 1650 Otimizado";

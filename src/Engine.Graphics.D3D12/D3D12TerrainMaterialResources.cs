@@ -27,7 +27,7 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
 
     public int BaseSlot => _baseSlot;
 
-    private enum MipKind
+    internal enum MipKind
     {
         SrgbColor,
         NormalMap,
@@ -95,7 +95,7 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
         _mesoNormalTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(_baseSlot + 10));
     }
 
-    private static ID3D12Resource Create1x1Texture(ID3D12Device device, Format fmt, CpuDescriptorHandle srvCpu)
+    internal static ID3D12Resource Create1x1Texture(ID3D12Device device, Format fmt, CpuDescriptorHandle srvCpu)
     {
         var tex = device.CreateCommittedResource(
             new HeapProperties(HeapType.Default),
@@ -367,7 +367,7 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
         Format format, MipKind kind, int descriptorSlot, Func<int, CpuDescriptorHandle> getCpuHandle, List<ID3D12Resource> staging)
         => UploadTextureWithMips(device, cmd, rgba, 1, 1, format, kind, null, out _, out _, getCpuHandle(descriptorSlot), staging);
 
-    private static byte SampleMapChannel(byte[] rgba, int sourceWidth, int sourceHeight, int x, int y, int targetWidth, int targetHeight, int channel, byte fallback)
+    internal static byte SampleMapChannel(byte[] rgba, int sourceWidth, int sourceHeight, int x, int y, int targetWidth, int targetHeight, int channel, byte fallback)
     {
         if (rgba.Length == 0 || sourceWidth <= 0 || sourceHeight <= 0) return fallback;
         int sx = Math.Clamp((int)((x + 0.5f) * sourceWidth / targetWidth), 0, sourceWidth - 1);
@@ -375,11 +375,26 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
         return rgba[(sy * sourceWidth + sx) * 4 + channel];
     }
 
-    private static (byte[] rgba, int w, int h) LoadRgbaFromFile(string filePath)
+    internal static (byte[] rgba, int w, int h) LoadRgbaFromFile(string filePath, int maxDimension = 0)
     {
-        using var bmp = new Bitmap(filePath);
-        int w = bmp.Width;
-        int h = bmp.Height;
+        using var srcBmp = new Bitmap(filePath);
+        int w = srcBmp.Width;
+        int h = srcBmp.Height;
+        Bitmap bmp = srcBmp;
+        Bitmap? scaledBmp = null;
+        if (maxDimension > 0 && Math.Max(w, h) > maxDimension)
+        {
+            float scale = maxDimension / (float)Math.Max(w, h);
+            int nw = Math.Max(4, (int)MathF.Round(w * scale) & ~3);
+            int nh = Math.Max(4, (int)MathF.Round(h * scale) & ~3);
+            scaledBmp = new Bitmap(nw, nh, PixelFormat.Format32bppArgb);
+            using var g = System.Drawing.Graphics.FromImage(scaledBmp);
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            g.DrawImage(srcBmp, 0, 0, nw, nh);
+            bmp = scaledBmp;
+            w = nw;
+            h = nh;
+        }
         var rect = new Rectangle(0, 0, w, h);
         var data = bmp.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
         var rgba = new byte[w * h * 4];
@@ -398,11 +413,12 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
         finally
         {
             bmp.UnlockBits(data);
+            scaledBmp?.Dispose();
         }
         return (rgba, w, h);
     }
 
-    private static unsafe ID3D12Resource UploadTextureWithMips(
+    internal static unsafe ID3D12Resource UploadTextureWithMips(
         ID3D12Device device,
         ID3D12GraphicsCommandList cmd,
         byte[] baseRgba,
@@ -580,7 +596,7 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
         return tex;
     }
 
-    private static unsafe ID3D12Resource UploadNormalBc5WithCache(
+    internal static unsafe ID3D12Resource UploadNormalBc5WithCache(
         ID3D12Device device,
         ID3D12GraphicsCommandList cmd,
         string normalPath,
@@ -774,114 +790,299 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
 }
 
 /// <summary>
-/// Manages independent per-object/submesh PBR material descriptor tables in slots 160..511
-/// so 3D objects use their own BaseColor/Normal/Roughness/Metallic/AO/Emissive maps
-/// without colliding with Terrain Layer 1 (slots 140..150).
+/// Manages up to 4 independent secondary PBR terrain material layers (slots 1..4 -> t21..t32)
+/// plus a world-space heightfield curvature/basin map (t33) at descriptor slots 512..524.
+/// Uses BC5 normal compression cache, 2K VRAM cap on secondary uploads (preserving source files),
+/// fingerprint deduplication, and neutral 1x1 fallbacks so D3D12 descriptors are never null.
 /// </summary>
-internal sealed class D3D12ObjectMaterialLibrary : IDisposable
+internal sealed class D3D12TerrainMultiLayerPool : IDisposable
 {
-    public const int StartDescriptorSlot = 160;
-    public const int MaxObjectMaterials = 31; // 160 + 31 * 11 = 501 <= 512
+    public const int BaseDescriptorSlot = 512;
+    public const int MaxSecondarySlots = 4;
+    public const int DescriptorsPerLayer = 3; // Albedo, Normal, PackedRaoH
+    public const int CurvatureDescriptorSlot = BaseDescriptorSlot + MaxSecondarySlots * DescriptorsPerLayer; // 524 -> t33
+    public const int TotalDescriptorCount = MaxSecondarySlots * DescriptorsPerLayer + 1; // 13 (t21..t33)
+    public const int MaxSecondaryGpuDimension = 2048;
 
-    private sealed class Entry
+    private sealed class LayerSlot
     {
-        public required string Key;
-        public required int BaseSlot;
-        public required ObjectPbrTextureSet TextureSet;
-        public required D3D12TerrainMaterialResources Resources;
+        public ID3D12Resource? Albedo;
+        public ID3D12Resource? Normal;
+        public ID3D12Resource? PackedRaoH;
         public string Fingerprint = string.Empty;
-        public bool Dirty = true;
+        public long VramBytes;
+        public int Width;
+        public int Height;
+        public bool HasIndependentTextures;
     }
 
-    private readonly Dictionary<string, Entry> _entries = new(StringComparer.OrdinalIgnoreCase);
-    private int _nextSlotIndex;
+    private readonly LayerSlot[] _slots = Enumerable.Range(0, MaxSecondarySlots).Select(_ => new LayerSlot()).ToArray();
+    private ID3D12Resource? _curvatureTex;
+    private int _curvatureSize;
+    private long _curvatureVramBytes;
 
-    public int ResolveOrQueue(ObjectPbrTextureSet texSet)
+    public int CacheHitCount { get; private set; }
+    public int ActiveLayerCount => _slots.Count(s => s.HasIndependentTextures);
+    public long TotalVramBytes => _slots.Sum(s => s.VramBytes) + _curvatureVramBytes;
+
+    public void InitializeFallbacks(ID3D12Device device, Func<int, CpuDescriptorHandle> getCpuHandle)
     {
-        string key = texSet.MaterialId;
-        string fp = string.Join('|',
-            texSet.BaseColorPath ?? "",
-            texSet.NormalPath ?? "",
-            texSet.RoughnessPath ?? "",
-            texSet.AoPath ?? "",
-            texSet.HeightPath ?? "",
-            texSet.MetallicPath ?? "",
-            texSet.EmissivePath ?? "",
-            texSet.ClearCoatPath ?? "",
-            texSet.ClearCoatRoughnessPath ?? "",
-            texSet.NormalIsOpenGL ? "GL" : "DX");
-
-        if (_entries.TryGetValue(key, out var existing))
+        for (int s = 0; s < MaxSecondarySlots; s++)
         {
-            if (!string.Equals(existing.Fingerprint, fp, StringComparison.Ordinal))
-            {
-                existing.TextureSet = texSet;
-                existing.Fingerprint = fp;
-                existing.Dirty = true;
-            }
-            return existing.BaseSlot;
+            int d = BaseDescriptorSlot + s * DescriptorsPerLayer;
+            _slots[s].Albedo?.Dispose();
+            _slots[s].Normal?.Dispose();
+            _slots[s].PackedRaoH?.Dispose();
+            _slots[s].Albedo = D3D12TerrainMaterialResources.Create1x1Texture(device, Format.R8G8B8A8_UNorm_SRgb, getCpuHandle(d + 0));
+            _slots[s].Normal = D3D12TerrainMaterialResources.Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(d + 1));
+            _slots[s].PackedRaoH = D3D12TerrainMaterialResources.Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(d + 2));
+            _slots[s].Fingerprint = string.Empty;
+            _slots[s].VramBytes = 0;
+            _slots[s].Width = _slots[s].Height = 1;
+            _slots[s].HasIndependentTextures = false;
         }
-
-        if (_nextSlotIndex >= MaxObjectMaterials)
-            return 140; // Capacity safety fallback
-
-        int baseSlot = StartDescriptorSlot + (_nextSlotIndex++ * D3D12TerrainMaterialResources.SlotsPerMaterial);
-        var entry = new Entry
-        {
-            Key = key,
-            BaseSlot = baseSlot,
-            TextureSet = texSet,
-            Resources = new D3D12TerrainMaterialResources(baseSlot),
-            Fingerprint = fp,
-            Dirty = true
-        };
-        _entries[key] = entry;
-        return baseSlot;
+        _curvatureTex?.Dispose();
+        _curvatureTex = D3D12TerrainMaterialResources.Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(CurvatureDescriptorSlot));
+        _curvatureSize = 1;
+        _curvatureVramBytes = 4;
     }
 
-    public void UploadDirty(
-        ID3D12Device device,
-        ID3D12GraphicsCommandList cmd,
-        Func<int, CpuDescriptorHandle> getCpuHandle,
-        List<ID3D12Resource> staging)
+    public bool IsSlotPopulated(int oneBasedSlot)
     {
-        foreach (var e in _entries.Values)
-        {
-            if (!e.Dirty) continue;
-            e.Resources.UploadPbrLayerTextures(
-                device, cmd,
-                e.TextureSet.BaseColorPath,
-                e.TextureSet.NormalPath,
-                e.TextureSet.RoughnessPath,
-                e.TextureSet.AoPath,
-                e.TextureSet.HeightPath,
-                e.TextureSet.MetallicPath,
-                e.TextureSet.EmissivePath,
-                e.TextureSet.ClearCoatPath,
-                e.TextureSet.ClearCoatRoughnessPath,
-                null, null, null, null,
-                getCpuHandle,
-                staging);
-            e.Dirty = false;
-        }
+        int idx = oneBasedSlot - 1;
+        return (uint)idx < MaxSecondarySlots && _slots[idx].HasIndependentTextures;
     }
 
-    public bool TryGetDiagnostics(string materialId, out int width, out int height)
+    public bool TryGetSlotDiagnostics(int oneBasedSlot, out int width, out int height)
     {
-        if (_entries.TryGetValue(materialId, out var e))
+        int idx = oneBasedSlot - 1;
+        if ((uint)idx < MaxSecondarySlots && _slots[idx].HasIndependentTextures)
         {
-            width = e.Resources.LoadedWidth;
-            height = e.Resources.LoadedHeight;
+            width = _slots[idx].Width;
+            height = _slots[idx].Height;
             return width > 0 && height > 0;
         }
         width = height = 0;
         return false;
     }
 
+    public void UploadSecondaryLayer(
+        ID3D12Device device,
+        ID3D12GraphicsCommandList cmd,
+        int oneBasedSlot,
+        ObjectPbrTextureSet? texSet,
+        Func<int, CpuDescriptorHandle> getCpuHandle,
+        List<ID3D12Resource> staging)
+    {
+        int idx = oneBasedSlot - 1;
+        if ((uint)idx >= MaxSecondarySlots) return;
+
+        var slot = _slots[idx];
+        int baseDesc = BaseDescriptorSlot + idx * DescriptorsPerLayer;
+
+        string fp = texSet is null
+            ? "NONE"
+            : string.Join('|',
+                texSet.MaterialId,
+                texSet.BaseColorPath ?? "",
+                texSet.NormalPath ?? "",
+                texSet.RoughnessPath ?? "",
+                texSet.AoPath ?? "",
+                texSet.HeightPath ?? "",
+                texSet.NormalIsOpenGL ? "GL" : "DX");
+
+        if (string.Equals(slot.Fingerprint, fp, StringComparison.Ordinal))
+        {
+            CacheHitCount++;
+            return;
+        }
+
+        if (slot.Albedo is not null) staging.Add(slot.Albedo);
+        if (slot.Normal is not null) staging.Add(slot.Normal);
+        if (slot.PackedRaoH is not null) staging.Add(slot.PackedRaoH);
+        slot.Albedo = slot.Normal = slot.PackedRaoH = null;
+        slot.VramBytes = 0;
+        slot.Width = slot.Height = 1;
+        slot.HasIndependentTextures = false;
+
+        if (texSet is null)
+        {
+            slot.Albedo = D3D12TerrainMaterialResources.Create1x1Texture(device, Format.R8G8B8A8_UNorm_SRgb, getCpuHandle(baseDesc + 0));
+            slot.Normal = D3D12TerrainMaterialResources.Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(baseDesc + 1));
+            slot.PackedRaoH = D3D12TerrainMaterialResources.Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(baseDesc + 2));
+            slot.Fingerprint = fp;
+            return;
+        }
+
+        long vram = 0;
+        if (!string.IsNullOrEmpty(texSet.BaseColorPath) && File.Exists(texSet.BaseColorPath))
+        {
+            var (rgba, w, h) = D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.BaseColorPath, MaxSecondaryGpuDimension);
+            slot.Albedo = D3D12TerrainMaterialResources.UploadTextureWithMips(
+                device, cmd, rgba, w, h, Format.R8G8B8A8_UNorm_SRgb,
+                D3D12TerrainMaterialResources.MipKind.SrgbColor, null,
+                out _, out long bytes, getCpuHandle(baseDesc + 0), staging);
+            slot.Width = w;
+            slot.Height = h;
+            slot.HasIndependentTextures = true;
+            vram += bytes;
+        }
+        else
+        {
+            slot.Albedo = D3D12TerrainMaterialResources.Create1x1Texture(device, Format.R8G8B8A8_UNorm_SRgb, getCpuHandle(baseDesc + 0));
+        }
+
+        List<float[]>? normalLengths = null;
+        int nWidth = 0, nHeight = 0;
+        if (!string.IsNullOrEmpty(texSet.NormalPath) && File.Exists(texSet.NormalPath))
+        {
+            var (rgba, w, h) = D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.NormalPath, MaxSecondaryGpuDimension);
+            normalLengths = new List<float[]>();
+            if ((w & 3) == 0 && (h & 3) == 0 && w >= 4 && h >= 4)
+            {
+                slot.Normal = D3D12TerrainMaterialResources.UploadNormalBc5WithCache(
+                    device, cmd, texSet.NormalPath, rgba, w, h, normalLengths,
+                    out _, out long bytes, getCpuHandle(baseDesc + 1), staging);
+                vram += bytes;
+            }
+            else
+            {
+                slot.Normal = D3D12TerrainMaterialResources.UploadTextureWithMips(
+                    device, cmd, rgba, w, h, Format.R8G8B8A8_UNorm,
+                    D3D12TerrainMaterialResources.MipKind.NormalMap, normalLengths,
+                    out _, out long bytes, getCpuHandle(baseDesc + 1), staging);
+                vram += bytes;
+            }
+            nWidth = w;
+            nHeight = h;
+        }
+        else
+        {
+            slot.Normal = D3D12TerrainMaterialResources.Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(baseDesc + 1));
+        }
+
+        bool hasRaoH =
+            (!string.IsNullOrEmpty(texSet.RoughnessPath) && File.Exists(texSet.RoughnessPath)) ||
+            (!string.IsNullOrEmpty(texSet.AoPath) && File.Exists(texSet.AoPath)) ||
+            (!string.IsNullOrEmpty(texSet.HeightPath) && File.Exists(texSet.HeightPath));
+
+        if (hasRaoH)
+        {
+            var (rBytes, rw, rh) = !string.IsNullOrEmpty(texSet.RoughnessPath) && File.Exists(texSet.RoughnessPath)
+                ? D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.RoughnessPath, MaxSecondaryGpuDimension) : (Array.Empty<byte>(), 0, 0);
+            var (aBytes, aw, ah) = !string.IsNullOrEmpty(texSet.AoPath) && File.Exists(texSet.AoPath)
+                ? D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.AoPath, MaxSecondaryGpuDimension) : (Array.Empty<byte>(), 0, 0);
+            var (hBytes, hw, hh) = !string.IsNullOrEmpty(texSet.HeightPath) && File.Exists(texSet.HeightPath)
+                ? D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.HeightPath, MaxSecondaryGpuDimension) : (Array.Empty<byte>(), 0, 0);
+
+            int pw = Math.Max(rw, Math.Max(aw, hw));
+            int ph = Math.Max(rh, Math.Max(ah, hh));
+            if (pw > 0 && ph > 0)
+            {
+                var packed = new byte[pw * ph * 4];
+                for (int i = 0; i < pw * ph; i++)
+                {
+                    int px = i % pw;
+                    int py = i / pw;
+                    packed[i * 4 + 0] = D3D12TerrainMaterialResources.SampleMapChannel(rBytes, rw, rh, px, py, pw, ph, 0, 215);
+                    packed[i * 4 + 1] = D3D12TerrainMaterialResources.SampleMapChannel(aBytes, aw, ah, px, py, pw, ph, 0, 255);
+                    packed[i * 4 + 2] = D3D12TerrainMaterialResources.SampleMapChannel(hBytes, hw, hh, px, py, pw, ph, 0, 128);
+                    packed[i * 4 + 3] = 255;
+                }
+                var toksvig = (normalLengths is not null && nWidth == pw && nHeight == ph) ? normalLengths : null;
+                slot.PackedRaoH = D3D12TerrainMaterialResources.UploadTextureWithMips(
+                    device, cmd, packed, pw, ph, Format.R8G8B8A8_UNorm,
+                    D3D12TerrainMaterialResources.MipKind.PackedRoughAoHeight, toksvig,
+                    out _, out long bytes, getCpuHandle(baseDesc + 2), staging);
+                vram += bytes;
+            }
+            else
+            {
+                slot.PackedRaoH = D3D12TerrainMaterialResources.Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(baseDesc + 2));
+            }
+        }
+        else
+        {
+            slot.PackedRaoH = D3D12TerrainMaterialResources.Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(baseDesc + 2));
+        }
+
+        slot.VramBytes = vram;
+        slot.Fingerprint = fp;
+    }
+
+    public unsafe void UploadCurvatureMap(
+        ID3D12Device device,
+        ID3D12GraphicsCommandList cmd,
+        byte[] rgbaCurvature,
+        int size,
+        Func<int, CpuDescriptorHandle> getCpuHandle,
+        List<ID3D12Resource> staging)
+    {
+        if (rgbaCurvature.Length < size * size * 4 || size <= 0) return;
+
+        if (_curvatureTex is null || _curvatureSize != size)
+        {
+            if (_curvatureTex is not null) staging.Add(_curvatureTex);
+            _curvatureSize = size;
+            _curvatureTex = device.CreateCommittedResource(
+                new HeapProperties(HeapType.Default),
+                HeapFlags.None,
+                ResourceDescription.Texture2D(Format.R8G8B8A8_UNorm, (uint)size, (uint)size, 1, 1),
+                ResourceStates.CopyDest);
+            device.CreateShaderResourceView(_curvatureTex, new ShaderResourceViewDescription
+            {
+                Format = Format.R8G8B8A8_UNorm,
+                ViewDimension = ShaderResourceViewDimension.Texture2D,
+                Shader4ComponentMapping = ShaderComponentMapping.Default,
+                Texture2D = new Texture2DShaderResourceView { MipLevels = 1 }
+            }, getCpuHandle(CurvatureDescriptorSlot));
+        }
+        else
+        {
+            cmd.ResourceBarrierTransition(_curvatureTex, ResourceStates.PixelShaderResource, ResourceStates.CopyDest);
+        }
+
+        uint rowBytes = (uint)(size * 4);
+        uint pitch = (rowBytes + 255u) & ~255u;
+        ulong totalBytes = (ulong)pitch * (ulong)size;
+
+        var upload = device.CreateCommittedResource(
+            new HeapProperties(HeapType.Upload),
+            HeapFlags.None,
+            ResourceDescription.Buffer(totalBytes),
+            ResourceStates.GenericRead);
+
+        void* pMapped = null;
+        upload.Map(0, null, &pMapped);
+        byte* dst = (byte*)pMapped;
+        fixed (byte* pSrc = rgbaCurvature)
+        {
+            for (int y = 0; y < size; y++)
+                Buffer.MemoryCopy(pSrc + y * size * 4, dst + (ulong)y * pitch, pitch, rowBytes);
+        }
+        upload.Unmap(0);
+
+        var fp = new PlacedSubresourceFootPrint
+        {
+            Offset = 0,
+            Footprint = new SubresourceFootPrint(Format.R8G8B8A8_UNorm, (uint)size, (uint)size, 1, pitch)
+        };
+        cmd.CopyTextureRegion(new TextureCopyLocation(_curvatureTex, 0), 0, 0, 0, new TextureCopyLocation(upload, fp), null);
+        cmd.ResourceBarrierTransition(_curvatureTex, ResourceStates.CopyDest, ResourceStates.PixelShaderResource);
+        staging.Add(upload);
+        _curvatureVramBytes = (long)size * size * 4L;
+    }
+
     public void Dispose()
     {
-        foreach (var e in _entries.Values) e.Resources.Dispose();
-        _entries.Clear();
-        _nextSlotIndex = 0;
+        foreach (var s in _slots)
+        {
+            s.Albedo?.Dispose();
+            s.Normal?.Dispose();
+            s.PackedRaoH?.Dispose();
+            s.Albedo = s.Normal = s.PackedRaoH = null;
+        }
+        _curvatureTex?.Dispose();
+        _curvatureTex = null;
     }
 }

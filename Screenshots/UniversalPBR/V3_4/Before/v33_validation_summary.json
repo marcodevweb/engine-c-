@@ -1,0 +1,66 @@
+{
+  "generatedUtc": "2026-12-11T17:16:22.0474915Z",
+  "resolution": "1920x1080",
+  "terra4kGpu": {
+    "albedoWidth": 4096,
+    "albedoHeight": 4096,
+    "normalWidth": 4096,
+    "normalHeight": 4096
+  },
+  "assetStore3DCategories": {
+    "Rocha": {
+      "materialId": "material.rock060",
+      "gpuWidth": 2048,
+      "gpuHeight": 2048,
+      "baseColorPath": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Cache\\ValidationProject\\Assets\\Materials\\Rock\\Rocha\\Textures\\BaseColor.png"
+    },
+    "Asfalto": {
+      "materialId": "material.asphalt023s",
+      "gpuWidth": 2048,
+      "gpuHeight": 2048,
+      "baseColorPath": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Cache\\ValidationProject\\Assets\\Materials\\Asphalt\\Asfalto\\Textures\\BaseColor.png"
+    },
+    "Concreto": {
+      "materialId": "material.concrete044c",
+      "gpuWidth": 2048,
+      "gpuHeight": 2048,
+      "baseColorPath": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Cache\\ValidationProject\\Assets\\Materials\\Concrete\\Concreto\\Textures\\BaseColor.png"
+    },
+    "Metal": {
+      "materialId": "material.metal011",
+      "gpuWidth": 2048,
+      "gpuHeight": 2048,
+      "baseColorPath": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Cache\\ValidationProject\\Assets\\Materials\\Metal\\Metal\\Textures\\BaseColor.png"
+    },
+    "Madeira": {
+      "materialId": "material.wood_oak_cc0",
+      "gpuWidth": 1024,
+      "gpuHeight": 1024,
+      "baseColorPath": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Cache\\ValidationProject\\Assets\\Materials\\Wood\\Madeira\\Textures\\BaseColor.png"
+    },
+    "Vidro": {
+      "materialId": "material.glass_cc0",
+      "gpuWidth": 1024,
+      "gpuHeight": 1024,
+      "baseColorPath": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Cache\\ValidationProject\\Assets\\Materials\\Glass\\Vidro\\Textures\\BaseColor.png"
+    }
+  },
+  "glbSubmeshCount": 3,
+  "capturedFiles": [
+    "Terra_0.5m_1920x1080.png",
+    "Terra_5m_1920x1080.png",
+    "Terra_25m_1920x1080.png",
+    "Terra_100m_1920x1080.png",
+    "Terra_500m_1920x1080.png",
+    "Terra_2km_1920x1080.png",
+    "3D_6Categories_AssetStore_Gallery_1920x1080.png",
+    "3D_DirectionalNormal_Sphere_Cube_1920x1080.png",
+    "3D_MirroredUV_NegativeScale_1920x1080.png",
+    "3D_MultiMaterial_GLB_Lit_1920x1080.png",
+    "Debug_BaseColor_1920x1080.png",
+    "Debug_Normal_1920x1080.png",
+    "Debug_Roughness_1920x1080.png",
+    "Debug_Metallic_1920x1080.png",
+    "Debug_AO_1920x1080.png"
+  ]
+}

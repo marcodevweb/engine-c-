@@ -45,13 +45,15 @@ public sealed class D3D12Renderer : IViewportRenderer
     private const int MaxRenderablesPerFrame = 2048;
     private const int MaxMeshUploadsPerFrame = 64;
     private const int MaxProbes = 64;
-    private const int DescriptorCount = 512;
+    private const int DescriptorCount = 576;
 
     private readonly D3D12DeviceContext _context = new();
     private D3D12SwapChain _swapChain = null!;
     private readonly D3D12AtmosphereSystem _atmosphere = new();
     private readonly D3D12TerrainMaterialResources _terrainMaterials = new(140);
+    private readonly D3D12TerrainMultiLayerPool _terrainMultiLayerPool = new();
     private readonly D3D12ObjectMaterialLibrary _objectMaterials = new();
+    private readonly List<ID3D12Resource> _frameStagingScratch = new(32);
     private readonly D3D12VolumetricCloudSystem _clouds = new();
     private readonly D3D12VolumetricLightingSystem _volumetrics = new();
     private readonly D3D12VolumetricFogSystem _fogSystem = new();
@@ -183,6 +185,13 @@ public sealed class D3D12Renderer : IViewportRenderer
     private (string? bc, string? n, string? r, string? ao, string? h, string? m, string? e, string? cc, string? ccr,
         string? meso, string? regional, string? macro, string? mesoNormal)? _pendingLayerTextures;
     private bool _layerTexturesDirty;
+    private readonly ObjectPbrTextureSet?[] _pendingSecondaryLayers = new ObjectPbrTextureSet?[D3D12TerrainMultiLayerPool.MaxSecondarySlots];
+    private readonly bool[] _secondaryLayerDirty = new bool[D3D12TerrainMultiLayerPool.MaxSecondarySlots];
+    private byte[]? _pendingCurvatureRgba;
+    private int _pendingCurvatureSize;
+    private bool _curvatureDirty;
+    private int _uploadedCurvatureSize = 1;
+    private ulong _cachedVramUsedMb;
 
     private int _pendingResizeWidth;
     private int _pendingResizeHeight;
@@ -494,7 +503,9 @@ public sealed class D3D12Renderer : IViewportRenderer
                 new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(1, 0), ShaderVisibility.All),
                 new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(2, 0), ShaderVisibility.Pixel),
                 new RootParameter1(new RootDescriptorTable1(new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 10, 0, 0)), ShaderVisibility.Pixel),
-                new RootParameter1(new RootDescriptorTable1(new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 11, 10, 0)), ShaderVisibility.Pixel)
+                new RootParameter1(new RootDescriptorTable1(new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 11, 10, 0)), ShaderVisibility.Pixel),
+                new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(3, 0), ShaderVisibility.Pixel),
+                new RootParameter1(new RootDescriptorTable1(new DescriptorRange1(DescriptorRangeType.ShaderResourceView, D3D12TerrainMultiLayerPool.TotalDescriptorCount, 21, 0)), ShaderVisibility.Pixel)
             };
 
             _litRootSig = _context.Device.CreateRootSignature(new VersionedRootSignatureDescription(
@@ -716,6 +727,7 @@ public sealed class D3D12Renderer : IViewportRenderer
         }, GetSrvUavCpuHandle(5));
 
         _terrainMaterials.InitializeFallbacks(_context.Device, GetSrvUavCpuHandle);
+        _terrainMultiLayerPool.InitializeFallbacks(_context.Device, GetSrvUavCpuHandle);
 
         // Auto-exposure metering buffer (UAV slot 25) + 3-frame readback
         _meteringOutBuffer = _context.Device.CreateCommittedResource(
@@ -1057,6 +1069,41 @@ public sealed class D3D12Renderer : IViewportRenderer
     public void UploadTerrainLayerPbrTextures(string? baseColorPath, string? normalPath, string? roughnessPath, string? aoPath, string? heightPath)
         => UploadTerrainLayerPbrTextures(baseColorPath, normalPath, roughnessPath, aoPath, heightPath, null, null, null, null);
 
+    public void UploadTerrainSecondaryLayerTextures(int slotIndex, ObjectPbrTextureSet? textures)
+    {
+        int idx = slotIndex - 1;
+        if ((uint)idx >= D3D12TerrainMultiLayerPool.MaxSecondarySlots) return;
+        lock (_stateLock)
+        {
+            _pendingSecondaryLayers[idx] = textures;
+            _secondaryLayerDirty[idx] = true;
+        }
+    }
+
+    public void UploadTerrainCurvatureMap(byte[] rgbaCurvature, int size)
+    {
+        if (rgbaCurvature is null || rgbaCurvature.Length < size * size * 4 || size <= 0) return;
+        lock (_stateLock)
+        {
+            _pendingCurvatureRgba = rgbaCurvature;
+            _pendingCurvatureSize = size;
+            _curvatureDirty = true;
+        }
+    }
+
+    public TerrainVramDiagnostics GetTerrainVramDiagnostics()
+    {
+        long budgetBytes = (long)(_context.DedicatedVramMb * 1024UL * 1024UL * 70UL / 100UL);
+        return new TerrainVramDiagnostics(
+            _terrainMaterials.EstimatedVramBytes,
+            _terrainMultiLayerPool.TotalVramBytes,
+            _objectMaterials.TotalEstimatedVramBytes,
+            _terrainMultiLayerPool.ActiveLayerCount,
+            _terrainMultiLayerPool.CacheHitCount + _objectMaterials.CacheHitCount,
+            _objectMaterials.LoadedCount,
+            budgetBytes);
+    }
+
     public void SetEditorOverlayLines(IReadOnlyList<EditorOverlayLineVertex> lines)
     {
         lock (_stateLock) { _overlayLines = lines.ToList(); }
@@ -1152,6 +1199,11 @@ public sealed class D3D12Renderer : IViewportRenderer
         int pendingWeightSz;
         (string? bc, string? n, string? r, string? ao, string? h, string? m, string? e, string? cc, string? ccr,
             string? meso, string? regional, string? macro, string? mesoNormal)? pendingLayerTex;
+        ObjectPbrTextureSet? sLayer1 = null, sLayer2 = null, sLayer3 = null, sLayer4 = null;
+        bool sDirty1 = false, sDirty2 = false, sDirty3 = false, sDirty4 = false;
+        byte[]? pendingCurvature = null;
+        int pendingCurvatureSz = 0;
+        bool curvatureDirty = false;
 
         lock (_stateLock)
         {
@@ -1204,6 +1256,16 @@ public sealed class D3D12Renderer : IViewportRenderer
             layerTexDirty = _layerTexturesDirty;
             pendingLayerTex = _pendingLayerTextures;
             _layerTexturesDirty = false;
+
+            if (_secondaryLayerDirty[0]) { sDirty1 = true; sLayer1 = _pendingSecondaryLayers[0]; _secondaryLayerDirty[0] = false; }
+            if (_secondaryLayerDirty[1]) { sDirty2 = true; sLayer2 = _pendingSecondaryLayers[1]; _secondaryLayerDirty[1] = false; }
+            if (_secondaryLayerDirty[2]) { sDirty3 = true; sLayer3 = _pendingSecondaryLayers[2]; _secondaryLayerDirty[2] = false; }
+            if (_secondaryLayerDirty[3]) { sDirty4 = true; sLayer4 = _pendingSecondaryLayers[3]; _secondaryLayerDirty[3] = false; }
+
+            curvatureDirty = _curvatureDirty;
+            pendingCurvature = _pendingCurvatureRgba;
+            pendingCurvatureSz = _pendingCurvatureSize;
+            _curvatureDirty = false;
         }
 
         if (resizeW > 0 && resizeH > 0)
@@ -1287,6 +1349,11 @@ public sealed class D3D12Renderer : IViewportRenderer
         }
         _volumetrics.BindSharedResources(_shadowCascades!, _clouds.CloudShadowMap!);
 
+        if (settings.VSync && nativeCapture is null)
+        {
+            _swapChain.WaitForNextFrameReady(100);
+        }
+
         int frameIndex = _swapChain.CurrentBackBufferIndex;
         WaitForFenceValue(_frameFenceValues[frameIndex]);
         if (_deferredStaging[frameIndex].Count > 0)
@@ -1305,7 +1372,8 @@ public sealed class D3D12Renderer : IViewportRenderer
         _commandList.Reset(allocator, null);
         _commandList.SetDescriptorHeaps(_srvUavHeap);
 
-        var stagingToDispose = new List<ID3D12Resource>();
+        _frameStagingScratch.Clear();
+        var stagingToDispose = _frameStagingScratch;
         ProcessPendingMeshes(stagingToDispose);
 
         if (probesDirty) UploadProbesNow(pendingProbes);
@@ -1313,9 +1381,18 @@ public sealed class D3D12Renderer : IViewportRenderer
         if (lightmapDirty) UploadLightmapNow(pendingLightmap, stagingToDispose);
         if (terrainHeightDirty) _volumetrics.UploadTerrainHeightfield(_commandList, pendingTerrainGrid, ptMinX, ptMinZ, ptW, ptL);
         if (weightDirty && pendingWeight is not null) _terrainMaterials.UploadWeightMap(_context.Device, _commandList, pendingWeight, pendingWeightSz, GetSrvUavCpuHandle, stagingToDispose);
+        if (curvatureDirty && pendingCurvature is not null)
+        {
+            _terrainMultiLayerPool.UploadCurvatureMap(_context.Device, _commandList, pendingCurvature, pendingCurvatureSz, GetSrvUavCpuHandle, stagingToDispose);
+            _uploadedCurvatureSize = pendingCurvatureSz;
+        }
         if (layerTexDirty && pendingLayerTex is { } lt)
             _terrainMaterials.UploadPbrLayerTextures(_context.Device, _commandList, lt.bc, lt.n, lt.r, lt.ao, lt.h, lt.m, lt.e,
                 lt.cc, lt.ccr, lt.meso, lt.regional, lt.macro, lt.mesoNormal, GetSrvUavCpuHandle, stagingToDispose);
+        if (sDirty1) _terrainMultiLayerPool.UploadSecondaryLayer(_context.Device, _commandList, 1, sLayer1, GetSrvUavCpuHandle, stagingToDispose);
+        if (sDirty2) _terrainMultiLayerPool.UploadSecondaryLayer(_context.Device, _commandList, 2, sLayer2, GetSrvUavCpuHandle, stagingToDispose);
+        if (sDirty3) _terrainMultiLayerPool.UploadSecondaryLayer(_context.Device, _commandList, 3, sLayer3, GetSrvUavCpuHandle, stagingToDispose);
+        if (sDirty4) _terrainMultiLayerPool.UploadSecondaryLayer(_context.Device, _commandList, 4, sLayer4, GetSrvUavCpuHandle, stagingToDispose);
 
         // Enqueue and upload any independent 3D object/submesh PBR texture sets
         foreach (var r in renderables)
@@ -1724,6 +1801,7 @@ public sealed class D3D12Renderer : IViewportRenderer
             Layer1PomQuality = Math.Clamp(settings.Layer1PomQuality, 0, 3)
         };
 
+        var terrainLayersCb = BuildTerrainLayersCbData(settings, _uploadedCurvatureSize);
         _commandList.SetGraphicsRootSignature(_litRootSig);
         int activeLitPsoState = 0; // 0=normal, 1=wireframe, 2=reverseCull
         int activeMaterialBaseSlot = 140;
@@ -1732,6 +1810,8 @@ public sealed class D3D12Renderer : IViewportRenderer
         _commandList.SetGraphicsRootConstantBufferView(2, atmoCbAddr);
         _commandList.SetGraphicsRootDescriptorTable(3, GetSrvUavGpuHandle(0));
         _commandList.SetGraphicsRootDescriptorTable(4, GetSrvUavGpuHandle(140));
+        _commandList.SetGraphicsRootConstantBufferView(5, AllocCb(in terrainLayersCb));
+        _commandList.SetGraphicsRootDescriptorTable(6, GetSrvUavGpuHandle(D3D12TerrainMultiLayerPool.BaseDescriptorSlot));
         _commandList.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
 
         int drawCalls = 0;
@@ -2113,8 +2193,12 @@ public sealed class D3D12Renderer : IViewportRenderer
         _smoothedCpuMs = _smoothedCpuMs <= 0 ? cpuMs : _smoothedCpuMs * 0.9 + cpuMs * 0.1;
 
         double onePercentLow = ComputeOnePercentLowFps();
-        long ramMb = Process.GetCurrentProcess().WorkingSet64 / (1024 * 1024);
-        ulong vramUsedMb = QueryLocalVramUsageMb();
+        long ramMb = Environment.WorkingSet / (1024L * 1024L);
+        if (_cachedVramUsedMb == 0 || (currentFrameNumber & 7L) == 0)
+        {
+            _cachedVramUsedMb = QueryLocalVramUsageMb();
+        }
+        ulong vramUsedMb = _cachedVramUsedMb;
 
         return new RenderTelemetry
         {
@@ -2337,6 +2421,7 @@ public sealed class D3D12Renderer : IViewportRenderer
         }, GetSrvUavCpuHandle(5));
 
         _terrainMaterials.InitializeFallbacks(_context.Device, GetSrvUavCpuHandle);
+        _terrainMultiLayerPool.InitializeFallbacks(_context.Device, GetSrvUavCpuHandle);
 
         staging.Add(upload);
         _hasLightmap = true;
@@ -2473,6 +2558,106 @@ public sealed class D3D12Renderer : IViewportRenderer
         catch { }
     }
 
+    private TerrainLayersCbData BuildTerrainLayersCbData(RenderSettings settings, int curvatureSize)
+    {
+        static void PackLayer(
+            TerrainLayerGpuDescriptor? src,
+            bool hasIndependentTex,
+            out Vector4 a,
+            out Vector4 b,
+            out Vector4 c,
+            out Int4 f)
+        {
+            if (src is null)
+            {
+                a = new Vector4(4.0f, 1.0f, 1.0f, 0.55f);
+                b = new Vector4(0f, 90f, -250f, 450f);
+                c = new Vector4(0f, 0.35f, 0.85f, 0f);
+                f = new Int4(0, 0, 0, 17);
+                return;
+            }
+
+            a = new Vector4(
+                Math.Max(src.PhysicalScaleMeters, 0.1f),
+                Math.Clamp(src.NormalStrength, 0f, 3f),
+                Math.Clamp(src.RoughnessScale, 0.1f, 3f),
+                Math.Clamp(src.HeightInfluence, 0f, 2f));
+            b = new Vector4(
+                Math.Clamp(src.SlopeMinDeg, 0f, 90f),
+                Math.Clamp(src.SlopeMaxDeg, 0f, 90f),
+                src.AltitudeMinM,
+                src.AltitudeMaxM);
+            c = new Vector4(
+                Math.Clamp(src.CurvatureInfluence, -1f, 1f),
+                Math.Clamp(src.RegionalVariationStrength, 0f, 1.5f),
+                Math.Clamp(src.ManualPaintPriority, 0f, 1f),
+                Math.Clamp(src.Intensity, 0f, 2f));
+
+            int bitmask = (src.Enabled ? 1 : 0) |
+                          (src.AutoDistribution ? 2 : 0) |
+                          (src.AntiTilingEnabled ? 4 : 0) |
+                          (src.TriplanarEnabled ? 8 : 0) |
+                          (src.PreserveUvDirection ? 16 : 0) |
+                          (src.NormalIsOpenGL ? 32 : 0) |
+                          (hasIndependentTex ? 64 : 0);
+            f = new Int4(bitmask, Math.Clamp(src.AntiTilingQuality, 0, 3), src.BlendPriority, src.DistributionSeed);
+        }
+
+        var l0 = new TerrainLayerGpuDescriptor
+        {
+            Enabled = settings.HasPaintedPbrLayer,
+            PhysicalScaleMeters = settings.Layer1PhysicalSizeMeters,
+            NormalStrength = settings.Layer1NormalStrength,
+            RoughnessScale = settings.Layer1RoughnessScale,
+            HeightInfluence = settings.Layer1HeightBlendStrength,
+            AutoDistribution = false,
+            SlopeMinDeg = 0f,
+            SlopeMaxDeg = 90f,
+            AltitudeMinM = settings.TerrainHeightRange.X - 50f,
+            AltitudeMaxM = settings.TerrainHeightRange.Y + 50f,
+            CurvatureInfluence = 0f,
+            RegionalVariationStrength = settings.Layer1RegionalAlbedoAmplitude,
+            AntiTilingEnabled = settings.Layer1AntiTilingEnabled,
+            AntiTilingQuality = settings.Layer1AntiTilingQuality,
+            TriplanarEnabled = settings.Layer1TriplanarEnabled,
+            PreserveUvDirection = !settings.Layer1RandomRotation,
+            BlendPriority = 0,
+            DistributionSeed = settings.Layer1MaterialSeed,
+            ManualPaintPriority = settings.TerrainManualPaintPriority,
+            Intensity = 1.0f
+        };
+
+        var extra = settings.TerrainLayers ?? Array.Empty<TerrainLayerGpuDescriptor>();
+        PackLayer(l0, true, out var a0, out var b0, out var c0, out var f0);
+        PackLayer(extra.Length > 0 ? extra[0] : null, _terrainMultiLayerPool.IsSlotPopulated(1), out var a1, out var b1, out var c1, out var f1);
+        PackLayer(extra.Length > 1 ? extra[1] : null, _terrainMultiLayerPool.IsSlotPopulated(2), out var a2, out var b2, out var c2, out var f2);
+        PackLayer(extra.Length > 2 ? extra[2] : null, _terrainMultiLayerPool.IsSlotPopulated(3), out var a3, out var b3, out var c3, out var f3);
+        PackLayer(extra.Length > 3 ? extra[3] : null, _terrainMultiLayerPool.IsSlotPopulated(4), out var a4, out var b4, out var c4, out var f4);
+
+        return new TerrainLayersCbData
+        {
+            LayerParamsA0 = a0, LayerParamsA1 = a1, LayerParamsA2 = a2, LayerParamsA3 = a3, LayerParamsA4 = a4,
+            LayerParamsB0 = b0, LayerParamsB1 = b1, LayerParamsB2 = b2, LayerParamsB3 = b3, LayerParamsB4 = b4,
+            LayerParamsC0 = c0, LayerParamsC1 = c1, LayerParamsC2 = c2, LayerParamsC3 = c3, LayerParamsC4 = c4,
+            LayerFlags0 = f0, LayerFlags1 = f1, LayerFlags2 = f2, LayerFlags3 = f3, LayerFlags4 = f4,
+            GlobalBlendParams = new Vector4(
+                Math.Clamp(settings.TerrainHeightBlendWidth, 0.02f, 0.6f),
+                Math.Clamp(settings.TerrainHeightInfluence, 0f, 1.5f),
+                Math.Clamp(settings.TerrainManualPaintPriority, 0f, 1f),
+                Math.Clamp(settings.TerrainDistanceCullingMeters, 40f, 2000f)),
+            GlobalScaleParams = new Vector4(
+                Math.Clamp(settings.TerrainMinLayerContribution, 0.0005f, 0.1f),
+                Math.Clamp(settings.Layer1MediumScaleMeters, 4f, 128f),
+                Math.Clamp(settings.Layer1MacroScaleMeters, 24f, 512f),
+                1 + _terrainMultiLayerPool.ActiveLayerCount),
+            GlobalFlags = new Int4(
+                settings.TerrainMultiLayerIndependentEnabled && _terrainMultiLayerPool.ActiveLayerCount > 0 ? 1 : 0,
+                settings.TerrainCurvatureMapEnabled && curvatureSize > 1 ? 1 : 0,
+                curvatureSize,
+                0)
+        };
+    }
+
     public unsafe void Dispose()
     {
         if (!IsInitialized) return;
@@ -2514,6 +2699,7 @@ public sealed class D3D12Renderer : IViewportRenderer
         _fogSystem.Dispose();
         _bloom.Dispose();
         _terrainMaterials.Dispose();
+        _terrainMultiLayerPool.Dispose();
         _objectMaterials.Dispose();
         _profiler.Dispose();
 

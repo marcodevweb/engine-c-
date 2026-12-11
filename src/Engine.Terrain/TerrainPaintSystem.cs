@@ -19,19 +19,6 @@ public enum TerrainPaintTool
     Stamp
 }
 
-public sealed class TerrainMaterialLayer
-{
-    public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
-    public string Name { get; set; } = "Material Padrão";
-    public string AssetId { get; set; } = "builtin.checkerboard";
-    public string? MaterialPath { get; set; }
-    public string? ThumbnailDataUrl { get; set; }
-    public bool Visible { get; set; } = true;
-    public bool Locked { get; set; }
-    public float Intensity { get; set; } = 1.0f;
-    public float HeightBlendContrast { get; set; } = 0.55f;
-}
-
 public sealed class TerrainPaintSettings
 {
     public string ActiveLayerId { get; set; } = "default";
@@ -398,6 +385,81 @@ public sealed class TerrainPaintMask
         }
         mask.NormalizeAll();
         return mask;
+    }
+
+    public TerrainMaterialLayerStack ExportLayerStack(TerrainMaterialBlendSettings? blend = null)
+    {
+        var stack = TerrainMaterialLayerStack.MigrateLegacy(Layers);
+        if (blend is not null) stack.BlendSettings = blend.Clone();
+        return stack;
+    }
+
+    public void ApplyLayerStackMetadata(TerrainMaterialLayerStack stack)
+    {
+        for (int i = 0; i < Layers.Count; i++)
+        {
+            var match = stack.Layers.FirstOrDefault(s => string.Equals(s.Id, Layers[i].Id, StringComparison.OrdinalIgnoreCase));
+            if (match is null) continue;
+            Layers[i].CategoryKey = match.CategoryKey;
+            Layers[i].PhysicalScaleMeters = match.PhysicalScaleMeters;
+            Layers[i].NormalStrength = match.NormalStrength;
+            Layers[i].RoughnessScale = match.RoughnessScale;
+            Layers[i].HeightBlendContrast = match.HeightBlendContrast;
+            Layers[i].HeightInfluence = match.HeightInfluence;
+            Layers[i].AutoDistribution = match.AutoDistribution;
+            Layers[i].AltitudeMinMeters = match.AltitudeMinMeters;
+            Layers[i].AltitudeMaxMeters = match.AltitudeMaxMeters;
+            Layers[i].SlopeMinDegrees = match.SlopeMinDegrees;
+            Layers[i].SlopeMaxDegrees = match.SlopeMaxDegrees;
+            Layers[i].CurvatureInfluence = match.CurvatureInfluence;
+            Layers[i].RegionalVariationStrength = match.RegionalVariationStrength;
+            Layers[i].AntiTilingEnabled = match.AntiTilingEnabled;
+            Layers[i].AntiTilingQuality = match.AntiTilingQuality;
+            Layers[i].TriplanarEnabled = match.TriplanarEnabled;
+            Layers[i].PreserveUvDirection = match.PreserveUvDirection;
+            Layers[i].BlendPriority = match.BlendPriority;
+            Layers[i].ManualPaintPriority = match.ManualPaintPriority;
+            Layers[i].ResolutionLabel = match.ResolutionLabel;
+            Layers[i].Intensity = match.Intensity;
+            Layers[i].Visible = match.Visible;
+        }
+    }
+
+    public bool MoveLayer(string layerId, int delta)
+    {
+        int idx = Layers.FindIndex(l => string.Equals(l.Id, layerId, StringComparison.OrdinalIgnoreCase));
+        if (idx <= 0) return false;
+        int target = Math.Clamp(idx + delta, 1, Layers.Count - 1);
+        if (target == idx) return false;
+
+        var layer = Layers[idx];
+        var weight = Weights[idx];
+        var orig = OriginalWeights[idx];
+        Layers.RemoveAt(idx);
+        Weights.RemoveAt(idx);
+        OriginalWeights.RemoveAt(idx);
+        Layers.Insert(target, layer);
+        Weights.Insert(target, weight);
+        OriginalWeights.Insert(target, orig);
+        return true;
+    }
+
+    public static void SaveStackSidecar(string weightFilePath, TerrainMaterialLayerStack stack)
+    {
+        var opts = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web) { WriteIndented = true };
+        string json = System.Text.Json.JsonSerializer.Serialize(stack, opts);
+        string sidecar = weightFilePath + ".stack.json";
+        string tmp = sidecar + ".tmp";
+        File.WriteAllText(tmp, json);
+        File.Move(tmp, sidecar, overwrite: true);
+    }
+
+    public static TerrainMaterialLayerStack? LoadStackSidecar(string weightFilePath)
+    {
+        string sidecar = weightFilePath + ".stack.json";
+        if (!File.Exists(sidecar)) return null;
+        var opts = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        return System.Text.Json.JsonSerializer.Deserialize<TerrainMaterialLayerStack>(File.ReadAllText(sidecar), opts);
     }
 }
 

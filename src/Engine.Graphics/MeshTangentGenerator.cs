@@ -4,19 +4,35 @@ namespace Engine.Graphics;
 
 /// <summary>
 /// MikkTSpace-compatible tangent frame generator and world-to-normal transform utilities.
-/// Computes vertex tangents (xyz) and bitangent handedness sign (w = ±1) so
-/// B = cross(N, T) * T.w aligns with +dV while preserving UV orientation and mirrored UVs.
+/// Uses per-corner interior angle weighting, normal-projected Gram-Schmidt accumulation,
+/// and orientation-separated mirrored UV handling so B = cross(N, T) * T.w aligns with +dV.
 /// </summary>
 public static class MeshTangentGenerator
 {
+    public static float ComputeCornerAngleWeight(Vector3 pCorner, Vector3 pA, Vector3 pB)
+    {
+        var e1 = pA - pCorner;
+        var e2 = pB - pCorner;
+        float lenSq1 = e1.LengthSquared();
+        float lenSq2 = e2.LengthSquared();
+        if (lenSq1 <= 1e-12f || lenSq2 <= 1e-12f)
+            return 0f;
+        float cosTheta = Math.Clamp(Vector3.Dot(e1, e2) / MathF.Sqrt(lenSq1 * lenSq2), -1f, 1f);
+        return MathF.Max(MathF.Acos(cosTheta), 1e-5f);
+    }
+
     public static void ComputeTangents(VertexPositionNormalUv[] vertices, IReadOnlyList<uint> indices)
     {
         if (vertices is null || vertices.Length == 0 || indices is null || indices.Count < 3)
             return;
 
         int vCount = vertices.Length;
-        var tanAccum = new Vector3[vCount];
-        var bitanAccum = new Vector3[vCount];
+        var tanAccumPos = new Vector3[vCount];
+        var bitanAccumPos = new Vector3[vCount];
+        var weightPos = new float[vCount];
+        var tanAccumNeg = new Vector3[vCount];
+        var bitanAccumNeg = new Vector3[vCount];
+        var weightNeg = new float[vCount];
 
         int triCount = indices.Count / 3;
         for (int t = 0; t < triCount; t++)
@@ -46,26 +62,22 @@ public static class MeshTangentGenerator
                 continue;
 
             float invDet = 1f / det;
-            var faceTangent = (e1 * dv2 - e2 * dv1) * invDet;
-            var faceBitangent = (e2 * du1 - e1 * du2) * invDet;
+            var rawTangent = (e1 * dv2 - e2 * dv1) * invDet;
+            var rawBitangent = (e2 * du1 - e1 * du2) * invDet;
+            if (rawTangent.LengthSquared() <= 1e-12f || rawBitangent.LengthSquared() <= 1e-12f)
+                continue;
 
-            float triArea2 = Vector3.Cross(e1, e2).Length();
-            float w = MathF.Max(triArea2, 1e-6f);
+            var unitT = Vector3.Normalize(rawTangent);
+            var unitB = Vector3.Normalize(rawBitangent);
 
-            // Normalize direction to avoid extreme UV stretching skewing adjacent triangles,
-            // weighted by geometric area.
-            if (faceTangent.LengthSquared() > 1e-12f)
-                faceTangent = Vector3.Normalize(faceTangent) * w;
-            if (faceBitangent.LengthSquared() > 1e-12f)
-                faceBitangent = Vector3.Normalize(faceBitangent) * w;
+            float w0 = ComputeCornerAngleWeight(p0, p1, p2);
+            float w1 = ComputeCornerAngleWeight(p1, p2, p0);
+            float w2 = ComputeCornerAngleWeight(p2, p0, p1);
 
-            tanAccum[i0] += faceTangent;
-            tanAccum[i1] += faceTangent;
-            tanAccum[i2] += faceTangent;
-
-            bitanAccum[i0] += faceBitangent;
-            bitanAccum[i1] += faceBitangent;
-            bitanAccum[i2] += faceBitangent;
+            bool positiveDet = det > 0f;
+            AccumulateCorner(i0, vertices[i0].Normal, unitT, unitB, w0, positiveDet, tanAccumPos, bitanAccumPos, weightPos, tanAccumNeg, bitanAccumNeg, weightNeg);
+            AccumulateCorner(i1, vertices[i1].Normal, unitT, unitB, w1, positiveDet, tanAccumPos, bitanAccumPos, weightPos, tanAccumNeg, bitanAccumNeg, weightNeg);
+            AccumulateCorner(i2, vertices[i2].Normal, unitT, unitB, w2, positiveDet, tanAccumPos, bitanAccumPos, weightPos, tanAccumNeg, bitanAccumNeg, weightNeg);
         }
 
         for (int i = 0; i < vCount; i++)
@@ -74,8 +86,16 @@ public static class MeshTangentGenerator
             n = n.LengthSquared() > 1e-10f ? Vector3.Normalize(n) : Vector3.UnitY;
             vertices[i].Normal = n;
 
-            var tRaw = tanAccum[i];
-            // Gram-Schmidt orthogonalization
+            bool usePositive = weightPos[i] >= weightNeg[i];
+            var tRaw = usePositive ? tanAccumPos[i] : tanAccumNeg[i];
+            var bRaw = usePositive ? bitanAccumPos[i] : bitanAccumNeg[i];
+            if (tRaw.LengthSquared() <= 1e-10f)
+            {
+                tRaw = usePositive ? tanAccumNeg[i] : tanAccumPos[i];
+                bRaw = usePositive ? bitanAccumNeg[i] : bitanAccumPos[i];
+            }
+
+            // Gram-Schmidt orthogonalization onto vertex normal N
             var tOrtho = tRaw - n * Vector3.Dot(n, tRaw);
             Vector3 tFinal;
             if (tOrtho.LengthSquared() > 1e-10f)
@@ -89,13 +109,48 @@ public static class MeshTangentGenerator
             }
 
             float handedness = 1f;
-            if (bitanAccum[i].LengthSquared() > 1e-10f)
+            if (bRaw.LengthSquared() > 1e-10f)
             {
-                float signTest = Vector3.Dot(Vector3.Cross(n, tFinal), bitanAccum[i]);
+                float signTest = Vector3.Dot(Vector3.Cross(n, tFinal), bRaw);
                 handedness = signTest < 0f ? -1f : 1f;
             }
 
             vertices[i].Tangent = new Vector4(tFinal, handedness);
+        }
+    }
+
+    private static void AccumulateCorner(
+        uint idx,
+        Vector3 rawNormal,
+        Vector3 faceUnitT,
+        Vector3 faceUnitB,
+        float cornerAngleWeight,
+        bool positiveDet,
+        Vector3[] tanPos,
+        Vector3[] bitanPos,
+        float[] wPos,
+        Vector3[] tanNeg,
+        Vector3[] bitanNeg,
+        float[] wNeg)
+    {
+        if (cornerAngleWeight <= 0f) return;
+        var n = rawNormal.LengthSquared() > 1e-10f ? Vector3.Normalize(rawNormal) : Vector3.UnitY;
+        var tProj = faceUnitT - n * Vector3.Dot(n, faceUnitT);
+        var bProj = faceUnitB - n * Vector3.Dot(n, faceUnitB);
+        var tDir = tProj.LengthSquared() > 1e-10f ? Vector3.Normalize(tProj) : faceUnitT;
+        var bDir = bProj.LengthSquared() > 1e-10f ? Vector3.Normalize(bProj) : faceUnitB;
+
+        if (positiveDet)
+        {
+            tanPos[idx] += tDir * cornerAngleWeight;
+            bitanPos[idx] += bDir * cornerAngleWeight;
+            wPos[idx] += cornerAngleWeight;
+        }
+        else
+        {
+            tanNeg[idx] += tDir * cornerAngleWeight;
+            bitanNeg[idx] += bDir * cornerAngleWeight;
+            wNeg[idx] += cornerAngleWeight;
         }
     }
 
@@ -128,10 +183,6 @@ public static class MeshTangentGenerator
 
         if (Matrix4x4.Invert(upper, out var inv))
         {
-            // Normal transforms by transpose(inverse(M)) for row-vector mul(v, Mat):
-            // (v * invTrans)[j] = dot(v, column j of invTrans) = dot(v, row j of inv)
-            // Wait: in row-vector HLSL mul(float3 n, float3x3 NMat):
-            // Let NMat = transpose(inverse(M)): row i of NMat is column i of inv!
             var nMat = Matrix4x4.Transpose(inv);
             row0 = new Vector4(nMat.M11, nMat.M12, nMat.M13, 0f);
             row1 = new Vector4(nMat.M21, nMat.M22, nMat.M23, 0f);

@@ -55,12 +55,12 @@ public static class PbrMaterialClassifier
         (PbrMaterialCategory.Metal, ["metal", "steel", "iron", "aluminum", "aluminium", "copper", "brass"]),
         (PbrMaterialCategory.Wood, ["wood", "timber", "bark", "plank", "oak", "pine", "walnut", "cedar", "birch"]),
         (PbrMaterialCategory.Brick, ["brick", "tile", "roof_tile", "paver"]),
-        (PbrMaterialCategory.Mud, ["mud", "clay", "dried_mud"]),
-        (PbrMaterialCategory.Gravel, ["gravel", "pebble", "cobblestone"]),
-        (PbrMaterialCategory.Sand, ["sand", "beach", "desert"]),
-        (PbrMaterialCategory.Grass, ["grass", "lawn", "turf"]),
-        (PbrMaterialCategory.Rock, ["rock", "stone", "mountain", "cliff"]),
-        (PbrMaterialCategory.Soil, ["soil", "ground", "dirt", "earth", "terrain", "terra"]),
+        (PbrMaterialCategory.Mud, ["mud", "clay", "dried_mud", "sediment", "sedimentos", "silt", "alluvial"]),
+        (PbrMaterialCategory.Gravel, ["gravel", "pebble", "cobblestone", "cascalho"]),
+        (PbrMaterialCategory.Sand, ["sand", "beach", "desert", "areia"]),
+        (PbrMaterialCategory.Grass, ["grass", "lawn", "turf", "grama"]),
+        (PbrMaterialCategory.Rock, ["rock", "stone", "mountain", "cliff", "rocha"]),
+        (PbrMaterialCategory.Soil, ["soil", "ground", "dirt", "earth", "terrain", "terra", "compacted", "compactada"]),
         (PbrMaterialCategory.Architectural, ["architectural", "interior", "facade"])
     ];
 
@@ -182,7 +182,7 @@ public static class PbrMaterialClassifier
 /// <summary>Idempotent migration of legacy material documents to the classified V3.2 schema.</summary>
 public static class PbrMaterialDocumentMigration
 {
-    public const int CurrentSchemaVersion = 4;
+    public const int CurrentSchemaVersion = 5;
 
     public static PbrMaterialAssetDocument Upgrade(PbrMaterialAssetDocument document)
     {

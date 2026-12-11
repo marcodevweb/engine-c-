@@ -46,6 +46,9 @@ public interface IViewportRenderer : IDisposable
         => UploadTerrainLayerPbrTextures(baseColorPath, normalPath, roughnessPath, aoPath, heightPath,
             metallicPath, emissivePath, clearCoatPath, clearCoatRoughnessPath);
     TerrainMaterialDiagnostics GetTerrainMaterialDiagnostics() => new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0f);
+    void UploadTerrainSecondaryLayerTextures(int slotIndex, ObjectPbrTextureSet? textures) { }
+    void UploadTerrainCurvatureMap(byte[] rgbaCurvature, int size) { }
+    TerrainVramDiagnostics GetTerrainVramDiagnostics() => new(0, 0, 0, 0, 0, 0, 0);
     RenderTelemetry RenderFrame();
     void RequestThumbnailCapture(string outputPngPath, int targetWidth = 640, int targetHeight = 360, Action<bool, string?>? onCompleted = null);
     void RequestNativeCapture(string outputPngPath, int width, int height, Action<bool, string?>? onCompleted = null)

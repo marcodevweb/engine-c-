@@ -9,7 +9,9 @@ public enum GraphicsPreset
     Medium,
     High,
     Ultra,
-    Gtx1650Optimized
+    Gtx1650Optimized,
+    Cinematic,
+    Custom
 }
 
 public enum DebugViewMode
@@ -130,7 +132,20 @@ public enum DebugViewMode
     MaterialRegionalFactor,
     MaterialMacroFactor,
     DepthLinearized,
-    MaterialMultiLayerMask
+    MaterialMultiLayerMask,
+    MaterialHeightBlend = 117,
+    MaterialSlopeMask = 118,
+    MaterialAltitudeMask = 119,
+    MaterialCurvatureMask = 120,
+    MaterialLayer0Weight = 121,
+    MaterialLayer1Weight = 122,
+    MaterialLayer2Weight = 123,
+    MaterialLayer3Weight = 124,
+    MaterialLayer4Weight = 125,
+    MeshTangents = 126,
+    MeshBitangents = 127,
+    MeshTbnOrientation = 128,
+    ShaderBranchDiagnostics = 129
 }
 
 public enum FogVolumeKind
@@ -1128,7 +1143,53 @@ public sealed class RenderSettings
     public Vector3 Layer1MaterialBaseColorStdDev { get; set; } = new(0.15f, 0.15f, 0.14f);
     public Vector2 Layer1MaterialTextureResolution { get; set; } = new(4096f, 4096f);
     public int Layer1MaterialSeed { get; set; } = 1337;
+
+    // V3.4 Independent Terrain Material Layers & Global Blending
+    public bool TerrainMultiLayerIndependentEnabled { get; set; } = true;
+    public float TerrainHeightBlendWidth { get; set; } = 0.18f;
+    public float TerrainHeightInfluence { get; set; } = 0.68f;
+    public float TerrainManualPaintPriority { get; set; } = 0.85f;
+    public float TerrainDistanceCullingMeters { get; set; } = 420.0f;
+    public float TerrainMinLayerContribution { get; set; } = 0.005f;
+    public bool TerrainCurvatureMapEnabled { get; set; } = true;
+    public TerrainLayerGpuDescriptor[] TerrainLayers { get; set; } = Array.Empty<TerrainLayerGpuDescriptor>();
 }
+
+public sealed class TerrainLayerGpuDescriptor
+{
+    public bool Enabled { get; set; } = true;
+    public float PhysicalScaleMeters { get; set; } = 4.0f;
+    public float NormalStrength { get; set; } = 1.0f;
+    public float RoughnessScale { get; set; } = 1.0f;
+    public float HeightInfluence { get; set; } = 0.65f;
+    public float HeightBlendContrast { get; set; } = 0.55f;
+    public bool AutoDistribution { get; set; }
+    public float SlopeMinDeg { get; set; } = 0.0f;
+    public float SlopeMaxDeg { get; set; } = 90.0f;
+    public float AltitudeMinM { get; set; } = -250.0f;
+    public float AltitudeMaxM { get; set; } = 450.0f;
+    public float CurvatureInfluence { get; set; } = 0.0f;
+    public float RegionalVariationStrength { get; set; } = 0.35f;
+    public bool AntiTilingEnabled { get; set; } = true;
+    public int AntiTilingQuality { get; set; } = 2;
+    public bool TriplanarEnabled { get; set; } = true;
+    public bool PreserveUvDirection { get; set; }
+    public int BlendPriority { get; set; }
+    public int DistributionSeed { get; set; } = 17;
+    public int ManualPaintChannel { get; set; }
+    public float ManualPaintPriority { get; set; } = 0.85f;
+    public float Intensity { get; set; } = 1.0f;
+    public bool NormalIsOpenGL { get; set; }
+}
+
+public sealed record TerrainVramDiagnostics(
+    long Layer0VramBytes,
+    long SecondaryLayersVramBytes,
+    long ObjectMaterialsVramBytes,
+    int ActiveSecondaryLayerCount,
+    int CachedResourceHits,
+    int LoadedObjectMaterialCount,
+    long VramBudgetBytes);
 
 public sealed record TerrainMaterialDiagnostics(
     int AlbedoWidth,

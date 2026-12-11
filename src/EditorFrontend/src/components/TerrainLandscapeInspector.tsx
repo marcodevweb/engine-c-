@@ -465,7 +465,7 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
                         : 'bg-[#0D0F13] border-white/[0.08] text-[#CBD5E1] hover:bg-[#1E222B]'
                     }`}
                   >
-                    <div className="w-9 h-9 rounded bg-[#080A0D] border border-white/[0.08] overflow-hidden shrink-0 flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-full bg-[#080A0D] border border-white/[0.12] overflow-hidden shrink-0 flex items-center justify-center">
                       {layer.thumbnailDataUrl ? (
                         <img src={layer.thumbnailDataUrl} alt={layer.name} className="w-full h-full object-cover" />
                       ) : (
@@ -473,29 +473,173 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[11px] font-medium truncate">{layer.name}</div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] font-medium truncate">{layer.name}</span>
+                        {layer.resolutionLabel && (
+                          <span className="text-[9px] px-1 py-0.2 rounded bg-white/[0.08] text-[#98A2B3] shrink-0">
+                            {layer.resolutionLabel}
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[9.5px] text-[#98A2B3] truncate">
                         {isSelected ? 'Selecionada para pintar' : 'Clique para selecionar'}
                       </div>
                     </div>
                     {layer.id !== 'default' && (
-                      <button
-                        type="button"
-                        title="Remover camada"
-                        onClick={async (e) => {
-                          e.stopPropagation()
-                          const res = await engineBridge.sendRequest('paint.removeLayer', { layerId: layer.id })
-                          setPaintState(res)
-                        }}
-                        className="p-1 rounded hover:bg-[#7F1D1D]/50 text-[#98A2B3] hover:text-[#FCA5A5]"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <button
+                          type="button"
+                          title="Mover camada para cima"
+                          onClick={async (e) => {
+                            e.stopPropagation()
+                            const res = await engineBridge.sendRequest('paint.moveLayer', { layerId: layer.id, delta: -1 })
+                            setPaintState(res)
+                          }}
+                          className="p-1 rounded hover:bg-white/[0.08] text-[#98A2B3] hover:text-white"
+                        >
+                          <ArrowUpFromLine className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Mover camada para baixo"
+                          onClick={async (e) => {
+                            e.stopPropagation()
+                            const res = await engineBridge.sendRequest('paint.moveLayer', { layerId: layer.id, delta: 1 })
+                            setPaintState(res)
+                          }}
+                          className="p-1 rounded hover:bg-white/[0.08] text-[#98A2B3] hover:text-white"
+                        >
+                          <ArrowDownToLine className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Visualizar máscara isolada na viewport"
+                          onClick={async (e) => {
+                            e.stopPropagation()
+                            const idx = (paintState?.layers ?? []).findIndex((x: any) => x.id === layer.id)
+                            const slotIndex = Math.max(0, Math.min(4, idx - 1))
+                            const res = await engineBridge.sendRequest('paint.setDebugMask', { slotIndex })
+                            setPaintState(res)
+                          }}
+                          className="p-1 rounded hover:bg-[#3B82F6]/30 text-[#98A2B3] hover:text-[#93C5FD]"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Remover camada"
+                          onClick={async (e) => {
+                            e.stopPropagation()
+                            const res = await engineBridge.sendRequest('paint.removeLayer', { layerId: layer.id })
+                            setPaintState(res)
+                          }}
+                          className="p-1 rounded hover:bg-[#7F1D1D]/50 text-[#98A2B3] hover:text-[#FCA5A5]"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     )}
                   </div>
                 )
               })}
             </div>
+
+            {(() => {
+              const activeLayer = (paintState?.layers ?? []).find((l: any) => l.id === (paintState?.settings?.activeLayerId ?? 'default'))
+              if (!activeLayer || activeLayer.id === 'default') return null
+              const updateLayerField = async (patch: Record<string, unknown>) => {
+                const res = await engineBridge.sendRequest('paint.updateLayer', { layerId: activeLayer.id, ...patch })
+                setPaintState(res)
+              }
+              return (
+                <div className="mt-2 pt-2 border-t border-white/[0.08] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10.5px] font-semibold text-[#E2E8F0]">Camada: {activeLayer.name}</span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await engineBridge.sendRequest('paint.setDebugMask', { slotIndex: -1 })
+                          setPaintState(res)
+                        }}
+                        className="px-1.5 py-0.5 rounded bg-[#0D0F13] border border-white/[0.08] text-[9.5px] text-[#CBD5E1] hover:text-white cursor-pointer"
+                      >
+                        Lit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await engineBridge.sendRequest('paint.resetLayerDefaults', {})
+                          setPaintState(res)
+                        }}
+                        className="px-1.5 py-0.5 rounded bg-[#0D0F13] border border-white/[0.08] text-[9.5px] text-[#93C5FD] hover:text-white cursor-pointer"
+                      >
+                        Restaurar
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                    <label className="space-y-0.5">
+                      <span className="text-[#98A2B3]">Escala Física ({Number(activeLayer.physicalScaleMeters ?? 4).toFixed(1)}m)</span>
+                      <input type="range" min={0.5} max={24} step={0.5} value={activeLayer.physicalScaleMeters ?? 4}
+                        onChange={(e) => updateLayerField({ physicalScaleMeters: parseFloat(e.target.value) })} className="w-full" />
+                    </label>
+                    <label className="space-y-0.5">
+                      <span className="text-[#98A2B3]">Normais ({Number(activeLayer.normalStrength ?? 1).toFixed(2)})</span>
+                      <input type="range" min={0} max={2.5} step={0.05} value={activeLayer.normalStrength ?? 1}
+                        onChange={(e) => updateLayerField({ normalStrength: parseFloat(e.target.value) })} className="w-full" />
+                    </label>
+                    <label className="space-y-0.5">
+                      <span className="text-[#98A2B3]">Height Blend ({Number(activeLayer.heightInfluence ?? 0.65).toFixed(2)})</span>
+                      <input type="range" min={0} max={1.5} step={0.05} value={activeLayer.heightInfluence ?? 0.65}
+                        onChange={(e) => updateLayerField({ heightInfluence: parseFloat(e.target.value) })} className="w-full" />
+                    </label>
+                    <label className="space-y-0.5">
+                      <span className="text-[#98A2B3]">Roughness ({Number(activeLayer.roughnessScale ?? 1).toFixed(2)})</span>
+                      <input type="range" min={0.4} max={1.6} step={0.02} value={activeLayer.roughnessScale ?? 1}
+                        onChange={(e) => updateLayerField({ roughnessScale: parseFloat(e.target.value) })} className="w-full" />
+                    </label>
+                    <label className="space-y-0.5">
+                      <span className="text-[#98A2B3]">Inclinação Mín ({Number(activeLayer.slopeMinDegrees ?? 0).toFixed(0)}°)</span>
+                      <input type="range" min={0} max={85} step={1} value={activeLayer.slopeMinDegrees ?? 0}
+                        onChange={(e) => updateLayerField({ slopeMinDegrees: parseFloat(e.target.value) })} className="w-full" />
+                    </label>
+                    <label className="space-y-0.5">
+                      <span className="text-[#98A2B3]">Inclinação Máx ({Number(activeLayer.slopeMaxDegrees ?? 90).toFixed(0)}°)</span>
+                      <input type="range" min={5} max={90} step={1} value={activeLayer.slopeMaxDegrees ?? 90}
+                        onChange={(e) => updateLayerField({ slopeMaxDegrees: parseFloat(e.target.value) })} className="w-full" />
+                    </label>
+                    <label className="space-y-0.5">
+                      <span className="text-[#98A2B3]">Altitude Mín ({Number(activeLayer.altitudeMinMeters ?? -250).toFixed(0)}m)</span>
+                      <input type="range" min={-300} max={400} step={5} value={activeLayer.altitudeMinMeters ?? -250}
+                        onChange={(e) => updateLayerField({ altitudeMinMeters: parseFloat(e.target.value) })} className="w-full" />
+                    </label>
+                    <label className="space-y-0.5">
+                      <span className="text-[#98A2B3]">Curvatura ({Number(activeLayer.curvatureInfluence ?? 0).toFixed(2)})</span>
+                      <input type="range" min={-1} max={1} step={0.05} value={activeLayer.curvatureInfluence ?? 0}
+                        onChange={(e) => updateLayerField({ curvatureInfluence: parseFloat(e.target.value) })} className="w-full" />
+                    </label>
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-[10px] text-[#CBD5E1] pt-0.5">
+                    <label className="flex items-center gap-1 cursor-pointer">
+                      <input type="checkbox" checked={Boolean(activeLayer.autoDistribution)}
+                        onChange={(e) => updateLayerField({ autoDistribution: e.target.checked })} />
+                      Dist. Automática
+                    </label>
+                    <label className="flex items-center gap-1 cursor-pointer">
+                      <input type="checkbox" checked={Boolean(activeLayer.antiTilingEnabled ?? true)}
+                        onChange={(e) => updateLayerField({ antiTilingEnabled: e.target.checked })} />
+                      Anti-Tiling
+                    </label>
+                    <label className="flex items-center gap-1 cursor-pointer">
+                      <input type="checkbox" checked={Boolean(activeLayer.triplanarEnabled ?? true)}
+                        onChange={(e) => updateLayerField({ triplanarEnabled: e.target.checked })} />
+                      Triplanar
+                    </label>
+                  </div>
+                </div>
+              )
+            })()}
 
             <div className="grid grid-cols-3 gap-1.5 pt-1">
               <button
@@ -654,11 +798,10 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
 
           <CollapsibleCard title="Qualidade, Presets e Diagnóstico GPU" defaultOpen={true}>
             <div className="grid grid-cols-2 gap-1.5">
-              {(['Realistic', 'Ultra', 'High', 'Medium', 'GTX 1650 Optimized'] as const).map((preset) => {
+              {(['Cinematic', 'Ultra', 'High', 'GTX 1650 Optimized', 'Custom'] as const).map((preset) => {
                 const active = (paintState?.tuning?.qualityPreset ?? 'GTX 1650 Optimized') === preset ||
                   (preset === 'GTX 1650 Optimized' && paintState?.tuning?.qualityPreset === 'GTX 1650 Otimizado') ||
-                  (preset === 'High' && paintState?.tuning?.qualityPreset === 'Alto') ||
-                  (preset === 'Medium' && paintState?.tuning?.qualityPreset === 'Médio')
+                  (preset === 'High' && paintState?.tuning?.qualityPreset === 'Alto')
                 return (
                   <button
                     key={preset}

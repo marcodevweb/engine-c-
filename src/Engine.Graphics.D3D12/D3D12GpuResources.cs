@@ -559,3 +559,50 @@ internal static class CascadeShadowHelper
         );
     }
 }
+
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+internal struct Int4
+{
+    public int X;
+    public int Y;
+    public int Z;
+    public int W;
+    public Int4(int x, int y, int z, int w) { X = x; Y = y; Z = z; W = w; }
+}
+
+/// <summary>
+/// Constant buffer b3 for 5-layer physical terrain composition (Base Layer 0 + 4 independent CC0 layers).
+/// Uses contiguous 16-byte Vector4/Int4 slots matching HLSL float4[5] / int4[5] exactly (512 bytes).
+/// </summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+internal unsafe struct TerrainLayersCbData
+{
+    public Vector4 LayerParamsA0; // x=PhysicalScaleMeters, y=NormalStrength, z=RoughnessScale, w=HeightInfluence
+    public Vector4 LayerParamsA1;
+    public Vector4 LayerParamsA2;
+    public Vector4 LayerParamsA3;
+    public Vector4 LayerParamsA4; // 80
+
+    public Vector4 LayerParamsB0; // x=SlopeMinDeg, y=SlopeMaxDeg, z=AltitudeMinM, w=AltitudeMaxM
+    public Vector4 LayerParamsB1;
+    public Vector4 LayerParamsB2;
+    public Vector4 LayerParamsB3;
+    public Vector4 LayerParamsB4; // 160
+
+    public Vector4 LayerParamsC0; // x=CurvatureInfluence, y=RegionalVariationStrength, z=ManualPaintPriority, w=Intensity
+    public Vector4 LayerParamsC1;
+    public Vector4 LayerParamsC2;
+    public Vector4 LayerParamsC3;
+    public Vector4 LayerParamsC4; // 240
+
+    public Int4 LayerFlags0;      // x=Bitmask(1=Enabled,2=Auto,4=AntiTiling,8=Triplanar,16=Directional,32=NormalGL,64=HasTex), y=AntiQuality, z=Priority, w=Seed
+    public Int4 LayerFlags1;
+    public Int4 LayerFlags2;
+    public Int4 LayerFlags3;
+    public Int4 LayerFlags4;      // 320
+
+    public Vector4 GlobalBlendParams; // x=HeightBlendWidth, y=HeightInfluence, z=ManualPaintPriority, w=DistanceCullingMeters (336)
+    public Vector4 GlobalScaleParams; // x=MinLayerContribution, y=MesoScaleMeters, z=MacroScaleMeters, w=ActiveLayerCount (352)
+    public Int4 GlobalFlags;          // x=MultiLayerIndependentEnabled, y=CurvatureMapEnabled, z=CurvatureTexSize, w=Reserved (368)
+    private fixed byte _pad[144];     // 368 + 144 = 512 bytes (256 * 2)
+}

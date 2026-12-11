@@ -4,7 +4,7 @@ export interface Vec3 {
   z: number
 }
 
-export type GraphicsPreset = 'low' | 'medium' | 'high' | 'ultra' | 'gtx1650Optimized'
+export type GraphicsPreset = 'low' | 'medium' | 'high' | 'ultra' | 'gtx1650Optimized' | 'cinematic' | 'custom'
 
 export type DebugViewMode =
   | 'lit'

@@ -726,6 +726,23 @@ public static class SceneEnvironmentHelper
                 VolumetricCloudSettings.ApplyQualityPreset(env.VolumetricClouds, CloudQualityPreset.Gtx1650Optimized);
                 VolumetricLightingSettings.ApplyQualityPreset(env.VolumetricLighting, VolumetricQualityPreset.Gtx1650Optimized);
                 break;
+
+            case GraphicsPreset.Cinematic:
+                env.Sun.CascadeCount = 4;
+                env.Sun.ShadowResolution = 4096;
+                env.Sun.ShadowFilter = ShadowFilterMode.Pcss;
+                env.Sun.ShadowDistance = 850f;
+                env.GlobalIllumination.Mode = GlobalIlluminationMode.Hybrid;
+                env.AmbientOcclusion.Mode = AmbientOcclusionMode.Gtao;
+                env.AmbientOcclusion.HalfResolution = false;
+                env.Atmosphere.SkyQuality = 3;
+                VolumetricCloudSettings.ApplyQualityPreset(env.VolumetricClouds, CloudQualityPreset.Ultra);
+                VolumetricLightingSettings.ApplyQualityPreset(env.VolumetricLighting, VolumetricQualityPreset.Ultra);
+                break;
+
+            case GraphicsPreset.Custom:
+                // Preserva todos os ajustes manuais do usuário
+                break;
         }
     }
 }
