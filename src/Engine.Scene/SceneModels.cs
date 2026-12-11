@@ -43,6 +43,11 @@ public sealed class PbrMaterialData
     public float EmissiveIntensity { get; set; } = 0.0f;
     public bool IsStatic { get; set; } = true;
     public bool CastShadows { get; set; } = true;
+    public string? AssetMaterialId { get; set; }
+    public string? AssetMaterialDirectory { get; set; }
+    public float UvScale { get; set; } = 1.0f;
+    public float NormalStrength { get; set; } = 1.0f;
+    public bool NormalIsOpenGL { get; set; }
 
     public TerrainMaterialParams ToRenderMaterial() => new()
     {
@@ -53,9 +58,12 @@ public sealed class PbrMaterialData
         AoFactor = Math.Clamp(AoFactor, 0f, 1f),
         EmissiveColor = TerrainComponentData.ParseHexColor(EmissiveHex, Vector3.Zero) * Math.Max(0f, EmissiveIntensity),
         CastShadows = CastShadows,
-        IsStatic = IsStatic
+        IsStatic = IsStatic,
+        MaterialId = AssetMaterialId,
+        UvScale = Math.Max(UvScale, 0.01f),
+        NormalStrength = Math.Clamp(NormalStrength, 0f, 3f),
+        NormalIsOpenGL = NormalIsOpenGL
     };
-
 }
 
 public sealed class FogVolumeComponentData
@@ -400,7 +408,9 @@ public sealed class FogVolumeComponentData
 public sealed class PrimitiveComponentData
 {
     public PrimitiveKind Shape { get; set; } = PrimitiveKind.Cube;
+    public string? GltfAssetPath { get; set; }
     public PbrMaterialData Material { get; set; } = new();
+    public Dictionary<int, PbrMaterialData>? SubmeshOverrides { get; set; }
 }
 
 public sealed class TerrainComponentData

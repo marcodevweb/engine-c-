@@ -192,7 +192,7 @@ public static class PbrMaterialSynthesis
         }
         using var source = new Bitmap(path);
         using var reduced = new Bitmap(size, size, PixelFormat.Format32bppArgb);
-        using (var graphics = Graphics.FromImage(reduced))
+        using (var graphics = System.Drawing.Graphics.FromImage(reduced))
         {
             graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
             graphics.DrawImage(source, 0, 0, size, size);

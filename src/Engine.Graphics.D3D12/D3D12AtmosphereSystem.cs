@@ -30,6 +30,7 @@ public sealed class D3D12AtmosphereSystem : IDisposable
 
     private int _lastConfigHash = int.MinValue;
     private bool _dirty = true;
+    private bool _skyShReadable;
 
     public void Initialize(
         ID3D12Device device,
@@ -45,8 +46,8 @@ public sealed class D3D12AtmosphereSystem : IDisposable
         var rootParams = new[]
         {
             new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(2, 0), ShaderVisibility.All),
-            new RootParameter1(new RootDescriptorTable1(new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 3, 0, 0)), ShaderVisibility.All),
-            new RootParameter1(new RootDescriptorTable1(new DescriptorRange1(DescriptorRangeType.UnorderedAccessView, 4, 0, 0)), ShaderVisibility.All),
+            new RootParameter1(new RootDescriptorTable1(new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 3, 0, 0) { Flags = DescriptorRangeFlags.DataVolatile }), ShaderVisibility.All),
+            new RootParameter1(new RootDescriptorTable1(new DescriptorRange1(DescriptorRangeType.UnorderedAccessView, 4, 0, 0) { Flags = DescriptorRangeFlags.DataVolatile }), ShaderVisibility.All),
         };
 
         _computeRootSig = device.CreateRootSignature(new VersionedRootSignatureDescription(
@@ -73,7 +74,7 @@ public sealed class D3D12AtmosphereSystem : IDisposable
             new HeapProperties(HeapType.Default),
             HeapFlags.None,
             ResourceDescription.Buffer((ulong)(9 * 16), ResourceFlags.AllowUnorderedAccess),
-            ResourceStates.UnorderedAccess);
+            ResourceStates.Common);
         SkyShBuffer.Name = "SkyIrradianceSH";
 
         // Create SRVs at slots 10, 11, 12 (Compute) and 2, 3, 4 (Lit) and 13, 14 (SkyPass)
@@ -151,36 +152,51 @@ public sealed class D3D12AtmosphereSystem : IDisposable
 
         cmd.SetComputeRootSignature(_computeRootSig);
         cmd.SetComputeRootConstantBufferView(0, atmosphereCbGpuAddr);
-        cmd.SetComputeRootDescriptorTable(1, srvTableBaseSlot10);
-        cmd.SetComputeRootDescriptorTable(2, uavTableBaseSlot16);
 
         // 1. Transmittance LUT (UAV -> SRV)
-        cmd.ResourceBarrierTransition(TransmittanceLut!, ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+        cmd.ResourceBarrierTransition(TransmittanceLut!, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+        cmd.SetComputeRootDescriptorTable(1, srvTableBaseSlot10);
+        cmd.SetComputeRootDescriptorTable(2, uavTableBaseSlot16);
         cmd.SetPipelineState(_psoTransmittance);
         cmd.Dispatch((TransmittanceW + 7) / 8, (TransmittanceH + 7) / 8, 1);
         cmd.ResourceBarrierUnorderedAccessView(TransmittanceLut!);
-        cmd.ResourceBarrierTransition(TransmittanceLut!, ResourceStates.UnorderedAccess, ResourceStates.NonPixelShaderResource);
+        cmd.ResourceBarrierTransition(TransmittanceLut!, ResourceStates.UnorderedAccess, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource);
 
         // 2. Multi-Scattering LUT
-        cmd.ResourceBarrierTransition(MultiScatterLut!, ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+        cmd.ResourceBarrierTransition(MultiScatterLut!, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+        cmd.SetComputeRootDescriptorTable(1, srvTableBaseSlot10);
+        cmd.SetComputeRootDescriptorTable(2, uavTableBaseSlot16);
         cmd.SetPipelineState(_psoMultiScatter);
         cmd.Dispatch((MultiScatterW + 7) / 8, (MultiScatterH + 7) / 8, 1);
         cmd.ResourceBarrierUnorderedAccessView(MultiScatterLut!);
-        cmd.ResourceBarrierTransition(MultiScatterLut!, ResourceStates.UnorderedAccess, ResourceStates.NonPixelShaderResource);
+        cmd.ResourceBarrierTransition(MultiScatterLut!, ResourceStates.UnorderedAccess, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource);
 
         // 3. Sky View LUT
         cmd.ResourceBarrierTransition(SkyViewLut!, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+        cmd.SetComputeRootDescriptorTable(1, srvTableBaseSlot10);
+        cmd.SetComputeRootDescriptorTable(2, uavTableBaseSlot16);
         cmd.SetPipelineState(_psoSkyView);
         cmd.Dispatch((SkyViewW + 7) / 8, (SkyViewH + 7) / 8, 1);
         cmd.ResourceBarrierUnorderedAccessView(SkyViewLut!);
         cmd.ResourceBarrierTransition(SkyViewLut!, ResourceStates.UnorderedAccess, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource);
 
         // 4. Sky Irradiance SH (integrates SkyViewLUT into 9 L2 SH coefficients)
-        cmd.ResourceBarrierTransition(SkyShBuffer!, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+        cmd.ResourceBarrierTransition(SkyShBuffer!,
+            _skyShReadable ? (ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource) : ResourceStates.Common,
+            ResourceStates.UnorderedAccess);
+        cmd.SetComputeRootDescriptorTable(1, srvTableBaseSlot10);
+        cmd.SetComputeRootDescriptorTable(2, uavTableBaseSlot16);
         cmd.SetPipelineState(_psoSkySH);
         cmd.Dispatch(1, 1, 1);
         cmd.ResourceBarrierUnorderedAccessView(SkyShBuffer!);
         cmd.ResourceBarrierTransition(SkyShBuffer!, ResourceStates.UnorderedAccess, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource);
+        _skyShReadable = true;
+    }
+
+    public void EnsureSkyShReadable(ID3D12GraphicsCommandList cmd, ulong atmosphereCbGpuAddr, GpuDescriptorHandle srvTableBaseSlot10, GpuDescriptorHandle uavTableBaseSlot16)
+    {
+        if (_skyShReadable) return;
+        DispatchLutUpdates(cmd, atmosphereCbGpuAddr, srvTableBaseSlot10, uavTableBaseSlot16);
     }
 
     private static ID3D12Resource CreateRwTexture(ID3D12Device device, int width, int height, Format format, string name)
@@ -189,7 +205,7 @@ public sealed class D3D12AtmosphereSystem : IDisposable
             new HeapProperties(HeapType.Default),
             HeapFlags.None,
             ResourceDescription.Texture2D(format, (uint)width, (uint)height, 1, 1, 1, 0, ResourceFlags.AllowUnorderedAccess),
-            ResourceStates.NonPixelShaderResource);
+            ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource);
         tex.Name = name;
         return tex;
     }

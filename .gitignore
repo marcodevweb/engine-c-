@@ -23,8 +23,15 @@ npm-debug.log*
 
 # Logs & temporary runtime data
 Logs/*.log
-Runtime/temp/
-Runtime/WebView2Cache/
+Runtime/
+AssetStore/
+/Packages/
+/Previews/
+/Thumbnails/
+Cache/
+*.zip
+*.bc5cache
+src/EditorFrontend/tsconfig.tsbuildinfo
 *.user
 *.suo
 *.tmp
@@ -37,6 +44,11 @@ Projects/*
 Logs/*
 !Logs/.gitkeep
 Benchmarks/*.tmp
+Screenshots/TerrainMaterialPhase2/
+Screenshots/UniversalPBR/Phase3/
+Screenshots/UniversalPBR/Phase3_1/
+Screenshots/UniversalPBR/Phase3_2/
+Screenshots/UniversalPBR/V3/
 
 ThirdParty/References/
 

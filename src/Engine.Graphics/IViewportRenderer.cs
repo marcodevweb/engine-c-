@@ -62,4 +62,5 @@ public sealed class SceneRenderable
     public Vector3 BoundsMax { get; init; }
     public bool Visible { get; init; } = true;
     public TerrainMaterialParams Material { get; init; } = new();
+    public IReadOnlyDictionary<int, TerrainMaterialParams>? SubmeshMaterials { get; init; }
 }

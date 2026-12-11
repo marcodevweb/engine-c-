@@ -678,20 +678,38 @@ public static class BenchmarkRunner
 
     public sealed record PbrMaterialBenchmarkCase(
         string TechniqueName,
+        string AblationType,
+        string CacheState,
+        int ExecutionOrderSeed,
         string TerrainLabel,
         float WidthMeters,
         int Resolution,
         string CameraMode,
         bool VSync,
         string ViewportResolution,
-        double AverageFps,
-        double MinFps,
-        double OnePercentLowFps,
-        double AverageFrameTimeMs,
-        double P95FrameTimeMs,
-        double P99FrameTimeMs,
-        double GpuFrameMs,
-        double CpuFrameMs,
+        int WarmupFrames,
+        int MeasuredFramesPerRun,
+        int Repetitions,
+        double MedianRunAverageFps,
+        double MedianRunMedianFps,
+        double MedianRunMinFps,
+        double MedianRunOnePercentLowFps,
+        string OnePercentLowDefinition,
+        double MedianFrameTimeMeanMs,
+        double MedianFrameTimeMedianMs,
+        double MedianFrameTimeP95Ms,
+        double MedianFrameTimeP99Ms,
+        double MedianCpuFrameTimeMeanMs,
+        double MedianCpuFrameTimeMedianMs,
+        double MedianCpuFrameTimeP95Ms,
+        double MedianCpuFrameTimeP99Ms,
+        double MedianGpuFrameTimeMeanMs,
+        double MedianGpuFrameTimeMedianMs,
+        double MedianGpuFrameTimeP95Ms,
+        double MedianGpuFrameTimeP99Ms,
+        double? DeltaVsBaselineFrameMs,
+        double? DeltaVsBaselineGpuMs,
+        double? DeltaVsBaselineFpsPercent,
         ulong VramUsedMb,
         long ProcessRamMb,
         int DrawCalls,
@@ -701,15 +719,36 @@ public static class BenchmarkRunner
         int AntiTilingQuality,
         int PomQuality,
         float MultiLayerStrength,
-        string MaterialPath
+        bool IsCheckerboard,
+        bool MaterialVerified4K,
+        string MaterialPath,
+        IReadOnlyList<BenchmarkRunMetrics> RepetitionsDetail
     );
 
-    public static int RunPbrMaterialBenchmark(int width = 1280, int height = 720)
+    private sealed record PbrAblationScenario(
+        string Name,
+        string AblationType,
+        string CacheState,
+        RenderSettings Settings,
+        bool MovingCamera,
+        int WarmupFrames);
+
+    public static int RunPbrMaterialBenchmark(
+        int width = 1280,
+        int height = 720,
+        int measuredFrames = 1000,
+        int repetitions = 3,
+        int warmWarmupFrames = 120,
+        bool includeSecondaryTerrain = false)
     {
         try
         {
+            measuredFrames = Math.Max(1000, measuredFrames);
+            repetitions = Math.Max(3, repetitions);
+            warmWarmupFrames = Math.Max(0, warmWarmupFrames);
+
             EnginePaths.EnsureBaseDirectories();
-            var outDir = Path.Combine(EnginePaths.RootDirectory, "Screenshots", "UniversalPBR", "V3_2", "Benchmarks");
+            var outDir = Path.Combine(EnginePaths.RootDirectory, "Screenshots", "UniversalPBR", "V3_3", "Benchmarks");
             Directory.CreateDirectory(outDir);
 
             using var renderer = new D3D12Renderer();
@@ -774,15 +813,22 @@ public static class BenchmarkRunner
             }
             renderer.UploadTerrainWeightMap(weights, wSize);
 
-            var valScene = ValidationSceneBuilder.CreateValidationScene();
-            var terrains = new (string Label, float SizeM, int Res)[]
-            {
-                ("2 × 2 km", 2000f, 1025),
-                ("4 × 4 km", 4000f, 2049),
-            };
+            // Process pending GPU texture upload on first frame before asserting 4K residency
+            renderer.RenderFrame();
+            var gpuMatDiagPre = renderer.GetTerrainMaterialDiagnostics();
+            bool materialVerified4K = gpuMatDiagPre.AlbedoWidth >= 4096 && gpuMatDiagPre.NormalWidth >= 4096;
+            if (!materialVerified4K)
+                throw new InvalidOperationException($"Material Terra 4K não carregado na GPU ({gpuMatDiagPre.AlbedoWidth}x{gpuMatDiagPre.AlbedoHeight}).");
 
-            var results = new List<PbrMaterialBenchmarkCase>();
-            foreach (var cfg in terrains)
+            var valScene = ValidationSceneBuilder.CreateValidationScene();
+            var terrains = includeSecondaryTerrain
+                ? new (string Label, float SizeM, int Res)[] { ("2 × 2 km", 2000f, 1025), ("4 × 4 km", 4000f, 2049) }
+                : new (string Label, float SizeM, int Res)[] { ("2 × 2 km", 2000f, 1025) };
+
+            var allResults = new List<PbrMaterialBenchmarkCase>();
+            var executionOrderLog = new List<object>();
+
+            foreach (var (cfg, terrainIdx) in terrains.Select((c, i) => (c, i)))
             {
                 renderer.ClearMeshes();
                 var hm = new TerrainHeightmap(cfg.Res, cfg.SizeM, cfg.SizeM, -300f, 600f);
@@ -869,112 +915,309 @@ public static class BenchmarkRunner
                     return rs;
                 }
 
-                var ablationCases = new (string Name, RenderSettings Settings, bool MovingCamera)[]
-                {
-                    ("PBR Convencional", BuildCaseSettings(false, 0, false, false, 0, 0, 0f, false), false),
-                    ("PBR + Anti-Tiling (Hex)", BuildCaseSettings(true, 2, false, false, 0, 0, 0f, false), false),
-                    ("PBR + Multiescala", BuildCaseSettings(true, 2, true, false, 0, 0, 0f, false), false),
-                    ("PBR + Triplanar", BuildCaseSettings(true, 2, true, true, 0, 0, 0f, false), false),
-                    ("PBR + POM", BuildCaseSettings(true, 2, true, true, 1, 16, 0f, false), false),
-                    ("PBR + Multi-Camadas", BuildCaseSettings(true, 2, true, true, 1, 16, 0.58f, false), false),
-                    ("PBR Completo (Estático, VSync Off)", BuildCaseSettings(true, 2, true, true, 2, 24, 0.58f, false), false),
-                    ("PBR Completo (Movimento, VSync Off)", BuildCaseSettings(true, 2, true, true, 2, 24, 0.58f, false), true),
-                    ("PBR Completo (Estático, VSync On)", BuildCaseSettings(true, 2, true, true, 2, 24, 0.58f, true), false),
-                };
-
                 var staticCam = new Vector3(0f, 18f, 31.17f);
                 var proj = CoordinateSystem.CreatePerspectiveFieldOfViewRH(CoordinateSystem.DegreesToRadians(60f), width / (float)height, 0.1f, 15000f);
 
-                foreach (var ab in ablationCases)
+                BenchmarkRunMetrics ExecuteSinglePass(PbrAblationScenario sc, int repIndex)
                 {
-                    renderer.UpdateRenderSettings(ab.Settings);
+                    renderer.ResetGpuProfiler();
+                    renderer.UpdateRenderSettings(sc.Settings);
+
                     var view0 = CoordinateSystem.CreateLookAtRH(staticCam, Vector3.Zero, Vector3.UnitY);
                     renderer.SetCamera(view0, proj, staticCam);
                     PushVisibleChunks(view0 * proj);
 
-                    // Warmup frames
-                    for (int w = 0; w < 15; w++) renderer.RenderFrame();
-
-                    const int measureFrames = 90;
-                    var frameMsList = new List<double>(measureFrames);
-                    RenderTelemetry lastTel = new();
-                    var swFrame = new Stopwatch();
-                    for (int f = 0; f < measureFrames; f++)
+                    // Configurable warmup (0 for cold pass, warmWarmupFrames for warm pass)
+                    for (int w = 0; w < sc.WarmupFrames; w++)
                     {
-                        if (ab.MovingCamera)
+                        renderer.RenderFrame();
+                    }
+                    if (sc.WarmupFrames > 0)
+                    {
+                        renderer.WaitForGpu();
+                    }
+
+                    long validStartFrameIdx = renderer.CurrentRenderedFrameCounter;
+                    long validEndFrameIdx = validStartFrameIdx + measuredFrames - 1;
+
+                    var frameMsList = new List<double>(measuredFrames);
+                    var cpuMsList = new List<double>(measuredFrames);
+                    var gpuSamplePairs = new List<(long FrameIndex, double GpuMs)>(measuredFrames + D3D12TimestampProfiler.ReadbackLatencyFrames);
+                    RenderTelemetry lastTel = new();
+                    var swWall = new Stopwatch();
+
+                    for (int f = 0; f < measuredFrames; f++)
+                    {
+                        if (sc.MovingCamera)
                         {
-                            float t = f / (float)measureFrames;
+                            // Deterministic reproducible camera spline along the terrain ridge
+                            float t = f / (float)measuredFrames;
                             var cp = new Vector3(MathF.Sin(t * 2.5f) * 35f, 16f + t * 24f, 35f - t * 90f);
                             var target = new Vector3(0f, 0f, -60f);
                             var mv = CoordinateSystem.CreateLookAtRH(cp, target, Vector3.UnitY);
                             renderer.SetCamera(mv, proj, cp);
                             PushVisibleChunks(mv * proj);
                         }
-                        swFrame.Restart();
+
+                        swWall.Restart();
                         lastTel = renderer.RenderFrame();
-                        swFrame.Stop();
-                        frameMsList.Add(swFrame.Elapsed.TotalMilliseconds);
+                        swWall.Stop();
+
+                        double wallMs = swWall.Elapsed.TotalMilliseconds;
+                        frameMsList.Add(wallMs);
+                        cpuMsList.Add(lastTel.RawCpuFrameTimeMs > 0 ? lastTel.RawCpuFrameTimeMs : wallMs);
+
+                        if (lastTel.GpuSampleFrameIndex >= 0)
+                        {
+                            gpuSamplePairs.Add((lastTel.GpuSampleFrameIndex, lastTel.RawGpuFrameTimeMs));
+                        }
                     }
 
-                    var sortedMs = frameMsList.OrderBy(x => x).ToArray();
-                    double avgMs = frameMsList.Average();
-                    double p95Ms = sortedMs[Math.Min(sortedMs.Length - 1, (int)(sortedMs.Length * 0.95))];
-                    double p99Ms = sortedMs[Math.Min(sortedMs.Length - 1, (int)(sortedMs.Length * 0.99))];
-                    double maxMs = sortedMs[^1];
-                    double avgFps = 1000.0 / Math.Max(avgMs, 0.01);
-                    double minFps = 1000.0 / Math.Max(maxMs, 0.01);
-                    double onePctLowFps = 1000.0 / Math.Max(p99Ms, 0.01);
+                    // Drain trailing in-flight GPU timestamp ring frames (excluded from frametime/CPU stats)
+                    for (int d = 0; d < D3D12TimestampProfiler.ReadbackLatencyFrames; d++)
+                    {
+                        var drainTel = renderer.RenderFrame();
+                        if (drainTel.GpuSampleFrameIndex >= 0)
+                        {
+                            gpuSamplePairs.Add((drainTel.GpuSampleFrameIndex, drainTel.RawGpuFrameTimeMs));
+                        }
+                    }
 
-                    results.Add(new PbrMaterialBenchmarkCase(
-                        TechniqueName: ab.Name,
-                        TerrainLabel: cfg.Label,
-                        WidthMeters: cfg.SizeM,
-                        Resolution: cfg.Res,
-                        CameraMode: ab.MovingCamera ? "Moving" : "Static",
-                        VSync: ab.Settings.VSync,
-                        ViewportResolution: $"{width}x{height}",
-                        AverageFps: Math.Round(avgFps, 1),
-                        MinFps: Math.Round(minFps, 1),
-                        OnePercentLowFps: Math.Round(onePctLowFps, 1),
-                        AverageFrameTimeMs: Math.Round(avgMs, 2),
-                        P95FrameTimeMs: Math.Round(p95Ms, 2),
-                        P99FrameTimeMs: Math.Round(p99Ms, 2),
-                        GpuFrameMs: Math.Round(lastTel.GpuFrameTimeMs, 2),
-                        CpuFrameMs: Math.Round(lastTel.CpuFrameTimeMs, 2),
+                    double[] validGpuMs = BenchmarkMetricsCalculator.FilterValidGpuSamples(
+                        gpuSamplePairs, validStartFrameIdx, validEndFrameIdx, out int discardedLatencySamples);
+
+                    var frameStats = BenchmarkMetricsCalculator.ComputeDistributionStats(frameMsList);
+                    var cpuStats = BenchmarkMetricsCalculator.ComputeDistributionStats(cpuMsList);
+                    var gpuStats = BenchmarkMetricsCalculator.ComputeDistributionStats(validGpuMs);
+                    double onePctLowFps = BenchmarkMetricsCalculator.ComputeOnePercentLowFps(frameMsList);
+                    double avgFps = frameStats.Mean > 0.001 ? 1000.0 / frameStats.Mean : 0.0;
+                    double medianFps = frameStats.Median > 0.001 ? 1000.0 / frameStats.Median : 0.0;
+                    double minFps = frameStats.Max > 0.001 ? 1000.0 / frameStats.Max : 0.0;
+
+                    return new BenchmarkRunMetrics(
+                        RepetitionIndex: repIndex,
+                        CacheState: sc.CacheState,
+                        WarmupFrames: sc.WarmupFrames,
+                        MeasuredFrames: measuredFrames,
+                        GpuReadbackLatencyFrames: D3D12TimestampProfiler.ReadbackLatencyFrames,
+                        GpuValidSampleCount: validGpuMs.Length,
+                        GpuDiscardedStaleSamples: discardedLatencySamples,
+                        AverageFps: Math.Round(avgFps, 2),
+                        MedianFps: Math.Round(medianFps, 2),
+                        MinFps: Math.Round(minFps, 2),
+                        OnePercentLowFps: onePctLowFps,
+                        OnePercentLowDefinition: BenchmarkMetricsCalculator.OnePercentLowFormulaDescription,
+                        FrameTimeMs: frameStats,
+                        CpuFrameTimeMs: cpuStats,
+                        GpuFrameTimeMs: gpuStats,
                         VramUsedMb: lastTel.VramUsedMb,
                         ProcessRamMb: lastTel.ProcessRamMb,
                         DrawCalls: lastTel.DrawCalls,
-                        TriangleCount: lastTel.TriangleCount,
+                        TriangleCount: lastTel.TriangleCount);
+                }
+
+                // 1. Cold cache scenarios FIRST (0 warmup frames, before warm runs populate GPU caches)
+                var coldScenarios = new[]
+                {
+                    new PbrAblationScenario("Frio: Baseline (PBR Convencional)", "CacheState", "Cold",
+                        BuildCaseSettings(false, 0, false, false, 0, 0, 0f, false), false, 0),
+                    new PbrAblationScenario("Frio: PBR Completo V3.3", "CacheState", "Cold",
+                        BuildCaseSettings(true, 2, true, true, 2, 24, 0.58f, false), false, 0),
+                };
+
+                // 2. Warm scenarios: Baseline + Independent Ablation + Cumulative Ablation
+                var warmScenarios = new[]
+                {
+                    new PbrAblationScenario("Baseline (PBR Convencional)", "Baseline", "Warm",
+                        BuildCaseSettings(false, 0, false, false, 0, 0, 0f, false), false, warmWarmupFrames),
+
+                    // Independent (isolated) ablation: each technique tested ALONE against baseline
+                    new PbrAblationScenario("Isolado: +Anti-Tiling (Hex)", "Independent", "Warm",
+                        BuildCaseSettings(true, 2, false, false, 0, 0, 0f, false), false, warmWarmupFrames),
+                    new PbrAblationScenario("Isolado: +Multiescala (RNM + Meso/Macro)", "Independent", "Warm",
+                        BuildCaseSettings(false, 0, true, false, 0, 0, 0f, false), false, warmWarmupFrames),
+                    new PbrAblationScenario("Isolado: +Triplanar (Encostas)", "Independent", "Warm",
+                        BuildCaseSettings(false, 0, false, true, 0, 0, 0f, false), false, warmWarmupFrames),
+                    new PbrAblationScenario("Isolado: +POM (16 amostras)", "Independent", "Warm",
+                        BuildCaseSettings(false, 0, false, false, 1, 16, 0f, false), false, warmWarmupFrames),
+                    new PbrAblationScenario("Isolado: +Multi-Camadas (Cascalho/Rocha)", "Independent", "Warm",
+                        BuildCaseSettings(false, 0, false, false, 0, 0, 0.58f, false), false, warmWarmupFrames),
+
+                    // Cumulative progression
+                    new PbrAblationScenario("Cumulativo: +Anti-Tiling (Hex)", "Cumulative", "Warm",
+                        BuildCaseSettings(true, 2, false, false, 0, 0, 0f, false), false, warmWarmupFrames),
+                    new PbrAblationScenario("Cumulativo: +Multiescala", "Cumulative", "Warm",
+                        BuildCaseSettings(true, 2, true, false, 0, 0, 0f, false), false, warmWarmupFrames),
+                    new PbrAblationScenario("Cumulativo: +Triplanar", "Cumulative", "Warm",
+                        BuildCaseSettings(true, 2, true, true, 0, 0, 0f, false), false, warmWarmupFrames),
+                    new PbrAblationScenario("Cumulativo: +POM", "Cumulative", "Warm",
+                        BuildCaseSettings(true, 2, true, true, 1, 16, 0f, false), false, warmWarmupFrames),
+                    new PbrAblationScenario("Cumulativo: +Multi-Camadas", "Cumulative", "Warm",
+                        BuildCaseSettings(true, 2, true, true, 1, 16, 0.58f, false), false, warmWarmupFrames),
+                    new PbrAblationScenario("PBR Completo V3.3 (Estático, VSync Off)", "Cumulative", "Warm",
+                        BuildCaseSettings(true, 2, true, true, 2, 24, 0.58f, false), false, warmWarmupFrames),
+                    new PbrAblationScenario("PBR Completo V3.3 (Movimento Reproduzível, VSync Off)", "Cumulative", "Warm",
+                        BuildCaseSettings(true, 2, true, true, 2, 24, 0.58f, false), true, warmWarmupFrames),
+                    new PbrAblationScenario("PBR Completo V3.3 (Estático, VSync On)", "Cumulative", "Warm",
+                        BuildCaseSettings(true, 2, true, true, 2, 24, 0.58f, true), false, warmWarmupFrames),
+                };
+
+                var runsByScenario = new Dictionary<string, List<BenchmarkRunMetrics>>(StringComparer.Ordinal);
+                foreach (var sc in coldScenarios.Concat(warmScenarios))
+                    runsByScenario[sc.Name] = new List<BenchmarkRunMetrics>(repetitions);
+
+                for (int rep = 0; rep < repetitions; rep++)
+                {
+                    int repSeed = 3301 + terrainIdx * 101 + rep * 37;
+                    if (rep == 0)
+                    {
+                        foreach (var cs in coldScenarios)
+                        {
+                            runsByScenario[cs.Name].Add(ExecuteSinglePass(cs, rep + 1));
+                        }
+                    }
+                    else
+                    {
+                        // Repeat cold scenario in deterministic alternating order before warm batch
+                        var coldOrder = BenchmarkMetricsCalculator.BuildDeterministicOrder(coldScenarios, repSeed);
+                        foreach (var cs in coldOrder)
+                        {
+                            runsByScenario[cs.Name].Add(ExecuteSinglePass(cs, rep + 1));
+                        }
+                    }
+
+                    var warmOrder = BenchmarkMetricsCalculator.BuildDeterministicOrder(warmScenarios, repSeed + 7);
+                    executionOrderLog.Add(new
+                    {
+                        terrain = cfg.Label,
+                        repetition = rep + 1,
+                        seed = repSeed + 7,
+                        warmOrder = warmOrder.Select(s => s.Name).ToArray()
+                    });
+
+                    foreach (var ws in warmOrder)
+                    {
+                        runsByScenario[ws.Name].Add(ExecuteSinglePass(ws, rep + 1));
+                    }
+                }
+
+                // Compute baseline medians for delta comparisons
+                var warmBaselineRuns = runsByScenario["Baseline (PBR Convencional)"];
+                double baselineFrameMean = BenchmarkMetricsCalculator.ComputeMedian(warmBaselineRuns.Select(r => r.FrameTimeMs.Mean).ToArray());
+                double baselineGpuMean = BenchmarkMetricsCalculator.ComputeMedian(warmBaselineRuns.Select(r => r.GpuFrameTimeMs.Mean).ToArray());
+                double baselineAvgFps = BenchmarkMetricsCalculator.ComputeMedian(warmBaselineRuns.Select(r => r.AverageFps).ToArray());
+
+                foreach (var sc in coldScenarios.Concat(warmScenarios))
+                {
+                    var repsList = runsByScenario[sc.Name];
+                    double medAvgFps = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.AverageFps).ToArray());
+                    double medMedFps = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.MedianFps).ToArray());
+                    double medMinFps = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.MinFps).ToArray());
+                    double med1PctLow = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.OnePercentLowFps).ToArray());
+
+                    double medFtMean = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.FrameTimeMs.Mean).ToArray());
+                    double medFtMed = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.FrameTimeMs.Median).ToArray());
+                    double medFtP95 = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.FrameTimeMs.P95).ToArray());
+                    double medFtP99 = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.FrameTimeMs.P99).ToArray());
+
+                    double medCpuMean = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.CpuFrameTimeMs.Mean).ToArray());
+                    double medCpuMed = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.CpuFrameTimeMs.Median).ToArray());
+                    double medCpuP95 = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.CpuFrameTimeMs.P95).ToArray());
+                    double medCpuP99 = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.CpuFrameTimeMs.P99).ToArray());
+
+                    double medGpuMean = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.GpuFrameTimeMs.Mean).ToArray());
+                    double medGpuMed = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.GpuFrameTimeMs.Median).ToArray());
+                    double medGpuP95 = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.GpuFrameTimeMs.P95).ToArray());
+                    double medGpuP99 = BenchmarkMetricsCalculator.ComputeMedian(repsList.Select(r => r.GpuFrameTimeMs.P99).ToArray());
+
+                    bool compareToWarmBase = sc.CacheState == "Warm" && !sc.Settings.VSync;
+                    double? deltaFrame = compareToWarmBase ? Math.Round(medFtMean - baselineFrameMean, 3) : null;
+                    double? deltaGpu = compareToWarmBase ? Math.Round(medGpuMean - baselineGpuMean, 3) : null;
+                    double? deltaFpsPct = compareToWarmBase && baselineAvgFps > 0.01
+                        ? Math.Round(((medAvgFps - baselineAvgFps) / baselineAvgFps) * 100.0, 2)
+                        : null;
+
+                    var midRep = repsList.OrderBy(r => r.FrameTimeMs.Mean).ElementAt(repsList.Count / 2);
+
+                    allResults.Add(new PbrMaterialBenchmarkCase(
+                        TechniqueName: sc.Name,
+                        AblationType: sc.AblationType,
+                        CacheState: sc.CacheState,
+                        ExecutionOrderSeed: 3301 + terrainIdx * 101,
+                        TerrainLabel: cfg.Label,
+                        WidthMeters: cfg.SizeM,
+                        Resolution: cfg.Res,
+                        CameraMode: sc.MovingCamera ? "Moving" : "Static",
+                        VSync: sc.Settings.VSync,
+                        ViewportResolution: $"{width}x{height}",
+                        WarmupFrames: sc.WarmupFrames,
+                        MeasuredFramesPerRun: measuredFrames,
+                        Repetitions: repetitions,
+                        MedianRunAverageFps: Math.Round(medAvgFps, 2),
+                        MedianRunMedianFps: Math.Round(medMedFps, 2),
+                        MedianRunMinFps: Math.Round(medMinFps, 2),
+                        MedianRunOnePercentLowFps: Math.Round(med1PctLow, 2),
+                        OnePercentLowDefinition: BenchmarkMetricsCalculator.OnePercentLowFormulaDescription,
+                        MedianFrameTimeMeanMs: Math.Round(medFtMean, 3),
+                        MedianFrameTimeMedianMs: Math.Round(medFtMed, 3),
+                        MedianFrameTimeP95Ms: Math.Round(medFtP95, 3),
+                        MedianFrameTimeP99Ms: Math.Round(medFtP99, 3),
+                        MedianCpuFrameTimeMeanMs: Math.Round(medCpuMean, 3),
+                        MedianCpuFrameTimeMedianMs: Math.Round(medCpuMed, 3),
+                        MedianCpuFrameTimeP95Ms: Math.Round(medCpuP95, 3),
+                        MedianCpuFrameTimeP99Ms: Math.Round(medCpuP99, 3),
+                        MedianGpuFrameTimeMeanMs: Math.Round(medGpuMean, 3),
+                        MedianGpuFrameTimeMedianMs: Math.Round(medGpuMed, 3),
+                        MedianGpuFrameTimeP95Ms: Math.Round(medGpuP95, 3),
+                        MedianGpuFrameTimeP99Ms: Math.Round(medGpuP99, 3),
+                        DeltaVsBaselineFrameMs: deltaFrame,
+                        DeltaVsBaselineGpuMs: deltaGpu,
+                        DeltaVsBaselineFpsPercent: deltaFpsPct,
+                        VramUsedMb: midRep.VramUsedMb,
+                        ProcessRamMb: midRep.ProcessRamMb,
+                        DrawCalls: midRep.DrawCalls,
+                        TriangleCount: midRep.TriangleCount,
                         ActivePreset: "GTX 1650 Otimizado",
-                        AnisotropicLevel: ab.Settings.Layer1AnisotropicLevel,
-                        AntiTilingQuality: ab.Settings.Layer1AntiTilingQuality,
-                        PomQuality: ab.Settings.Layer1PomQuality,
-                        MultiLayerStrength: ab.Settings.Layer1MultiLayerStrength,
-                        MaterialPath: matDir
+                        AnisotropicLevel: sc.Settings.Layer1AnisotropicLevel,
+                        AntiTilingQuality: sc.Settings.Layer1AntiTilingQuality,
+                        PomQuality: sc.Settings.Layer1PomQuality,
+                        MultiLayerStrength: sc.Settings.Layer1MultiLayerStrength,
+                        IsCheckerboard: false,
+                        MaterialVerified4K: materialVerified4K,
+                        MaterialPath: matDir,
+                        RepetitionsDetail: repsList
                     ));
                 }
             }
 
             var gpuMatDiag = renderer.GetTerrainMaterialDiagnostics();
-            if (gpuMatDiag.AlbedoWidth <= 0 || gpuMatDiag.NormalWidth <= 0)
-                throw new InvalidOperationException($"Texturas PBR reais não carregadas na GPU (Albedo={gpuMatDiag.AlbedoWidth}x{gpuMatDiag.AlbedoHeight}, Normal={gpuMatDiag.NormalWidth}x{gpuMatDiag.NormalHeight}).");
+            if (gpuMatDiag.AlbedoWidth < 4096 || gpuMatDiag.NormalWidth < 4096)
+                throw new InvalidOperationException($"Texturas PBR 4K não permaneceram ativas na GPU (Albedo={gpuMatDiag.AlbedoWidth}x{gpuMatDiag.AlbedoHeight}, Normal={gpuMatDiag.NormalWidth}x{gpuMatDiag.NormalHeight}).");
 
             var report = new
             {
+                benchmarkVersion = "V3.3",
                 generatedUtc = DateTime.UtcNow,
                 gpuName = renderer.GpuName,
                 dedicatedVramMb = renderer.DedicatedVramMb,
                 resolution = $"{width}x{height}",
+                measuredFramesPerRun = measuredFrames,
+                repetitionsPerScenario = repetitions,
+                warmWarmupFrames,
+                gpuReadbackLatencyFrames = D3D12TimestampProfiler.ReadbackLatencyFrames,
+                onePercentLowDefinition = BenchmarkMetricsCalculator.OnePercentLowFormulaDescription,
                 material = doc.Name,
+                isCheckerboard = false,
                 materialResolution = $"{gpuMatDiag.AlbedoWidth}x{gpuMatDiag.AlbedoHeight}",
                 normalResolution = $"{gpuMatDiag.NormalWidth}x{gpuMatDiag.NormalHeight}",
                 packedResolution = $"{gpuMatDiag.PackedWidth}x{gpuMatDiag.PackedHeight}",
                 materialGpuVramMb = Math.Round(gpuMatDiag.EstimatedVramBytes / (1024.0 * 1024.0), 1),
-                cases = results
+                deterministicOrderLog = executionOrderLog,
+                cases = allResults
             };
             string outPath = Path.Combine(outDir, $"pbr_benchmark_{width}x{height}.json");
             File.WriteAllText(outPath, JsonSerializer.Serialize(report, EngineJsonOptions.Default));
-            EngineLogger.Info("Benchmark", $"Completed real PBR Terra 4K benchmark -> {outPath}");
+            EngineLogger.Info("Benchmark", $"Completed V3.3 PBR Terra 4K benchmark ({measuredFrames} frames x {repetitions} reps) -> {outPath}");
             return 0;
         }
         catch (Exception ex)

@@ -134,7 +134,9 @@ public sealed class TerrainChunk
                 float lz = -hm.HalfLength + gz * hm.StepZ;
                 float ly = hm.Heights[gz * res + gx];
                 var n = hm.ComputeGridNormal(gx, gz);
-                vertices[v++] = new VertexPositionNormalUv(new Vector3(lx, ly, lz), n, new Vector2(uCoord, vCoord));
+                var tRaw = Vector3.UnitX - n * Vector3.Dot(n, Vector3.UnitX);
+                var tDir = tRaw.LengthSquared() > 1e-8f ? Vector3.Normalize(tRaw) : Vector3.UnitZ;
+                vertices[v++] = new VertexPositionNormalUv(new Vector3(lx, ly, lz), n, new Vector2(uCoord, vCoord), null, new Vector4(tDir, -1f));
             }
         }
 
@@ -176,7 +178,9 @@ public sealed class TerrainChunk
                 vertices[sVert++] = new VertexPositionNormalUv(
                     new Vector3(tv.Position.X, tv.Position.Y - drop, tv.Position.Z),
                     tv.Normal,
-                    tv.TexCoord);
+                    tv.TexCoord,
+                    tv.LightmapUv,
+                    tv.Tangent);
             }
             for (int k = 0; k < count - 1; k++)
             {

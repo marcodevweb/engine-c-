@@ -135,7 +135,7 @@ public static class PbrMaterialAnalyzer
         int width = Math.Min(AnalysisLimit, source.Width);
         int height = Math.Min(AnalysisLimit, source.Height);
         using var reduced = new Bitmap(width, height, PixelFormat.Format32bppArgb);
-        using (var graphics = Graphics.FromImage(reduced))
+        using (var graphics = System.Drawing.Graphics.FromImage(reduced))
         {
             graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
             graphics.DrawImage(source, 0, 0, width, height);

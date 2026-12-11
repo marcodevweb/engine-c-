@@ -42,11 +42,14 @@ public static class PrimitiveMeshGenerator
         AddFace(Vector3.UnitY, Vector3.UnitX, -Vector3.UnitZ);
         AddFace(-Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ);
 
+        var vArr = verts.ToArray();
+        var iArr = indices.ToArray();
+        MeshTangentGenerator.ComputeTangents(vArr, iArr);
         return new MeshData
         {
             Id = id,
-            Vertices = verts.ToArray(),
-            Indices = indices.ToArray(),
+            Vertices = vArr,
+            Indices = iArr,
             BoundsMin = new Vector3(-0.5f),
             BoundsMax = new Vector3(0.5f),
             Revision = revision
@@ -93,11 +96,14 @@ public static class PrimitiveMeshGenerator
             }
         }
 
+        var vArr = verts.ToArray();
+        var iArr = indices.ToArray();
+        MeshTangentGenerator.ComputeTangents(vArr, iArr);
         return new MeshData
         {
             Id = id,
-            Vertices = verts.ToArray(),
-            Indices = indices.ToArray(),
+            Vertices = vArr,
+            Indices = iArr,
             BoundsMin = new Vector3(-0.5f),
             BoundsMax = new Vector3(0.5f),
             Revision = revision
@@ -167,11 +173,14 @@ public static class PrimitiveMeshGenerator
             indices.Add(botRing + (uint)i + 1);
         }
 
+        var vArr = verts.ToArray();
+        var iArr = indices.ToArray();
+        MeshTangentGenerator.ComputeTangents(vArr, iArr);
         return new MeshData
         {
             Id = id,
-            Vertices = verts.ToArray(),
-            Indices = indices.ToArray(),
+            Vertices = vArr,
+            Indices = iArr,
             BoundsMin = new Vector3(-0.5f),
             BoundsMax = new Vector3(0.5f),
             Revision = revision
@@ -188,10 +197,12 @@ public static class PrimitiveMeshGenerator
             new VertexPositionNormalUv(new Vector3(-0.5f, 0, 0.5f), Vector3.UnitY, new Vector2(0, 1)),
         };
         var indices = new uint[] { 0, 3, 1, 1, 3, 2 };
+        var vArr = verts;
+        MeshTangentGenerator.ComputeTangents(vArr, indices);
         return new MeshData
         {
             Id = id,
-            Vertices = verts,
+            Vertices = vArr,
             Indices = indices,
             BoundsMin = new Vector3(-0.5f, -0.01f, -0.5f),
             BoundsMax = new Vector3(0.5f, 0.01f, 0.5f),

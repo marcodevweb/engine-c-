@@ -36,7 +36,10 @@ internal unsafe struct ShadowFrameCbData
 internal unsafe struct ShadowObjectCbData
 {
     public Matrix4x4 World;
-    private fixed byte _pad[192]; // 64 + 192 = 256 bytes
+    public Vector4 NormalMatrixRow0;
+    public Vector4 NormalMatrixRow1;
+    public Vector4 NormalMatrixRow2;
+    private fixed byte _pad[144]; // 64 + 48 + 144 = 256 bytes
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -51,7 +54,10 @@ internal unsafe struct NormalPrepassObjectCbData
 {
     public Matrix4x4 World;
     public Vector4 RoughnessPad;
-    private fixed byte _pad[176]; // 80 + 176 = 256 bytes
+    public Vector4 NormalMatrixRow0;
+    public Vector4 NormalMatrixRow1;
+    public Vector4 NormalMatrixRow2;
+    private fixed byte _pad[128]; // 80 + 48 + 128 = 256 bytes
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -212,7 +218,15 @@ internal unsafe struct LitObjectCbData
     public int TerrainChunkLod;      // 176
     public int TriplanarCheckerboard;
     public int UseSharedPbrMaterial;
-    private fixed byte _pad[72];     // 184 + 72 = 256 bytes
+    public int ObjectMaterialMode;   // 0=scalar/terrain, 1=dedicated object PBR textures, 2=shared Layer1
+    public float WorldScaleSign;     // +1 or -1 for negative scale determinant // 192
+    public Vector4 NormalMatrixRow0; // 208
+    public Vector4 NormalMatrixRow1; // 224
+    public Vector4 NormalMatrixRow2; // 240
+    public int ObjectHasMetallicMap; // 244
+    public int ObjectNormalFlipY;    // 248 (1 = NormalGL Y-up)
+    public float ObjectNormalStrength; // 252
+    public float ObjectUvScale;        // 256
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]

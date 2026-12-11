@@ -304,6 +304,19 @@ public enum ToneMappingOperator
     NeutralFilmic
 }
 
+public sealed record ObjectPbrTextureSet(
+    string MaterialId,
+    string? BaseColorPath = null,
+    string? NormalPath = null,
+    string? RoughnessPath = null,
+    string? AoPath = null,
+    string? HeightPath = null,
+    string? MetallicPath = null,
+    string? EmissivePath = null,
+    string? ClearCoatPath = null,
+    string? ClearCoatRoughnessPath = null,
+    bool NormalIsOpenGL = false);
+
 public sealed class TerrainMaterialParams
 {
     public bool IsCheckerboard { get; set; } = true;
@@ -327,6 +340,14 @@ public sealed class TerrainMaterialParams
     public int TerrainChunkLod { get; set; }
     public bool TriplanarCheckerboard { get; set; } = true;
     public bool UseSharedPbrMaterial { get; set; }
+
+    public string? MaterialId { get; set; }
+    public ObjectPbrTextureSet? ObjectTextures { get; set; }
+    public bool NormalIsOpenGL { get; set; }
+    public bool HasMetallicMap { get; set; }
+    public float NormalStrength { get; set; } = 1.0f;
+    public float UvScale { get; set; } = 1.0f;
+    public float Opacity { get; set; } = 1.0f;
 }
 
 public sealed class AtmosphereSettings
@@ -1133,6 +1154,11 @@ public sealed class RenderTelemetry
     public double FrameTimeMs { get; init; }
     public double GpuFrameTimeMs { get; init; }
     public double CpuFrameTimeMs { get; init; }
+    public double RawFrameTimeMs { get; init; }
+    public double RawGpuFrameTimeMs { get; init; }
+    public double RawCpuFrameTimeMs { get; init; }
+    public long GpuSampleFrameIndex { get; init; } = -1;
+    public int GpuReadbackLatencyFrames { get; init; }
     public int ViewportWidth { get; init; }
     public int ViewportHeight { get; init; }
     public string GpuName { get; init; } = "GPU Desconhecida";

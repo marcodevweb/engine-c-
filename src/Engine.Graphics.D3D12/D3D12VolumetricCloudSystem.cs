@@ -376,54 +376,56 @@ public sealed class D3D12VolumetricCloudSystem : IDisposable
         if (_noiseDirty)
         {
             _noiseDirty = false;
+            const ResourceStates shaderReadable = ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource;
 
             // Base Shape 3D (128^3)
-            cmd.ResourceBarrierTransition(_baseShapeTex!, ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+            cmd.ResourceBarrierTransition(_baseShapeTex!, shaderReadable, ResourceStates.UnorderedAccess);
             cmd.SetPipelineState(_psoBaseShape);
             cmd.SetComputeRootConstantBufferView(0, allocNoiseCb(new NoiseGenCbData { TexSize = BaseShapeSize, Seed = clouds.Seed, WeatherCoverage = clouds.Coverage, WeatherScale = clouds.WeatherMapScale }));
             cmd.SetComputeRootDescriptorTable(1, _getGpuHandle(30));
             cmd.Dispatch(BaseShapeSize / 4, BaseShapeSize / 4, BaseShapeSize / 4);
             cmd.ResourceBarrierUnorderedAccessView(_baseShapeTex!);
-            cmd.ResourceBarrierTransition(_baseShapeTex!, ResourceStates.UnorderedAccess, ResourceStates.NonPixelShaderResource);
+            cmd.ResourceBarrierTransition(_baseShapeTex!, ResourceStates.UnorderedAccess, shaderReadable);
 
             // Detail 3D (32^3)
-            cmd.ResourceBarrierTransition(_detailTex!, ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+            cmd.ResourceBarrierTransition(_detailTex!, shaderReadable, ResourceStates.UnorderedAccess);
             cmd.SetPipelineState(_psoDetail);
             cmd.SetComputeRootConstantBufferView(0, allocNoiseCb(new NoiseGenCbData { TexSize = DetailSize, Seed = clouds.Seed, WeatherCoverage = clouds.Coverage, WeatherScale = clouds.WeatherMapScale }));
             cmd.SetComputeRootDescriptorTable(1, _getGpuHandle(31));
             cmd.Dispatch(DetailSize / 4, DetailSize / 4, DetailSize / 4);
             cmd.ResourceBarrierUnorderedAccessView(_detailTex!);
-            cmd.ResourceBarrierTransition(_detailTex!, ResourceStates.UnorderedAccess, ResourceStates.NonPixelShaderResource);
+            cmd.ResourceBarrierTransition(_detailTex!, ResourceStates.UnorderedAccess, shaderReadable);
 
             // Curl 2D (128^2)
-            cmd.ResourceBarrierTransition(_curlTex!, ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+            cmd.ResourceBarrierTransition(_curlTex!, shaderReadable, ResourceStates.UnorderedAccess);
             cmd.SetPipelineState(_psoCurl);
             cmd.SetComputeRootConstantBufferView(0, allocNoiseCb(new NoiseGenCbData { TexSize = CurlSize, Seed = clouds.Seed }));
             cmd.SetComputeRootDescriptorTable(1, _getGpuHandle(33));
             cmd.Dispatch(CurlSize / 8, CurlSize / 8, 1);
             cmd.ResourceBarrierUnorderedAccessView(_curlTex!);
-            cmd.ResourceBarrierTransition(_curlTex!, ResourceStates.UnorderedAccess, ResourceStates.NonPixelShaderResource);
+            cmd.ResourceBarrierTransition(_curlTex!, ResourceStates.UnorderedAccess, shaderReadable);
 
             // Blue Noise 2D (64^2)
-            cmd.ResourceBarrierTransition(_blueNoiseTex!, ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+            cmd.ResourceBarrierTransition(_blueNoiseTex!, shaderReadable, ResourceStates.UnorderedAccess);
             cmd.SetPipelineState(_psoBlueNoise);
             cmd.SetComputeRootConstantBufferView(0, allocNoiseCb(new NoiseGenCbData { TexSize = BlueNoiseSize, Seed = clouds.Seed }));
             cmd.SetComputeRootDescriptorTable(1, _getGpuHandle(34));
             cmd.Dispatch(BlueNoiseSize / 8, BlueNoiseSize / 8, 1);
             cmd.ResourceBarrierUnorderedAccessView(_blueNoiseTex!);
-            cmd.ResourceBarrierTransition(_blueNoiseTex!, ResourceStates.UnorderedAccess, ResourceStates.NonPixelShaderResource);
+            cmd.ResourceBarrierTransition(_blueNoiseTex!, ResourceStates.UnorderedAccess, shaderReadable);
         }
 
         if (_weatherDirty)
         {
             _weatherDirty = false;
-            cmd.ResourceBarrierTransition(_weatherTex!, ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+            const ResourceStates shaderReadable = ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource;
+            cmd.ResourceBarrierTransition(_weatherTex!, shaderReadable, ResourceStates.UnorderedAccess);
             cmd.SetPipelineState(_psoWeather);
             cmd.SetComputeRootConstantBufferView(0, allocNoiseCb(new NoiseGenCbData { TexSize = WeatherSize, Seed = clouds.Seed, WeatherCoverage = clouds.Coverage, WeatherScale = clouds.WeatherMapScale }));
             cmd.SetComputeRootDescriptorTable(1, _getGpuHandle(32));
             cmd.Dispatch(WeatherSize / 8, WeatherSize / 8, 1);
             cmd.ResourceBarrierUnorderedAccessView(_weatherTex!);
-            cmd.ResourceBarrierTransition(_weatherTex!, ResourceStates.UnorderedAccess, ResourceStates.NonPixelShaderResource);
+            cmd.ResourceBarrierTransition(_weatherTex!, ResourceStates.UnorderedAccess, shaderReadable);
         }
     }
 

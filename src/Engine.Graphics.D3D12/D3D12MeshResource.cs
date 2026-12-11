@@ -10,6 +10,7 @@ public sealed class D3D12MeshResource : IDisposable
     public long Revision { get; private set; }
     public int IndexCount { get; private set; }
     public int VertexCount { get; private set; }
+    public IReadOnlyList<MeshSubmesh>? Submeshes { get; private set; }
 
     public ID3D12Resource? VertexBuffer { get; private set; }
     public ID3D12Resource? IndexBuffer { get; private set; }
@@ -37,6 +38,7 @@ public sealed class D3D12MeshResource : IDisposable
             VertexBuffer.Description.Width >= vbSize)
         {
             Revision = mesh.Revision;
+            Submeshes = mesh.Submeshes;
             var uploadVb = device.CreateCommittedResource(
                 new HeapProperties(HeapType.Upload),
                 HeapFlags.None,
@@ -66,6 +68,7 @@ public sealed class D3D12MeshResource : IDisposable
 
         VertexCount = mesh.Vertices.Length;
         IndexCount = mesh.Indices.Length;
+        Submeshes = mesh.Submeshes;
         Revision = mesh.Revision;
 
         ulong ibSize = (ulong)(IndexCount * sizeof(uint));

@@ -6,6 +6,7 @@ public sealed class D3D12TimestampProfiler : IDisposable
 {
     private const int MaxPasses = 16;
     private const int QueriesPerFrame = MaxPasses * 2;
+    public const int ReadbackLatencyFrames = D3D12SwapChain.BufferCount;
 
     private ID3D12QueryHeap? _queryHeap;
     private readonly ID3D12Resource?[] _readbackBuffers = new ID3D12Resource?[D3D12SwapChain.BufferCount];
@@ -14,8 +15,18 @@ public sealed class D3D12TimestampProfiler : IDisposable
     private readonly bool[] _passActive = new bool[MaxPasses];
     private int _passCount;
 
+    private readonly string[,] _slotPassNames = new string[D3D12SwapChain.BufferCount, MaxPasses];
+    private readonly int[] _slotPassCount = new int[D3D12SwapChain.BufferCount];
+    private readonly long[] _slotFrameNumber = new long[D3D12SwapChain.BufferCount];
+
     public IReadOnlyList<RenderPassTiming> LastTimings { get; private set; } = Array.Empty<RenderPassTiming>();
     public double LastTotalGpuMs { get; private set; }
+    public long LastSampleFrameNumber { get; private set; } = -1;
+
+    public D3D12TimestampProfiler()
+    {
+        Array.Fill(_slotFrameNumber, -1L);
+    }
 
     public void Initialize(ID3D12Device device, ID3D12CommandQueue queue)
     {
@@ -40,11 +51,22 @@ public sealed class D3D12TimestampProfiler : IDisposable
         }
     }
 
-    public void BeginFrame(int frameIndex)
+    public void ResetHistory()
+    {
+        Array.Clear(_slotPassCount);
+        Array.Fill(_slotFrameNumber, -1L);
+        LastTimings = Array.Empty<RenderPassTiming>();
+        LastTotalGpuMs = 0.0;
+        LastSampleFrameNumber = -1;
+    }
+
+    public void BeginFrame(int frameIndex, long frameNumber = -1)
     {
         ReadCompletedFrame(frameIndex);
         _passCount = 0;
         Array.Clear(_passActive);
+        _slotPassCount[frameIndex] = 0;
+        _slotFrameNumber[frameIndex] = frameNumber;
     }
 
     public int BeginPass(ID3D12GraphicsCommandList cmd, int frameIndex, string name)
@@ -53,6 +75,8 @@ public sealed class D3D12TimestampProfiler : IDisposable
         int passId = _passCount++;
         _passNames[passId] = name;
         _passActive[passId] = true;
+        _slotPassNames[frameIndex, passId] = name;
+        _slotPassCount[frameIndex] = _passCount;
         uint qIdx = (uint)(frameIndex * QueriesPerFrame + passId * 2);
         cmd.EndQuery(_queryHeap, QueryType.Timestamp, qIdx);
         return passId;
@@ -75,30 +99,34 @@ public sealed class D3D12TimestampProfiler : IDisposable
     private unsafe void ReadCompletedFrame(int frameIndex)
     {
         var buf = _readbackBuffers[frameIndex];
-        if (buf is null || _passCount == 0) return;
+        int recordedCount = _slotPassCount[frameIndex];
+        long sampleFrame = _slotFrameNumber[frameIndex];
+        if (buf is null || recordedCount <= 0 || sampleFrame < 0) return;
 
         void* pData = null;
         try
         {
             buf.Map(0, null, &pData);
             ulong* ticks = (ulong*)pData;
-            var list = new List<RenderPassTiming>(_passCount);
+            var list = new List<RenderPassTiming>(recordedCount);
             double sum = 0;
 
-            for (int i = 0; i < _passCount; i++)
+            for (int i = 0; i < recordedCount; i++)
             {
-                if (!_passActive[i] || string.IsNullOrEmpty(_passNames[i])) continue;
+                string name = _slotPassNames[frameIndex, i];
+                if (string.IsNullOrEmpty(name)) continue;
                 ulong t0 = ticks[i * 2];
                 ulong t1 = ticks[i * 2 + 1];
                 double ms = t1 > t0 ? ((t1 - t0) * 1000.0) / _frequency : 0.0;
                 sum += ms;
-                list.Add(new RenderPassTiming(_passNames[i], Math.Round(ms, 3)));
+                list.Add(new RenderPassTiming(name, Math.Round(ms, 3)));
             }
 
             if (list.Count > 0)
             {
                 LastTimings = list;
                 LastTotalGpuMs = Math.Round(sum, 3);
+                LastSampleFrameNumber = sampleFrame;
             }
         }
         catch { }

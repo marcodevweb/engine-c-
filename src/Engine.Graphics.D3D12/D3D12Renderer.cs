@@ -45,17 +45,19 @@ public sealed class D3D12Renderer : IViewportRenderer
     private const int MaxRenderablesPerFrame = 2048;
     private const int MaxMeshUploadsPerFrame = 64;
     private const int MaxProbes = 64;
-    private const int DescriptorCount = 160;
+    private const int DescriptorCount = 512;
 
     private readonly D3D12DeviceContext _context = new();
     private D3D12SwapChain _swapChain = null!;
     private readonly D3D12AtmosphereSystem _atmosphere = new();
-    private readonly D3D12TerrainMaterialResources _terrainMaterials = new();
+    private readonly D3D12TerrainMaterialResources _terrainMaterials = new(140);
+    private readonly D3D12ObjectMaterialLibrary _objectMaterials = new();
     private readonly D3D12VolumetricCloudSystem _clouds = new();
     private readonly D3D12VolumetricLightingSystem _volumetrics = new();
     private readonly D3D12VolumetricFogSystem _fogSystem = new();
     private readonly D3D12BloomSystem _bloom = new();
     private readonly D3D12TimestampProfiler _profiler = new();
+    private long _renderedFrameCounter;
 
     private readonly ID3D12CommandAllocator[] _frameAllocators = new ID3D12CommandAllocator[D3D12SwapChain.BufferCount];
     private ID3D12GraphicsCommandList _commandList = null!;
@@ -76,9 +78,11 @@ public sealed class D3D12Renderer : IViewportRenderer
     // Root Signatures & PSOs
     private ID3D12RootSignature _shadowRootSig = null!;
     private ID3D12PipelineState _shadowPso = null!;
+    private ID3D12PipelineState _shadowReverseCullPso = null!;
 
     private ID3D12RootSignature _prepassRootSig = null!;
     private ID3D12PipelineState _prepassPso = null!;
+    private ID3D12PipelineState _prepassReverseCullPso = null!;
 
     private ID3D12RootSignature _aoRootSig = null!;
     private ID3D12PipelineState _aoRawPso = null!;
@@ -86,6 +90,7 @@ public sealed class D3D12Renderer : IViewportRenderer
 
     private ID3D12RootSignature _litRootSig = null!;
     private ID3D12PipelineState _litPso = null!;
+    private ID3D12PipelineState _litReverseCullPso = null!;
     private ID3D12PipelineState _litWireframePso = null!;
 
     private ID3D12RootSignature _skyRootSig = null!;
@@ -124,6 +129,7 @@ public sealed class D3D12Renderer : IViewportRenderer
     // Probes, Lightmap, Auto-Exposure buffers
     private ID3D12Resource _probesBuffer = null!;
     private ID3D12Resource _probesUpload = null!;
+    private bool _probesReadable;
     private int _probeCount;
     private bool _probesDirty = true;
     private List<GpuProbeData> _pendingProbes = new();
@@ -141,6 +147,8 @@ public sealed class D3D12Renderer : IViewportRenderer
     private float _pendingTerrainL;
 
     private ID3D12Resource _meteringOutBuffer = null!;
+    private bool _meteringInitialized;
+    private ID3D12Resource? _aoDummyTex;
     private readonly ID3D12Resource[] _meteringReadback = new ID3D12Resource[D3D12SwapChain.BufferCount];
     private float _currentAutoEv100 = 14.2f;
     private float _lastAvgLuminance = 0.18f;
@@ -303,7 +311,8 @@ public sealed class D3D12Renderer : IViewportRenderer
             new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0),
             new InputElementDescription("NORMAL", 0, Format.R32G32B32_Float, 12, 0),
             new InputElementDescription("TEXCOORD", 0, Format.R32G32_Float, 24, 0),
-            new InputElementDescription("TEXCOORD", 1, Format.R32G32_Float, 32, 0)
+            new InputElementDescription("TEXCOORD", 1, Format.R32G32_Float, 32, 0),
+            new InputElementDescription("TANGENT", 0, Format.R32G32B32A32_Float, 40, 0)
         });
 
         // 1. Shadow Depth PSO
@@ -330,6 +339,23 @@ public sealed class D3D12Renderer : IViewportRenderer
                 VertexShader = vs.Span.ToArray(),
                 InputLayout = meshInputLayout,
                 RasterizerState = rast,
+                BlendState = BlendDescription.Opaque,
+                DepthStencilState = DepthStencilDescription.Default,
+                SampleMask = uint.MaxValue,
+                PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
+                RenderTargetFormats = Array.Empty<Format>(),
+                DepthStencilFormat = Format.D32_Float,
+                SampleDescription = new SampleDescription(1, 0)
+            });
+
+            var rastReverse = rast;
+            rastReverse.CullMode = CullMode.Front;
+            _shadowReverseCullPso = _context.Device.CreateGraphicsPipelineState(new GraphicsPipelineStateDescription
+            {
+                RootSignature = _shadowRootSig,
+                VertexShader = vs.Span.ToArray(),
+                InputLayout = meshInputLayout,
+                RasterizerState = rastReverse,
                 BlendState = BlendDescription.Opaque,
                 DepthStencilState = DepthStencilDescription.Default,
                 SampleMask = uint.MaxValue,
@@ -368,6 +394,22 @@ public sealed class D3D12Renderer : IViewportRenderer
                 DepthStencilFormat = Format.D32_Float,
                 SampleDescription = new SampleDescription(1, 0)
             });
+
+            _prepassReverseCullPso = _context.Device.CreateGraphicsPipelineState(new GraphicsPipelineStateDescription
+            {
+                RootSignature = _prepassRootSig,
+                VertexShader = vs.Span.ToArray(),
+                PixelShader = ps.Span.ToArray(),
+                InputLayout = meshInputLayout,
+                RasterizerState = new RasterizerDescription(CullMode.Front, FillMode.Solid) { FrontCounterClockwise = true, DepthClipEnable = true },
+                BlendState = BlendDescription.Opaque,
+                DepthStencilState = DepthStencilDescription.Default,
+                SampleMask = uint.MaxValue,
+                PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
+                RenderTargetFormats = new[] { Format.R16G16B16A16_Float },
+                DepthStencilFormat = Format.D32_Float,
+                SampleDescription = new SampleDescription(1, 0)
+            });
         }
 
         // 3. Ambient Occlusion Raw & Blur PSOs
@@ -380,7 +422,8 @@ public sealed class D3D12Renderer : IViewportRenderer
             var p = new[]
             {
                 new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(0, 0), ShaderVisibility.Pixel),
-                new RootParameter1(new RootDescriptorTable1(new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 3, 0, 0)), ShaderVisibility.Pixel)
+                new RootParameter1(new RootDescriptorTable1(new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 2, 0, 0)), ShaderVisibility.Pixel),
+                new RootParameter1(new RootDescriptorTable1(new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 2, 0)), ShaderVisibility.Pixel)
             };
             _aoRootSig = _context.Device.CreateRootSignature(new VersionedRootSignatureDescription(
                 new RootSignatureDescription1(RootSignatureFlags.None, p, samplers)));
@@ -468,6 +511,22 @@ public sealed class D3D12Renderer : IViewportRenderer
                 PixelShader = ps.Span.ToArray(),
                 InputLayout = meshInputLayout,
                 RasterizerState = new RasterizerDescription(CullMode.Back, FillMode.Solid) { FrontCounterClockwise = true, DepthClipEnable = true },
+                BlendState = BlendDescription.Opaque,
+                DepthStencilState = new DepthStencilDescription(true, DepthWriteMask.Zero, ComparisonFunction.LessEqual),
+                SampleMask = uint.MaxValue,
+                PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
+                RenderTargetFormats = new[] { Format.R16G16B16A16_Float },
+                DepthStencilFormat = Format.D32_Float,
+                SampleDescription = new SampleDescription(1, 0)
+            });
+
+            _litReverseCullPso = _context.Device.CreateGraphicsPipelineState(new GraphicsPipelineStateDescription
+            {
+                RootSignature = _litRootSig,
+                VertexShader = vs.Span.ToArray(),
+                PixelShader = ps.Span.ToArray(),
+                InputLayout = meshInputLayout,
+                RasterizerState = new RasterizerDescription(CullMode.Front, FillMode.Solid) { FrontCounterClockwise = true, DepthClipEnable = true },
                 BlendState = BlendDescription.Opaque,
                 DepthStencilState = new DepthStencilDescription(true, DepthWriteMask.Zero, ComparisonFunction.LessEqual),
                 SampleMask = uint.MaxValue,
@@ -627,7 +686,7 @@ public sealed class D3D12Renderer : IViewportRenderer
             new HeapProperties(HeapType.Default),
             HeapFlags.None,
             ResourceDescription.Buffer(probeBufSize),
-            ResourceStates.CopyDest);
+            ResourceStates.Common);
         _probesUpload = _context.Device.CreateCommittedResource(
             new HeapProperties(HeapType.Upload),
             HeapFlags.None,
@@ -663,13 +722,26 @@ public sealed class D3D12Renderer : IViewportRenderer
             new HeapProperties(HeapType.Default),
             HeapFlags.None,
             ResourceDescription.Buffer(16, ResourceFlags.AllowUnorderedAccess),
-            ResourceStates.UnorderedAccess);
+            ResourceStates.Common);
         _context.Device.CreateUnorderedAccessView(_meteringOutBuffer, null, new UnorderedAccessViewDescription
         {
             Format = Format.Unknown,
             ViewDimension = UnorderedAccessViewDimension.Buffer,
             Buffer = new BufferUnorderedAccessView { FirstElement = 0, NumElements = 1, StructureByteStride = 16 }
         }, GetSrvUavCpuHandle(25));
+
+        _aoDummyTex = _context.Device.CreateCommittedResource(
+            new HeapProperties(HeapType.Default),
+            HeapFlags.None,
+            ResourceDescription.Texture2D(Format.R16_Float, 1, 1, 1, 1),
+            ResourceStates.PixelShaderResource);
+        _context.Device.CreateShaderResourceView(_aoDummyTex, new ShaderResourceViewDescription
+        {
+            Format = Format.R16_Float,
+            ViewDimension = ShaderResourceViewDimension.Texture2D,
+            Shader4ComponentMapping = ShaderComponentMapping.Default,
+            Texture2D = new Texture2DShaderResourceView { MipLevels = 1 }
+        }, GetSrvUavCpuHandle(23));
 
         for (int i = 0; i < D3D12SwapChain.BufferCount; i++)
         {
@@ -942,6 +1014,9 @@ public sealed class D3D12Renderer : IViewportRenderer
             _weightDirty = true;
         }
     }
+
+    public bool TryGetObjectMaterialDiagnostics(string materialId, out int width, out int height)
+        => _objectMaterials.TryGetDiagnostics(materialId, out width, out height);
 
     public TerrainMaterialDiagnostics GetTerrainMaterialDiagnostics()
     {
@@ -1219,7 +1294,8 @@ public sealed class D3D12Renderer : IViewportRenderer
             foreach (var oldRes in _deferredStaging[frameIndex]) oldRes.Dispose();
             _deferredStaging[frameIndex].Clear();
         }
-        _profiler.BeginFrame(frameIndex);
+        long currentFrameNumber = _renderedFrameCounter++;
+        _profiler.BeginFrame(frameIndex, currentFrameNumber);
 
         // Read auto-exposure result from completed frame
         ReadCompletedMetering(frameIndex, (float)dt, settings.PostProcessing);
@@ -1233,12 +1309,33 @@ public sealed class D3D12Renderer : IViewportRenderer
         ProcessPendingMeshes(stagingToDispose);
 
         if (probesDirty) UploadProbesNow(pendingProbes);
+        else if (!_probesReadable) EnsureEmptyProbesReadable();
         if (lightmapDirty) UploadLightmapNow(pendingLightmap, stagingToDispose);
         if (terrainHeightDirty) _volumetrics.UploadTerrainHeightfield(_commandList, pendingTerrainGrid, ptMinX, ptMinZ, ptW, ptL);
         if (weightDirty && pendingWeight is not null) _terrainMaterials.UploadWeightMap(_context.Device, _commandList, pendingWeight, pendingWeightSz, GetSrvUavCpuHandle, stagingToDispose);
         if (layerTexDirty && pendingLayerTex is { } lt)
             _terrainMaterials.UploadPbrLayerTextures(_context.Device, _commandList, lt.bc, lt.n, lt.r, lt.ao, lt.h, lt.m, lt.e,
                 lt.cc, lt.ccr, lt.meso, lt.regional, lt.macro, lt.mesoNormal, GetSrvUavCpuHandle, stagingToDispose);
+
+        // Enqueue and upload any independent 3D object/submesh PBR texture sets
+        foreach (var r in renderables)
+        {
+            if (r.Material.ObjectTextures is not null)
+                _objectMaterials.ResolveOrQueue(r.Material.ObjectTextures);
+            if (r.SubmeshMaterials is not null)
+            {
+                foreach (var sm in r.SubmeshMaterials.Values)
+                    if (sm.ObjectTextures is not null)
+                        _objectMaterials.ResolveOrQueue(sm.ObjectTextures);
+            }
+            if (_meshes.TryGetValue(r.MeshId, out var rMesh) && rMesh.Submeshes is not null)
+            {
+                foreach (var sub in rMesh.Submeshes)
+                    if (sub.DefaultMaterial?.ObjectTextures is not null)
+                        _objectMaterials.ResolveOrQueue(sub.DefaultMaterial.ObjectTextures);
+            }
+        }
+        _objectMaterials.UploadDirty(_context.Device, _commandList, GetSrvUavCpuHandle, stagingToDispose);
 
         // CB allocation cursor for this frame
         int frameCbBase = frameIndex * PerFrameCbStride;
@@ -1288,6 +1385,10 @@ public sealed class D3D12Renderer : IViewportRenderer
             int pAtmo = _profiler.BeginPass(_commandList, frameIndex, "Atmosfera LUTs");
             _atmosphere.DispatchLutUpdates(_commandList, atmoCbAddr, GetSrvUavGpuHandle(10), GetSrvUavGpuHandle(16));
             _profiler.EndPass(_commandList, frameIndex, pAtmo);
+        }
+        else
+        {
+            _atmosphere.EnsureSkyShReadable(_commandList, atmoCbAddr, GetSrvUavGpuHandle(10), GetSrvUavGpuHandle(16));
         }
 
         // Camera matrices & Cloud CB
@@ -1359,12 +1460,26 @@ public sealed class D3D12Renderer : IViewportRenderer
                 };
                 _commandList.SetGraphicsRootConstantBufferView(0, AllocCb(in sFrame));
 
+                bool shadowReverseCull = false;
                 foreach (var item in renderables)
                 {
                     if (!item.Visible || !item.Material.CastShadows) continue;
                     if (!_meshes.TryGetValue(item.MeshId, out var mesh) || mesh.IndexCount == 0) continue;
 
-                    var sObj = new ShadowObjectCbData { World = item.WorldMatrix };
+                    MeshTangentGenerator.ComputeNormalMatrixRows(item.WorldMatrix, out var sn0, out var sn1, out var sn2, out float sSign);
+                    bool wantReverse = sSign < 0f;
+                    if (wantReverse != shadowReverseCull)
+                    {
+                        shadowReverseCull = wantReverse;
+                        _commandList.SetPipelineState(wantReverse ? _shadowReverseCullPso : _shadowPso);
+                    }
+                    var sObj = new ShadowObjectCbData
+                    {
+                        World = item.WorldMatrix,
+                        NormalMatrixRow0 = sn0,
+                        NormalMatrixRow1 = sn1,
+                        NormalMatrixRow2 = sn2
+                    };
                     _commandList.SetGraphicsRootConstantBufferView(1, AllocCb(in sObj));
                     _commandList.IASetVertexBuffers(0, mesh.VertexBufferView);
                     _commandList.IASetIndexBuffer(mesh.IndexBufferView);
@@ -1393,15 +1508,26 @@ public sealed class D3D12Renderer : IViewportRenderer
         _commandList.SetGraphicsRootConstantBufferView(0, AllocCb(new NormalPrepassFrameCbData { ViewProj = viewProj }));
         _commandList.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
 
+        bool prepassReverseCull = false;
         foreach (var item in renderables)
         {
             if (!item.Visible) continue;
             if (!_meshes.TryGetValue(item.MeshId, out var mesh) || mesh.IndexCount == 0) continue;
 
+            MeshTangentGenerator.ComputeNormalMatrixRows(item.WorldMatrix, out var pn0, out var pn1, out var pn2, out float pSign);
+            bool wantReverse = pSign < 0f;
+            if (wantReverse != prepassReverseCull)
+            {
+                prepassReverseCull = wantReverse;
+                _commandList.SetPipelineState(wantReverse ? _prepassReverseCullPso : _prepassPso);
+            }
             _commandList.SetGraphicsRootConstantBufferView(1, AllocCb(new NormalPrepassObjectCbData
             {
                 World = item.WorldMatrix,
-                RoughnessPad = new Vector4(item.Material.Roughness, 0, 0, 0)
+                RoughnessPad = new Vector4(item.Material.Roughness, 0, 0, 0),
+                NormalMatrixRow0 = pn0,
+                NormalMatrixRow1 = pn1,
+                NormalMatrixRow2 = pn2
             }));
             _commandList.IASetVertexBuffers(0, mesh.VertexBufferView);
             _commandList.IASetIndexBuffer(mesh.IndexBufferView);
@@ -1453,6 +1579,7 @@ public sealed class D3D12Renderer : IViewportRenderer
             _commandList.OMSetRenderTargets(GetRtvHandle(1));
             _commandList.SetPipelineState(_aoRawPso);
             _commandList.SetGraphicsRootDescriptorTable(1, GetSrvUavGpuHandle(20));
+            _commandList.SetGraphicsRootDescriptorTable(2, GetSrvUavGpuHandle(23));
             _commandList.DrawInstanced(3, 1, 0, 0);
             _commandList.ResourceBarrierTransition(_aoRaw!, ResourceStates.RenderTarget, ResourceStates.PixelShaderResource);
 
@@ -1461,6 +1588,7 @@ public sealed class D3D12Renderer : IViewportRenderer
             _commandList.OMSetRenderTargets(GetRtvHandle(2));
             _commandList.SetPipelineState(_aoBlurPso);
             _commandList.SetGraphicsRootDescriptorTable(1, GetSrvUavGpuHandle(20));
+            _commandList.SetGraphicsRootDescriptorTable(2, GetSrvUavGpuHandle(22));
             _commandList.DrawInstanced(3, 1, 0, 0);
             _commandList.ResourceBarrierTransition(_aoBlur!, ResourceStates.RenderTarget, ResourceStates.PixelShaderResource);
         }
@@ -1597,7 +1725,8 @@ public sealed class D3D12Renderer : IViewportRenderer
         };
 
         _commandList.SetGraphicsRootSignature(_litRootSig);
-        bool wireframeActive = false;
+        int activeLitPsoState = 0; // 0=normal, 1=wireframe, 2=reverseCull
+        int activeMaterialBaseSlot = 140;
         _commandList.SetPipelineState(_litPso);
         _commandList.SetGraphicsRootConstantBufferView(0, AllocCb(in litFrameCb));
         _commandList.SetGraphicsRootConstantBufferView(2, atmoCbAddr);
@@ -1614,45 +1743,108 @@ public sealed class D3D12Renderer : IViewportRenderer
             if (!item.Visible || objCounter >= MaxRenderablesPerFrame) continue;
             if (!_meshes.TryGetValue(item.MeshId, out var mesh) || mesh.IndexCount == 0) continue;
 
+            MeshTangentGenerator.ComputeNormalMatrixRows(item.WorldMatrix, out var nRow0, out var nRow1, out var nRow2, out float scaleSign);
             bool wantWire = settings.DebugView == DebugViewMode.TerrainWireframe && item.Material.IsTerrainChunk;
-            if (wantWire != wireframeActive)
+            int targetPsoState = wantWire ? 1 : (scaleSign < 0f ? 2 : 0);
+            if (targetPsoState != activeLitPsoState)
             {
-                wireframeActive = wantWire;
-                _commandList.SetPipelineState(wantWire ? _litWireframePso : _litPso);
+                activeLitPsoState = targetPsoState;
+                _commandList.SetPipelineState(targetPsoState switch
+                {
+                    1 => _litWireframePso,
+                    2 => _litReverseCullPso,
+                    _ => _litPso
+                });
             }
 
-            var objCb = new LitObjectCbData
-            {
-                World = item.WorldMatrix,
-                BaseColor = item.Material.BaseColor,
-                Metallic = item.Material.Metallic,
-                Roughness = item.Material.Roughness,
-                AoFactor = item.Material.AoFactor,
-                TileSizeMeters = item.Material.TileSizeMeters,
-                LineIntensity = item.Material.LineIntensity,
-                EmissiveColor = item.Material.EmissiveColor,
-                IsCheckerboard = item.Material.IsCheckerboard ? 1 : 0,
-                CheckerPrimary = item.Material.PrimaryColor,
-                IsStatic = item.Material.IsStatic ? 1 : 0,
-                CheckerSecondary = item.Material.SecondaryColor,
-                CastObjectShadows = item.Material.CastShadows ? 1 : 0,
-                LightmapScaleOffset = item.Material.LightmapScaleOffset,
-                IsTerrainChunk = item.Material.IsTerrainChunk ? 1 : 0,
-                TerrainChunkX = item.Material.TerrainChunkX,
-                TerrainChunkZ = item.Material.TerrainChunkZ,
-                TerrainChunkLod = item.Material.TerrainChunkLod,
-                TriplanarCheckerboard = item.Material.TriplanarCheckerboard ? 1 : 0,
-                UseSharedPbrMaterial = item.Material.UseSharedPbrMaterial ? 1 : 0
-            };
-
-            _commandList.SetGraphicsRootConstantBufferView(1, AllocCb(in objCb));
             _commandList.IASetVertexBuffers(0, mesh.VertexBufferView);
             _commandList.IASetIndexBuffer(mesh.IndexBufferView);
-            _commandList.DrawIndexedInstanced((uint)mesh.IndexCount, 1, 0, 0, 0);
+
+            void DrawWithMaterial(TerrainMaterialParams mat, int startIndex, int indexCount)
+            {
+                int desiredSlot = 140;
+                int objMatMode = 0;
+                bool normalFlipY = mat.NormalIsOpenGL;
+                bool hasMetallicMap = mat.HasMetallicMap;
+
+                if (!mat.IsTerrainChunk && !mat.IsCheckerboard)
+                {
+                    if (mat.ObjectTextures is not null)
+                    {
+                        desiredSlot = _objectMaterials.ResolveOrQueue(mat.ObjectTextures);
+                        objMatMode = 1;
+                        normalFlipY = mat.ObjectTextures.NormalIsOpenGL || mat.NormalIsOpenGL;
+                        hasMetallicMap = !string.IsNullOrEmpty(mat.ObjectTextures.MetallicPath) || mat.HasMetallicMap;
+                    }
+                    else if (mat.UseSharedPbrMaterial)
+                    {
+                        objMatMode = 2;
+                    }
+                }
+
+                if (desiredSlot != activeMaterialBaseSlot)
+                {
+                    activeMaterialBaseSlot = desiredSlot;
+                    _commandList.SetGraphicsRootDescriptorTable(4, GetSrvUavGpuHandle(desiredSlot));
+                }
+
+                var objCb = new LitObjectCbData
+                {
+                    World = item.WorldMatrix,
+                    BaseColor = mat.BaseColor,
+                    Metallic = mat.Metallic,
+                    Roughness = mat.Roughness,
+                    AoFactor = mat.AoFactor,
+                    TileSizeMeters = mat.TileSizeMeters,
+                    LineIntensity = mat.LineIntensity,
+                    EmissiveColor = mat.EmissiveColor,
+                    IsCheckerboard = mat.IsCheckerboard ? 1 : 0,
+                    CheckerPrimary = mat.PrimaryColor,
+                    IsStatic = mat.IsStatic ? 1 : 0,
+                    CheckerSecondary = mat.SecondaryColor,
+                    CastObjectShadows = mat.CastShadows ? 1 : 0,
+                    LightmapScaleOffset = mat.LightmapScaleOffset,
+                    IsTerrainChunk = mat.IsTerrainChunk ? 1 : 0,
+                    TerrainChunkX = mat.TerrainChunkX,
+                    TerrainChunkZ = mat.TerrainChunkZ,
+                    TerrainChunkLod = mat.TerrainChunkLod,
+                    TriplanarCheckerboard = mat.TriplanarCheckerboard ? 1 : 0,
+                    UseSharedPbrMaterial = mat.UseSharedPbrMaterial ? 1 : 0,
+                    ObjectMaterialMode = objMatMode,
+                    WorldScaleSign = scaleSign,
+                    NormalMatrixRow0 = nRow0,
+                    NormalMatrixRow1 = nRow1,
+                    NormalMatrixRow2 = nRow2,
+                    ObjectHasMetallicMap = hasMetallicMap ? 1 : 0,
+                    ObjectNormalFlipY = normalFlipY ? 1 : 0,
+                    ObjectNormalStrength = Math.Clamp(mat.NormalStrength, 0f, 3f),
+                    ObjectUvScale = Math.Max(mat.UvScale, 0.01f)
+                };
+
+                _commandList.SetGraphicsRootConstantBufferView(1, AllocCb(in objCb));
+                _commandList.DrawIndexedInstanced((uint)indexCount, 1, (uint)startIndex, 0, 0);
+                drawCalls++;
+                triCount += indexCount / 3;
+            }
+
+            if (mesh.Submeshes is { Count: > 0 } submeshes)
+            {
+                foreach (var sub in submeshes)
+                {
+                    if (sub.IndexCount <= 0) continue;
+                    TerrainMaterialParams subMat = item.SubmeshMaterials is not null &&
+                        item.SubmeshMaterials.TryGetValue(sub.MaterialSlotIndex, out var ov)
+                        ? ov
+                        : (sub.DefaultMaterial ?? item.Material);
+                    DrawWithMaterial(subMat, sub.StartIndex, sub.IndexCount);
+                }
+            }
+            else
+            {
+                DrawWithMaterial(item.Material, 0, mesh.IndexCount);
+            }
 
             objCounter++;
-            drawCalls++;
-            triCount += mesh.IndexCount / 3;
         }
         _profiler.EndPass(_commandList, frameIndex, pLit);
 
@@ -1785,6 +1977,11 @@ public sealed class D3D12Renderer : IViewportRenderer
         // Pass 11: Auto-Exposure Metering + Copy HdrColor -> PrevHdrColor
         if (pp.ExposureMode == ExposureMode.Auto)
         {
+            if (!_meteringInitialized)
+            {
+                _commandList.ResourceBarrierTransition(_meteringOutBuffer, ResourceStates.Common, ResourceStates.UnorderedAccess);
+                _meteringInitialized = true;
+            }
             _commandList.SetComputeRootSignature(_autoExpRootSig);
             _commandList.SetPipelineState(_autoExpPso);
             _commandList.SetComputeRootDescriptorTable(0, GetSrvUavGpuHandle(24));
@@ -1926,6 +2123,11 @@ public sealed class D3D12Renderer : IViewportRenderer
             FrameTimeMs = Math.Round(_smoothedFrameMs, 2),
             GpuFrameTimeMs = Math.Round(_profiler.LastTotalGpuMs, 2),
             CpuFrameTimeMs = Math.Round(_smoothedCpuMs, 2),
+            RawFrameTimeMs = Math.Round(instMs, 4),
+            RawGpuFrameTimeMs = Math.Round(_profiler.LastTotalGpuMs, 4),
+            RawCpuFrameTimeMs = Math.Round(cpuMs, 4),
+            GpuSampleFrameIndex = _profiler.LastSampleFrameNumber,
+            GpuReadbackLatencyFrames = D3D12TimestampProfiler.ReadbackLatencyFrames,
             ViewportWidth = _swapChain.Width,
             ViewportHeight = _swapChain.Height,
             GpuName = _context.GpuName,
@@ -1943,14 +2145,32 @@ public sealed class D3D12Renderer : IViewportRenderer
         };
     }
 
+    public void ResetGpuProfiler()
+    {
+        if (!IsInitialized) return;
+        WaitForGpu();
+        _profiler.ResetHistory();
+        _recentFrameCount = 0;
+        _recentFrameIdx = 0;
+        _smoothedFps = 0;
+        _smoothedFrameMs = 0;
+        _smoothedCpuMs = 0;
+    }
+
+    public long CurrentRenderedFrameCounter => _renderedFrameCounter;
+
     private double ComputeOnePercentLowFps()
     {
         if (_recentFrameCount < 10) return _smoothedFps;
         var arr = new double[_recentFrameCount];
         Array.Copy(_recentFrameMs, arr, _recentFrameCount);
         Array.Sort(arr);
-        double p99Ms = arr[(int)Math.Clamp(_recentFrameCount * 0.99, 0, _recentFrameCount - 1)];
-        return p99Ms > 0.01 ? 1000.0 / p99Ms : _smoothedFps;
+        Array.Reverse(arr); // Slowest frametimes first
+        int count = Math.Max(1, (int)Math.Ceiling(_recentFrameCount * 0.01));
+        double sum = 0.0;
+        for (int i = 0; i < count; i++) sum += arr[i];
+        double avgSlowestMs = sum / count;
+        return avgSlowestMs > 0.01 ? 1000.0 / avgSlowestMs : _smoothedFps;
     }
 
     private ulong QueryLocalVramUsageMb()
@@ -2001,10 +2221,29 @@ public sealed class D3D12Renderer : IViewportRenderer
         return gain / MathF.Max(maxC, 0.01f);
     }
 
+    private unsafe void EnsureEmptyProbesReadable()
+    {
+        if (_probesReadable) return;
+        ulong minSize = (ulong)Marshal.SizeOf<ProbeGpuStruct>();
+        void* pMapped = null;
+        _probesUpload.Map(0, null, &pMapped);
+        new Span<byte>(pMapped, (int)minSize).Clear();
+        _probesUpload.Unmap(0);
+
+        _commandList.ResourceBarrierTransition(_probesBuffer, ResourceStates.Common, ResourceStates.CopyDest);
+        _commandList.CopyBufferRegion(_probesBuffer, 0, _probesUpload, 0, minSize);
+        _commandList.ResourceBarrierTransition(_probesBuffer, ResourceStates.CopyDest, ResourceStates.PixelShaderResource);
+        _probesReadable = true;
+    }
+
     private unsafe void UploadProbesNow(List<GpuProbeData> probes)
     {
         _probeCount = Math.Min(probes.Count, MaxProbes);
-        if (_probeCount == 0) return;
+        if (_probeCount == 0)
+        {
+            EnsureEmptyProbesReadable();
+            return;
+        }
 
         var gpuStructs = new ProbeGpuStruct[_probeCount];
         for (int i = 0; i < _probeCount; i++)
@@ -2034,9 +2273,12 @@ public sealed class D3D12Renderer : IViewportRenderer
         }
         _probesUpload.Unmap(0);
 
-        _commandList.ResourceBarrierTransition(_probesBuffer, ResourceStates.PixelShaderResource, ResourceStates.CopyDest);
+        _commandList.ResourceBarrierTransition(_probesBuffer,
+            _probesReadable ? ResourceStates.PixelShaderResource : ResourceStates.Common,
+            ResourceStates.CopyDest);
         _commandList.CopyBufferRegion(_probesBuffer, 0, _probesUpload, 0, size);
         _commandList.ResourceBarrierTransition(_probesBuffer, ResourceStates.CopyDest, ResourceStates.PixelShaderResource);
+        _probesReadable = true;
     }
 
     private unsafe void UploadLightmapNow(GpuLightmapData? lm, List<ID3D12Resource> staging)
@@ -2131,7 +2373,7 @@ public sealed class D3D12Renderer : IViewportRenderer
         }
     }
 
-    private void WaitForGpu()
+    public void WaitForGpu()
     {
         if (_fence is null || _context.IsDisposed) return;
         _fenceValue++;
@@ -2253,6 +2495,7 @@ public sealed class D3D12Renderer : IViewportRenderer
         _probesUpload?.Dispose();
         _lightmapAtlas?.Dispose();
         _meteringOutBuffer?.Dispose();
+        _aoDummyTex?.Dispose();
         for (int i = 0; i < D3D12SwapChain.BufferCount; i++) _meteringReadback[i]?.Dispose();
 
         _sceneDepth?.Dispose();
@@ -2271,12 +2514,13 @@ public sealed class D3D12Renderer : IViewportRenderer
         _fogSystem.Dispose();
         _bloom.Dispose();
         _terrainMaterials.Dispose();
+        _objectMaterials.Dispose();
         _profiler.Dispose();
 
-        _shadowPso?.Dispose(); _shadowRootSig?.Dispose();
-        _prepassPso?.Dispose(); _prepassRootSig?.Dispose();
+        _shadowPso?.Dispose(); _shadowReverseCullPso?.Dispose(); _shadowRootSig?.Dispose();
+        _prepassPso?.Dispose(); _prepassReverseCullPso?.Dispose(); _prepassRootSig?.Dispose();
         _aoRawPso?.Dispose(); _aoBlurPso?.Dispose(); _aoRootSig?.Dispose();
-        _litPso?.Dispose(); _litWireframePso?.Dispose(); _litRootSig?.Dispose();
+        _litPso?.Dispose(); _litReverseCullPso?.Dispose(); _litWireframePso?.Dispose(); _litRootSig?.Dispose();
         _skyPso?.Dispose(); _skyRootSig?.Dispose();
         _gridPso?.Dispose(); _gridRootSig?.Dispose();
         _toneMapPso?.Dispose(); _toneMapRootSig?.Dispose();

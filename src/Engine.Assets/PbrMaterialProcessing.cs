@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Engine.Core;
+using Engine.Graphics;
 
 namespace Engine.Assets;
 
@@ -172,5 +173,65 @@ public static class PbrMaterialProcessing
             metadata.Sha256[name] = Convert.ToHexString(SHA256.HashData(stream));
         }
         return metadata;
+    }
+
+    public static ObjectPbrTextureSet? ResolveObjectTextureSet(string materialDirectory, string? explicitMaterialId = null)
+    {
+        if (string.IsNullOrWhiteSpace(materialDirectory) || !Directory.Exists(materialDirectory))
+            return null;
+
+        var doc = EnsureInstalledMaterialProcessed(materialDirectory);
+        string texDir = Path.Combine(materialDirectory, "Textures");
+
+        string? FindMap(string key, params string[] candidates)
+        {
+            if (doc is not null && doc.Textures.TryGetValue(key, out var rel) && !string.IsNullOrWhiteSpace(rel))
+            {
+                var abs = Path.GetFullPath(Path.Combine(materialDirectory, rel.Replace('/', Path.DirectorySeparatorChar)));
+                if (File.Exists(abs)) return abs;
+            }
+            foreach (var c in candidates)
+            {
+                var p = Path.Combine(texDir, c);
+                if (File.Exists(p)) return p;
+                var pRoot = Path.Combine(materialDirectory, c);
+                if (File.Exists(pRoot)) return pRoot;
+            }
+            return null;
+        }
+
+        string? bc = FindMap("BaseColor", "BaseColor.png", "BaseColor.jpg", "Albedo.png", "Color.png");
+        string? nDx = FindMap("NormalDX", "NormalDX.png", "NormalDX.jpg", "Normal.png", "Normal.jpg");
+        string? nGl = FindMap("NormalGL", "NormalGL.png", "NormalGL.jpg");
+        string? normalPath = nDx ?? nGl;
+        bool isOpenGl = nDx is null && (nGl is not null || string.Equals(doc?.NormalConvention, "OpenGL", StringComparison.OrdinalIgnoreCase));
+
+        string? rough = FindMap("Roughness", "Roughness.png", "Roughness.jpg");
+        string? ao = FindMap("AmbientOcclusion", "AmbientOcclusion.png", "AO.png", "AmbientOcclusion.jpg");
+        string? height = FindMap("Height", "Height.png", "Displacement.png", "Height.jpg");
+        string? metal = FindMap("Metallic", "Metallic.png", "Metallic.jpg");
+        string? emissive = FindMap("Emissive", "Emissive.png", "Emissive.jpg");
+        string? clearCoat = FindMap("ClearCoat", "ClearCoat.png");
+        string? clearCoatRough = FindMap("ClearCoatRoughness", "ClearCoatRoughness.png");
+
+        if (bc is null && normalPath is null && rough is null && metal is null && ao is null && emissive is null)
+            return null;
+
+        string id = !string.IsNullOrWhiteSpace(explicitMaterialId)
+            ? explicitMaterialId
+            : (doc?.Id ?? Path.GetFullPath(materialDirectory));
+
+        return new ObjectPbrTextureSet(
+            MaterialId: id,
+            BaseColorPath: bc,
+            NormalPath: normalPath,
+            RoughnessPath: rough,
+            AoPath: ao,
+            HeightPath: height,
+            MetallicPath: metal,
+            EmissivePath: emissive,
+            ClearCoatPath: clearCoat,
+            ClearCoatRoughnessPath: clearCoatRough,
+            NormalIsOpenGL: isOpenGl);
     }
 }

@@ -17,6 +17,16 @@ namespace Engine.Graphics.D3D12;
 /// </summary>
 internal sealed class D3D12TerrainMaterialResources : IDisposable
 {
+    public const int SlotsPerMaterial = 11;
+    private readonly int _baseSlot;
+
+    public D3D12TerrainMaterialResources(int baseSlot = 140)
+    {
+        _baseSlot = baseSlot;
+    }
+
+    public int BaseSlot => _baseSlot;
+
     private enum MipKind
     {
         SrgbColor,
@@ -72,17 +82,17 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
 
     public void InitializeFallbacks(ID3D12Device device, Func<int, CpuDescriptorHandle> getCpuHandle)
     {
-        _weightTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(140));
-        _albedoTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm_SRgb, getCpuHandle(141));
-        _normalTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(142));
-        _roughAoHeightTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(143));
-        _metallicCoatTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(144));
-        _clearCoatTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(145));
-        _emissiveTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm_SRgb, getCpuHandle(146));
-        _mesoModulationTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(147));
-        _regionalModulationTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(148));
-        _macroModulationTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(149));
-        _mesoNormalTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(150));
+        _weightTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(_baseSlot + 0));
+        _albedoTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm_SRgb, getCpuHandle(_baseSlot + 1));
+        _normalTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(_baseSlot + 2));
+        _roughAoHeightTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(_baseSlot + 3));
+        _metallicCoatTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(_baseSlot + 4));
+        _clearCoatTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(_baseSlot + 5));
+        _emissiveTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm_SRgb, getCpuHandle(_baseSlot + 6));
+        _mesoModulationTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(_baseSlot + 7));
+        _regionalModulationTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(_baseSlot + 8));
+        _macroModulationTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(_baseSlot + 9));
+        _mesoNormalTex = Create1x1Texture(device, Format.R8G8B8A8_UNorm, getCpuHandle(_baseSlot + 10));
     }
 
     private static ID3D12Resource Create1x1Texture(ID3D12Device device, Format fmt, CpuDescriptorHandle srvCpu)
@@ -127,7 +137,7 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
                 ViewDimension = ShaderResourceViewDimension.Texture2D,
                 Shader4ComponentMapping = ShaderComponentMapping.Default,
                 Texture2D = new Texture2DShaderResourceView { MipLevels = 1 }
-            }, getCpuHandle(140));
+            }, getCpuHandle(_baseSlot + 0));
         }
         else
         {
@@ -205,7 +215,7 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
         if (!string.IsNullOrEmpty(baseColorPath) && File.Exists(baseColorPath))
         {
             var (rgba, w, h) = LoadRgbaFromFile(baseColorPath);
-            _albedoTex = UploadTextureWithMips(device, cmd, rgba, w, h, Format.R8G8B8A8_UNorm_SRgb, MipKind.SrgbColor, null, out int mips, out long bytes, getCpuHandle(141), staging);
+            _albedoTex = UploadTextureWithMips(device, cmd, rgba, w, h, Format.R8G8B8A8_UNorm_SRgb, MipKind.SrgbColor, null, out int mips, out long bytes, getCpuHandle(_baseSlot + 1), staging);
             LoadedWidth = w;
             LoadedHeight = h;
             LoadedMipLevels = mips;
@@ -219,7 +229,7 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
             normalLengths = new List<float[]>();
             if ((w & 3) == 0 && (h & 3) == 0 && w >= 4 && h >= 4)
             {
-                _normalTex = UploadNormalBc5WithCache(device, cmd, normalPath, rgba, w, h, normalLengths, out int mips, out long bytes, getCpuHandle(142), staging);
+                _normalTex = UploadNormalBc5WithCache(device, cmd, normalPath, rgba, w, h, normalLengths, out int mips, out long bytes, getCpuHandle(_baseSlot + 2), staging);
                 NormalWidth = w;
                 NormalHeight = h;
                 NormalMipLevels = mips;
@@ -227,7 +237,7 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
             }
             else
             {
-                _normalTex = UploadTextureWithMips(device, cmd, rgba, w, h, Format.R8G8B8A8_UNorm, MipKind.NormalMap, normalLengths, out int mips, out long bytes, getCpuHandle(142), staging);
+                _normalTex = UploadTextureWithMips(device, cmd, rgba, w, h, Format.R8G8B8A8_UNorm, MipKind.NormalMap, normalLengths, out int mips, out long bytes, getCpuHandle(_baseSlot + 2), staging);
                 NormalWidth = w;
                 NormalHeight = h;
                 NormalMipLevels = mips;
@@ -284,17 +294,17 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
                     coatRoughPacked[i * 4 + 1] = coatRoughPacked[i * 4 + 2] = coatRoughPacked[i * 4 + 3] = 255;
                 }
                 var toksvigLengths = (normalLengths is not null && NormalWidth == w && NormalHeight == h) ? normalLengths : null;
-                _roughAoHeightTex = UploadTextureWithMips(device, cmd, packed, w, h, Format.R8G8B8A8_UNorm, MipKind.PackedRoughAoHeight, toksvigLengths, out int mips, out long bytes, getCpuHandle(143), staging);
+                _roughAoHeightTex = UploadTextureWithMips(device, cmd, packed, w, h, Format.R8G8B8A8_UNorm, MipKind.PackedRoughAoHeight, toksvigLengths, out int mips, out long bytes, getCpuHandle(_baseSlot + 3), staging);
                 PackedWidth = w;
                 PackedHeight = h;
                 PackedMipLevels = mips;
                 totalVram += bytes;
 
                 _metallicCoatTex = UploadTextureWithMips(device, cmd, coatPacked, w, h, Format.R8G8B8A8_UNorm,
-                    MipKind.PackedRoughAoHeight, null, out _, out long coatBytes, getCpuHandle(144), staging);
+                    MipKind.PackedRoughAoHeight, null, out _, out long coatBytes, getCpuHandle(_baseSlot + 4), staging);
                 totalVram += coatBytes;
                 _clearCoatTex = UploadTextureWithMips(device, cmd, coatRoughPacked, w, h, Format.R8G8B8A8_UNorm,
-                    MipKind.PackedRoughAoHeight, null, out _, out long coatRoughBytes, getCpuHandle(145), staging);
+                    MipKind.PackedRoughAoHeight, null, out _, out long coatRoughBytes, getCpuHandle(_baseSlot + 5), staging);
                 totalVram += coatRoughBytes;
             }
         }
@@ -303,26 +313,27 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
         {
             var (rgba, w, h) = LoadRgbaFromFile(emissivePath);
             _emissiveTex = UploadTextureWithMips(device, cmd, rgba, w, h, Format.R8G8B8A8_UNorm_SRgb,
-                MipKind.SrgbColor, null, out _, out long emissiveBytes, getCpuHandle(146), staging);
+                MipKind.SrgbColor, null, out _, out long emissiveBytes, getCpuHandle(_baseSlot + 6), staging);
             totalVram += emissiveBytes;
         }
 
         _mesoModulationTex = UploadDerivedOrFallback(device, cmd, mesoModulationPath,
-            [128, 128, 128, 255], 147, getCpuHandle, staging, out long mesoBytes);
+            [128, 128, 128, 255], _baseSlot + 7, getCpuHandle, staging, out long mesoBytes);
         _regionalModulationTex = UploadDerivedOrFallback(device, cmd, regionalModulationPath,
-            [128, 128, 128, 255], 148, getCpuHandle, staging, out long regionalBytes);
+            [128, 128, 128, 255], _baseSlot + 8, getCpuHandle, staging, out long regionalBytes);
         _macroModulationTex = UploadDerivedOrFallback(device, cmd, macroModulationPath,
-            [128, 128, 128, 255], 149, getCpuHandle, staging, out long macroBytes);
+            [128, 128, 128, 255], _baseSlot + 9, getCpuHandle, staging, out long macroBytes);
         _mesoNormalTex = UploadDerivedOrFallback(device, cmd, mesoNormalPath,
-            [128, 128, 255, 255], 150, getCpuHandle, staging, out long mesoNormalBytes, normalMap: true);
+            [128, 128, 255, 255], _baseSlot + 10, getCpuHandle, staging, out long mesoNormalBytes, normalMap: true);
         totalVram += mesoBytes + regionalBytes + macroBytes + mesoNormalBytes;
 
-        _albedoTex ??= UploadSinglePixel(device, cmd, [255, 255, 255, 255], Format.R8G8B8A8_UNorm_SRgb, MipKind.SrgbColor, 141, getCpuHandle, staging);
-        _normalTex ??= UploadSinglePixel(device, cmd, [128, 128, 255, 255], Format.R8G8B8A8_UNorm, MipKind.NormalMap, 142, getCpuHandle, staging);
-        _roughAoHeightTex ??= UploadSinglePixel(device, cmd, [215, 255, 128, 255], Format.R8G8B8A8_UNorm, MipKind.PackedRoughAoHeight, 143, getCpuHandle, staging);
-        _metallicCoatTex ??= UploadSinglePixel(device, cmd, [0, 0, 0, 255], Format.R8G8B8A8_UNorm, MipKind.PackedRoughAoHeight, 144, getCpuHandle, staging);
-        _clearCoatTex ??= UploadSinglePixel(device, cmd, [128, 255, 255, 255], Format.R8G8B8A8_UNorm, MipKind.PackedRoughAoHeight, 145, getCpuHandle, staging);
-        _emissiveTex ??= UploadSinglePixel(device, cmd, [0, 0, 0, 255], Format.R8G8B8A8_UNorm_SRgb, MipKind.SrgbColor, 146, getCpuHandle, staging);
+        _weightTex ??= UploadSinglePixel(device, cmd, [0, 0, 0, 255], Format.R8G8B8A8_UNorm, MipKind.PackedRoughAoHeight, _baseSlot + 0, getCpuHandle, staging);
+        _albedoTex ??= UploadSinglePixel(device, cmd, [255, 255, 255, 255], Format.R8G8B8A8_UNorm_SRgb, MipKind.SrgbColor, _baseSlot + 1, getCpuHandle, staging);
+        _normalTex ??= UploadSinglePixel(device, cmd, [128, 128, 255, 255], Format.R8G8B8A8_UNorm, MipKind.NormalMap, _baseSlot + 2, getCpuHandle, staging);
+        _roughAoHeightTex ??= UploadSinglePixel(device, cmd, [215, 255, 128, 255], Format.R8G8B8A8_UNorm, MipKind.PackedRoughAoHeight, _baseSlot + 3, getCpuHandle, staging);
+        _metallicCoatTex ??= UploadSinglePixel(device, cmd, [0, 0, 0, 255], Format.R8G8B8A8_UNorm, MipKind.PackedRoughAoHeight, _baseSlot + 4, getCpuHandle, staging);
+        _clearCoatTex ??= UploadSinglePixel(device, cmd, [128, 255, 255, 255], Format.R8G8B8A8_UNorm, MipKind.PackedRoughAoHeight, _baseSlot + 5, getCpuHandle, staging);
+        _emissiveTex ??= UploadSinglePixel(device, cmd, [0, 0, 0, 255], Format.R8G8B8A8_UNorm_SRgb, MipKind.SrgbColor, _baseSlot + 6, getCpuHandle, staging);
 
         EstimatedVramBytes = totalVram;
     }
@@ -752,5 +763,125 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
         _albedoTex = null;
         _normalTex = null;
         _roughAoHeightTex = null;
+        _metallicCoatTex = null;
+        _clearCoatTex = null;
+        _emissiveTex = null;
+        _mesoModulationTex = null;
+        _regionalModulationTex = null;
+        _macroModulationTex = null;
+        _mesoNormalTex = null;
+    }
+}
+
+/// <summary>
+/// Manages independent per-object/submesh PBR material descriptor tables in slots 160..511
+/// so 3D objects use their own BaseColor/Normal/Roughness/Metallic/AO/Emissive maps
+/// without colliding with Terrain Layer 1 (slots 140..150).
+/// </summary>
+internal sealed class D3D12ObjectMaterialLibrary : IDisposable
+{
+    public const int StartDescriptorSlot = 160;
+    public const int MaxObjectMaterials = 31; // 160 + 31 * 11 = 501 <= 512
+
+    private sealed class Entry
+    {
+        public required string Key;
+        public required int BaseSlot;
+        public required ObjectPbrTextureSet TextureSet;
+        public required D3D12TerrainMaterialResources Resources;
+        public string Fingerprint = string.Empty;
+        public bool Dirty = true;
+    }
+
+    private readonly Dictionary<string, Entry> _entries = new(StringComparer.OrdinalIgnoreCase);
+    private int _nextSlotIndex;
+
+    public int ResolveOrQueue(ObjectPbrTextureSet texSet)
+    {
+        string key = texSet.MaterialId;
+        string fp = string.Join('|',
+            texSet.BaseColorPath ?? "",
+            texSet.NormalPath ?? "",
+            texSet.RoughnessPath ?? "",
+            texSet.AoPath ?? "",
+            texSet.HeightPath ?? "",
+            texSet.MetallicPath ?? "",
+            texSet.EmissivePath ?? "",
+            texSet.ClearCoatPath ?? "",
+            texSet.ClearCoatRoughnessPath ?? "",
+            texSet.NormalIsOpenGL ? "GL" : "DX");
+
+        if (_entries.TryGetValue(key, out var existing))
+        {
+            if (!string.Equals(existing.Fingerprint, fp, StringComparison.Ordinal))
+            {
+                existing.TextureSet = texSet;
+                existing.Fingerprint = fp;
+                existing.Dirty = true;
+            }
+            return existing.BaseSlot;
+        }
+
+        if (_nextSlotIndex >= MaxObjectMaterials)
+            return 140; // Capacity safety fallback
+
+        int baseSlot = StartDescriptorSlot + (_nextSlotIndex++ * D3D12TerrainMaterialResources.SlotsPerMaterial);
+        var entry = new Entry
+        {
+            Key = key,
+            BaseSlot = baseSlot,
+            TextureSet = texSet,
+            Resources = new D3D12TerrainMaterialResources(baseSlot),
+            Fingerprint = fp,
+            Dirty = true
+        };
+        _entries[key] = entry;
+        return baseSlot;
+    }
+
+    public void UploadDirty(
+        ID3D12Device device,
+        ID3D12GraphicsCommandList cmd,
+        Func<int, CpuDescriptorHandle> getCpuHandle,
+        List<ID3D12Resource> staging)
+    {
+        foreach (var e in _entries.Values)
+        {
+            if (!e.Dirty) continue;
+            e.Resources.UploadPbrLayerTextures(
+                device, cmd,
+                e.TextureSet.BaseColorPath,
+                e.TextureSet.NormalPath,
+                e.TextureSet.RoughnessPath,
+                e.TextureSet.AoPath,
+                e.TextureSet.HeightPath,
+                e.TextureSet.MetallicPath,
+                e.TextureSet.EmissivePath,
+                e.TextureSet.ClearCoatPath,
+                e.TextureSet.ClearCoatRoughnessPath,
+                null, null, null, null,
+                getCpuHandle,
+                staging);
+            e.Dirty = false;
+        }
+    }
+
+    public bool TryGetDiagnostics(string materialId, out int width, out int height)
+    {
+        if (_entries.TryGetValue(materialId, out var e))
+        {
+            width = e.Resources.LoadedWidth;
+            height = e.Resources.LoadedHeight;
+            return width > 0 && height > 0;
+        }
+        width = height = 0;
+        return false;
+    }
+
+    public void Dispose()
+    {
+        foreach (var e in _entries.Values) e.Resources.Dispose();
+        _entries.Clear();
+        _nextSlotIndex = 0;
     }
 }

@@ -31,6 +31,7 @@ public sealed class D3D12VolumetricFogSystem : IDisposable
 
     private int _uploadedCount;
     private int _overlayVertexCount;
+    private bool _fogBufferReadable;
 
     public int ActiveFogVolumeCount => _uploadedCount;
 
@@ -46,7 +47,7 @@ public sealed class D3D12VolumetricFogSystem : IDisposable
             new HeapProperties(HeapType.Default),
             HeapFlags.None,
             ResourceDescription.Buffer(bufBytes),
-            ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource);
+            ResourceStates.Common);
         _fogBuffer.Name = "FogVolumesStructuredBuffer";
 
         _fogUpload = _device.CreateCommittedResource(
@@ -157,11 +158,20 @@ public sealed class D3D12VolumetricFogSystem : IDisposable
                 written++;
             }
 
-            if (written > 0)
+            if (written > 0 || !_fogBufferReadable)
             {
-                cmd.ResourceBarrierTransition(_fogBuffer, ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource, ResourceStates.CopyDest);
-                cmd.CopyBufferRegion(_fogBuffer, 0, _fogUpload!, 0, (ulong)(written * stride));
+                if (written == 0)
+                {
+                    var zero = default(GpuFogVolumeData);
+                    Buffer.MemoryCopy(&zero, dst, stride, stride);
+                }
+                ulong copyBytes = (ulong)(Math.Max(written, 1) * stride);
+                cmd.ResourceBarrierTransition(_fogBuffer,
+                    _fogBufferReadable ? (ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource) : ResourceStates.Common,
+                    ResourceStates.CopyDest);
+                cmd.CopyBufferRegion(_fogBuffer, 0, _fogUpload!, 0, copyBytes);
                 cmd.ResourceBarrierTransition(_fogBuffer, ResourceStates.CopyDest, ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource);
+                _fogBufferReadable = true;
             }
         }
         _uploadedCount = written;

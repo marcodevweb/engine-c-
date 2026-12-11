@@ -187,6 +187,7 @@ public sealed class EditorEngineController : IDisposable
                 "material.saveCustomPreset" => SaveCustomMaterialPresetCmd(req.Payload ?? default),
                 "material.applyCustomPreset" => ApplyCustomMaterialPresetCmd(req.Payload ?? default),
                 "material.getDiagnostics" => _renderer.GetTerrainMaterialDiagnostics(),
+                "entity.assignAssetMaterial" => AssignAssetMaterialToEntityCmd(req.Payload ?? default),
                 "terrain.openMaterialValidation" => OpenMaterialValidationScene(),
                 "editor.maximizeForBenchmark" => RunVoid(() => { if (!_host.IsWindowMaximized) _host.ToggleMaximizeWindow(); }),
                 "landscape.pointer" => HandleLandscapePointerCommand(req.Payload),
@@ -1822,7 +1823,15 @@ public sealed class EditorEngineController : IDisposable
             }
             else if (entity.Kind == EntityKind.Primitive && entity.Primitive is not null)
             {
-                var mesh = PrimitiveMeshGenerator.Generate(entity.Id, entity.Primitive.Shape, ++_meshRevisionCounter);
+                MeshData mesh;
+                if (!string.IsNullOrWhiteSpace(entity.Primitive.GltfAssetPath) && File.Exists(entity.Primitive.GltfAssetPath))
+                {
+                    mesh = GltfMeshImporter.Import(entity.Primitive.GltfAssetPath, entity.Id, null, ++_meshRevisionCounter);
+                }
+                else
+                {
+                    mesh = PrimitiveMeshGenerator.Generate(entity.Id, entity.Primitive.Shape, ++_meshRevisionCounter);
+                }
                 _renderer.UploadOrUpdateMesh(entity.Id, mesh);
             }
         }
@@ -1860,10 +1869,45 @@ public sealed class EditorEngineController : IDisposable
         {
             if (entity.Kind != EntityKind.Primitive || entity.Primitive is null) continue;
             var mat = entity.Primitive.Material.ToRenderMaterial();
+            if (!string.IsNullOrWhiteSpace(entity.Primitive.Material.AssetMaterialDirectory))
+            {
+                var texSet = PbrMaterialProcessing.ResolveObjectTextureSet(
+                    entity.Primitive.Material.AssetMaterialDirectory,
+                    entity.Primitive.Material.AssetMaterialId);
+                if (texSet is not null)
+                {
+                    mat.ObjectTextures = texSet;
+                    mat.NormalIsOpenGL = texSet.NormalIsOpenGL;
+                    mat.HasMetallicMap = !string.IsNullOrEmpty(texSet.MetallicPath);
+                }
+            }
 
             if (_lightmapRects.TryGetValue(entity.Id, out var lmRect))
             {
                 mat.LightmapScaleOffset = lmRect;
+            }
+
+            Dictionary<int, TerrainMaterialParams>? submeshMats = null;
+            if (entity.Primitive.SubmeshOverrides is { Count: > 0 } overrides)
+            {
+                submeshMats = new Dictionary<int, TerrainMaterialParams>();
+                foreach (var kv in overrides)
+                {
+                    var sm = kv.Value.ToRenderMaterial();
+                    if (!string.IsNullOrWhiteSpace(kv.Value.AssetMaterialDirectory))
+                    {
+                        var texSet = PbrMaterialProcessing.ResolveObjectTextureSet(
+                            kv.Value.AssetMaterialDirectory,
+                            kv.Value.AssetMaterialId);
+                        if (texSet is not null)
+                        {
+                            sm.ObjectTextures = texSet;
+                            sm.NormalIsOpenGL = texSet.NormalIsOpenGL;
+                            sm.HasMetallicMap = !string.IsNullOrEmpty(texSet.MetallicPath);
+                        }
+                    }
+                    submeshMats[kv.Key] = sm;
+                }
             }
 
             list.Add(new SceneRenderable
@@ -1875,7 +1919,8 @@ public sealed class EditorEngineController : IDisposable
                     entity.Transform.Position,
                     entity.Transform.Rotation,
                     entity.Transform.Scale),
-                Material = mat
+                Material = mat,
+                SubmeshMaterials = submeshMats
             });
         }
         _renderer.SetSceneRenderables(list);
@@ -3115,6 +3160,49 @@ public sealed class EditorEngineController : IDisposable
             }
         }
         return GetPaintState();
+    }
+
+    private object AssignAssetMaterialToEntityCmd(JsonElement payload)
+    {
+        string entityId = GetStringProp(payload, "entityId", "");
+        string materialDir = GetStringProp(payload, "materialDirectory", "");
+        string materialId = GetStringProp(payload, "materialId", "");
+        int submeshIdx = payload.TryGetProperty("submeshIndex", out var sProp) && sProp.ValueKind == JsonValueKind.Number
+            ? sProp.GetInt32()
+            : -1;
+        float uvScale = payload.TryGetProperty("uvScale", out var uProp) && uProp.ValueKind == JsonValueKind.Number
+            ? uProp.GetSingle()
+            : 1.0f;
+
+        lock (_sceneLock)
+        {
+            var scene = CurrentSceneLocked ?? throw new InvalidOperationException("Nenhuma cena ativa.");
+            var entity = scene.Entities.FirstOrDefault(e => e.Id == entityId)
+                ?? throw new InvalidOperationException($"Entidade '{entityId}' não encontrada.");
+            if (entity.Kind != EntityKind.Primitive || entity.Primitive is null)
+                throw new InvalidOperationException("Atribuição de material suportada apenas em objetos 3D.");
+
+            var texSet = PbrMaterialProcessing.ResolveObjectTextureSet(materialDir, materialId)
+                ?? throw new InvalidOperationException($"Mapas PBR não encontrados em '{materialDir}'.");
+
+            var targetMat = submeshIdx >= 0
+                ? ((entity.Primitive.SubmeshOverrides ??= new Dictionary<int, PbrMaterialData>()).TryGetValue(submeshIdx, out var existingSub)
+                    ? existingSub
+                    : (entity.Primitive.SubmeshOverrides[submeshIdx] = new PbrMaterialData()))
+                : entity.Primitive.Material;
+
+            targetMat.IsCheckerboard = false;
+            targetMat.BaseColorHex = "#FFFFFF";
+            targetMat.Roughness = 1.0f;
+            targetMat.AssetMaterialId = texSet.MaterialId;
+            targetMat.AssetMaterialDirectory = materialDir;
+            targetMat.NormalIsOpenGL = texSet.NormalIsOpenGL;
+            targetMat.UvScale = Math.Max(uvScale, 0.01f);
+
+            SyncRenderablesLocked();
+            MarkDirtyLocked();
+            return new { ok = true, entityId, submeshIdx, materialId = texSet.MaterialId };
+        }
     }
 
     public object OpenMaterialValidationScene()

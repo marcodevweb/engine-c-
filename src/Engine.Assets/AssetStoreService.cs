@@ -178,6 +178,65 @@ public sealed class AssetStoreService
 
     private void ImportGround079sFromCentralPackage(string centralZipPath)
     {
+        ImportPackageIntoLibrary(
+            assetId: Ground079sId,
+            slug: "ground079s",
+            name: "Terra",
+            category: "Materiais PBR / Superfícies / Solo",
+            categoryKey: "soil",
+            description: "Material PBR de solo natural (Ground079S) com terra compactada, grânulos orgânicos e micro-relevo. Ideal para terrenos, trilhas, estradas de terra e superfícies externas com iluminação fisicamente baseada.",
+            license: "CC0 1.0 Universal (AmbientCG Ground079S)",
+            sourceLabel: "Ground079S_4K-JPG (Biblioteca Central)",
+            centralZipPath: centralZipPath,
+            compatibleWithLandscape: true,
+            compatibleWith3D: true,
+            tags: new List<string> { "Terra", "Ground", "Soil", "Dirt", "Natural", "Landscape", "Terrain", "PBR" });
+    }
+
+    public AssetCatalogEntry ImportPackageFromZip(
+        string assetId,
+        string slug,
+        string name,
+        string category,
+        string categoryKey,
+        string description,
+        string license,
+        string sourceZipPath,
+        bool compatibleWithLandscape,
+        bool compatibleWith3D,
+        IEnumerable<string> tags)
+    {
+        if (!File.Exists(sourceZipPath))
+            throw new FileNotFoundException($"Pacote ZIP não encontrado: '{sourceZipPath}'.", sourceZipPath);
+
+        var centralZip = Path.Combine(PackagesDirectory, slug, "package.zip");
+        if (!string.Equals(Path.GetFullPath(sourceZipPath), Path.GetFullPath(centralZip), StringComparison.OrdinalIgnoreCase))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(centralZip)!);
+            if (!File.Exists(centralZip))
+                File.Copy(sourceZipPath, centralZip, overwrite: false);
+        }
+
+        return ImportPackageIntoLibrary(
+            assetId, slug, name, category, categoryKey, description, license,
+            $"{Path.GetFileNameWithoutExtension(sourceZipPath)} (Biblioteca Central)",
+            centralZip, compatibleWithLandscape, compatibleWith3D, tags.ToList());
+    }
+
+    private AssetCatalogEntry ImportPackageIntoLibrary(
+        string assetId,
+        string slug,
+        string name,
+        string category,
+        string categoryKey,
+        string description,
+        string license,
+        string sourceLabel,
+        string centralZipPath,
+        bool compatibleWithLandscape,
+        bool compatibleWith3D,
+        List<string> tags)
+    {
         using var zip = ZipFile.OpenRead(centralZipPath);
         var maps = new Dictionary<string, AssetMapInfo>(StringComparer.OrdinalIgnoreCase);
         long totalUncompressed = 0;
@@ -236,12 +295,12 @@ public sealed class AssetStoreService
 
         string resLabel = maxW >= 3840 ? "4K" : maxW >= 1920 ? "2K" : "1K";
         var defaultPhys = new Dictionary<string, string>();
-        if (!maps.ContainsKey("Metallic")) defaultPhys["Metallic"] = "0.0 (não metálico — padrão físico de solo)";
+        if (!maps.ContainsKey("Metallic")) defaultPhys["Metallic"] = "0.0 (dielétrico padrão)";
         if (!maps.ContainsKey("Opacity")) defaultPhys["Opacity"] = "1.0 (opaco)";
 
-        var thumbRel = Path.Combine("Thumbnails", "ground079s.png").Replace('\\', '/');
+        var thumbRel = Path.Combine("Thumbnails", $"{slug}.png").Replace('\\', '/');
         var thumbFull = Path.Combine(StoreRootDirectory, thumbRel);
-        var prevDir = Path.Combine(PreviewsDirectory, "ground079s");
+        var prevDir = Path.Combine(PreviewsDirectory, slug);
         Directory.CreateDirectory(prevDir);
 
         var previews = GenerateGalleryAndSphereThumbnail(
@@ -250,40 +309,41 @@ public sealed class AssetStoreService
 
         var entry = new AssetCatalogEntry
         {
-            Id = Ground079sId,
-            Name = "Terra",
+            Id = assetId,
+            Name = name,
             Type = "PBRMaterial",
-            Category = "Materiais PBR / Superfícies / Solo",
-            CategoryKey = "soil",
-            Description = "Material PBR de solo natural (Ground079S) com terra compactada, grânulos orgânicos e micro-relevo. Ideal para terrenos, trilhas, estradas de terra e superfícies externas com iluminação fisicamente baseada.",
+            Category = category,
+            CategoryKey = categoryKey,
+            Description = description,
             Version = "1.0.0",
             Resolution = resLabel,
             WidthPx = maxW,
             HeightPx = maxH,
             PackageSizeBytes = new FileInfo(centralZipPath).Length,
             InstalledSizeBytes = totalUncompressed,
-            License = "CC0 1.0 Universal (AmbientCG Ground079S)",
-            Source = "Ground079S_4K-JPG (Biblioteca Central)",
+            License = license,
+            Source = sourceLabel,
             ImportedUtc = DateTime.UtcNow,
-            CompatibleWithLandscape = true,
-            CompatibleWith3DObjects = true,
-            PackageRelativePath = Path.Combine("Packages", "ground079s", "package.zip").Replace('\\', '/'),
-            MetadataRelativePath = Path.Combine("Metadata", "ground079s.json").Replace('\\', '/'),
+            CompatibleWithLandscape = compatibleWithLandscape,
+            CompatibleWith3DObjects = compatibleWith3D,
+            PackageRelativePath = Path.Combine("Packages", slug, "package.zip").Replace('\\', '/'),
+            MetadataRelativePath = Path.Combine("Metadata", $"{slug}.json").Replace('\\', '/'),
             ThumbnailRelativePath = thumbRel,
             Previews = previews,
             Maps = maps,
             Formats = formats.OrderBy(f => f).ToList(),
-            Tags = new List<string> { "Terra", "Ground", "Soil", "Dirt", "Natural", "Landscape", "Terrain", "PBR" },
-            AvailableResolutions = new List<string> { "1K", "2K", "4K" },
+            Tags = tags,
+            AvailableResolutions = maxW >= 3840 ? new List<string> { "1K", "2K", "4K" } : new List<string> { "1K", "2K" },
             DefaultPhysicalValues = defaultPhys
         };
 
         var metaFull = Path.Combine(StoreRootDirectory, entry.MetadataRelativePath);
         File.WriteAllText(metaFull, JsonSerializer.Serialize(entry, JsonOpts));
 
-        _catalog.Assets.RemoveAll(a => a.Id == Ground079sId);
+        _catalog.Assets.RemoveAll(a => a.Id == assetId);
         _catalog.Assets.Add(entry);
         SaveCatalog();
+        return entry;
     }
 
     private static string? DetectMapType(string fileName)
@@ -379,14 +439,14 @@ public sealed class AssetStoreService
         if (bytes is null || bytes.Length == 0)
         {
             var fallback = new Bitmap(size, size, PixelFormat.Format32bppArgb);
-            using var g = Graphics.FromImage(fallback);
+            using var g = System.Drawing.Graphics.FromImage(fallback);
             g.Clear(Color.FromArgb(128, 128, 128));
             return fallback;
         }
         using var ms = new MemoryStream(bytes);
         using var src = new Bitmap(ms);
         var dst = new Bitmap(size, size, PixelFormat.Format32bppArgb);
-        using var gr = Graphics.FromImage(dst);
+        using var gr = System.Drawing.Graphics.FromImage(dst);
         gr.InterpolationMode = InterpolationMode.HighQualityBicubic;
         gr.DrawImage(src, 0, 0, size, size);
         return dst;
@@ -395,7 +455,7 @@ public sealed class AssetStoreService
     private static void SavePreviewCopy(Bitmap src, string outPath, int size)
     {
         using var dst = new Bitmap(size, size, PixelFormat.Format32bppArgb);
-        using var gr = Graphics.FromImage(dst);
+        using var gr = System.Drawing.Graphics.FromImage(dst);
         gr.InterpolationMode = InterpolationMode.HighQualityBicubic;
         gr.DrawImage(src, 0, 0, size, size);
         dst.Save(outPath, ImageFormat.Png);
@@ -901,7 +961,7 @@ public sealed class AssetStoreService
             return outMs.ToArray();
         }
         using var dst = new Bitmap(targetPx, targetPx, PixelFormat.Format32bppArgb);
-        using var g = Graphics.FromImage(dst);
+        using var g = System.Drawing.Graphics.FromImage(dst);
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.DrawImage(src, 0, 0, targetPx, targetPx);
         using var resMs = new MemoryStream();
@@ -914,7 +974,7 @@ public sealed class AssetStoreService
         using var ms = new MemoryStream(srcBytes);
         using var src = new Bitmap(ms);
         using var dst = new Bitmap(targetPx, targetPx, PixelFormat.Format32bppArgb);
-        using (var g = Graphics.FromImage(dst))
+        using (var g = System.Drawing.Graphics.FromImage(dst))
         {
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.DrawImage(src, 0, 0, targetPx, targetPx);

@@ -163,6 +163,15 @@ cbuffer LitObjectCB : register(b1)
     int    gTerrainChunkLod;
     int    gTriplanarCheckerboard;
     int    gUseSharedPbrMaterial;
+    int    gObjectMaterialMode;
+    float  gWorldScaleSign;
+    float4 gNormalMatrixRow0;
+    float4 gNormalMatrixRow1;
+    float4 gNormalMatrixRow2;
+    int    gObjectHasMetallicMap;
+    int    gObjectNormalFlipY;
+    float  gObjectNormalStrength;
+    float  gObjectUvScale;
 };
 
 Texture2DArray<float>        gShadowCascades   : register(t0);
@@ -426,16 +435,18 @@ struct VSInput
     float3 Normal     : NORMAL;
     float2 TexCoord   : TEXCOORD0;
     float2 LightmapUv : TEXCOORD1;
+    float4 Tangent    : TANGENT;
 };
 
 struct PSInput
 {
-    float4 PositionH   : SV_POSITION;
-    float3 WorldPos    : TEXCOORD0;
-    float3 WorldNormal : TEXCOORD1;
-    float2 TexCoord    : TEXCOORD2;
-    float2 LightmapUv  : TEXCOORD3;
-    float  ViewDepth   : TEXCOORD4;
+    float4 PositionH    : SV_POSITION;
+    float3 WorldPos     : TEXCOORD0;
+    float3 WorldNormal  : TEXCOORD1;
+    float2 TexCoord     : TEXCOORD2;
+    float2 LightmapUv   : TEXCOORD3;
+    float  ViewDepth    : TEXCOORD4;
+    float4 WorldTangent : TEXCOORD5;
 };
 
 PSInput VSMain(VSInput input)
@@ -444,7 +455,13 @@ PSInput VSMain(VSInput input)
     float4 worldPos = mul(float4(input.Position, 1.0f), gWorld);
     output.PositionH = mul(worldPos, gViewProj);
     output.WorldPos = worldPos.xyz;
-    output.WorldNormal = normalize(mul(input.Normal, (float3x3)gWorld));
+    float3x3 normalMat = float3x3(gNormalMatrixRow0.xyz, gNormalMatrixRow1.xyz, gNormalMatrixRow2.xyz);
+    output.WorldNormal = normalize(mul(input.Normal, normalMat));
+    float3 wt = mul(input.Tangent.xyz, (float3x3)gWorld);
+    float wtLenSq = dot(wt, wt);
+    wt = wtLenSq > 1e-8f ? wt * rsqrt(wtLenSq) : float3(1.0f, 0.0f, 0.0f);
+    float scaleSign = gWorldScaleSign < 0.0f ? -1.0f : 1.0f;
+    output.WorldTangent = float4(wt, (input.Tangent.w < 0.0f ? -1.0f : 1.0f) * scaleSign);
     output.TexCoord = input.TexCoord;
     output.LightmapUv = input.LightmapUv;
     float4 viewPos = mul(worldPos, gView);
@@ -786,6 +803,9 @@ float layer1ClearCoat = 0.0f;
     float2 meshSharedUv = input.TexCoord * float2(gLayer1ScaleX, gLayer1ScaleY) + gLayer1UvOffset;
     float2 meshSharedDx = ddx(meshSharedUv);
     float2 meshSharedDy = ddy(meshSharedUv);
+    float2 meshObjectUv = input.TexCoord * max(gObjectUvScale, 0.01f);
+    float2 meshObjectDx = ddx(meshObjectUv);
+    float2 meshObjectDy = ddy(meshObjectUv);
     float2 terrainWorldXZ = input.WorldPos.xz - gTerrainWorldRectXZ.xy;
     float2 terrainNearUv = (terrainWorldXZ / max(gLayer1Tiling, 0.1f)) * float2(gLayer1ScaleX, gLayer1ScaleY) + gLayer1UvOffset;
     float cNearRot = cos(gLayer1RotationRad), sNearRot = sin(gLayer1RotationRad);
@@ -1139,27 +1159,67 @@ float layer1ClearCoat = 0.0f;
             ao = lerp(ao, layer1Ao, layer1Weight);
         }
     }
-    else if (gLayer1Enabled > 0.5f && gIsCheckerboard == 0 && gUseSharedPbrMaterial != 0)
+    else if (gIsTerrainChunk == 0 && gIsCheckerboard == 0 && (gObjectMaterialMode != 0 || (gLayer1Enabled > 0.5f && gUseSharedPbrMaterial != 0)))
     {
-        // Shared PBR pipeline for 3D object meshes preserving authored UVs
+        bool isDedicatedObj = (gObjectMaterialMode == 1);
+        float2 objUv = isDedicatedObj ? meshObjectUv : meshSharedUv;
+        float2 objDx = isDedicatedObj ? meshObjectDx : meshSharedDx;
+        float2 objDy = isDedicatedObj ? meshObjectDy : meshSharedDy;
+        bool objHasMetallic = isDedicatedObj ? (gObjectHasMetallicMap != 0) : ((gLayer1MaterialFlags & 2) != 0);
+        float fallbackMetal = isDedicatedObj ? saturate(gMetallic) : gLayer1Metallic;
+
+        // Authored-UV 3D object PBR pipeline: preserves UV orientation, real mesh tangent basis & handedness,
+        // and never applies terrain triplanar or stochastic sampling to UV-authored meshes.
         PbrSurfaceSample meshSurf = SamplePbrSurfaceStandard(
             gLayer1Albedo, gLayer1Normal, gLayer1PackedRaoH, gLayer1PackedMetalCoat,
             gLayer1ClearCoatRough, gLayer1Emissive, gAniso8,
-            meshSharedUv, meshSharedDx, meshSharedDy, gLayer1Metallic, (gLayer1MaterialFlags & 2) != 0);
-        float3 T_obj = cross(N, float3(0.0f, 0.0f, 1.0f));
-        if (dot(T_obj, T_obj) < 1e-4f) T_obj = cross(N, float3(1.0f, 0.0f, 0.0f));
-        T_obj = normalize(T_obj);
-        float3 B_obj = normalize(cross(T_obj, N));
-        float3 tN = float3(meshSurf.NormalTS.x * gLayer1NormalStrength, meshSurf.NormalTS.y * gLayer1NormalStrength, meshSurf.NormalTS.z);
-        albedo = meshSurf.BaseColor * gLayer1Tint * gLayer1BaseColorStrength;
-        N = normalize(T_obj * tN.x + B_obj * tN.y + N * max(tN.z, 0.1f));
-        roughness = clamp(meshSurf.Roughness * gLayer1RoughnessMult, 0.045f, 1.0f);
+            objUv, objDx, objDy, fallbackMetal, objHasMetallic);
+
+        float3 nTS = meshSurf.NormalTS;
+        if (isDedicatedObj && gObjectNormalFlipY != 0)
+        {
+            nTS.y = -nTS.y;
+        }
+
+        float3 T_raw = input.WorldTangent.xyz;
+        float3 T_ortho = T_raw - N * dot(N, T_raw);
+        float tLenSq = dot(T_ortho, T_ortho);
+        float3 T_obj = tLenSq > 1e-6f
+            ? T_ortho * rsqrt(tLenSq)
+            : normalize(abs(N.y) < 0.99f ? cross(float3(0.0f, 1.0f, 0.0f), N) : cross(float3(1.0f, 0.0f, 0.0f), N));
+        float handedness = input.WorldTangent.w < 0.0f ? -1.0f : 1.0f;
+        float3 B_obj = cross(N, T_obj) * handedness;
+
+        float nrmStrength = isDedicatedObj ? max(gObjectNormalStrength, 0.0f) : gLayer1NormalStrength;
+        float3 tN = float3(nTS.x * nrmStrength, nTS.y * nrmStrength, nTS.z);
+        float3 worldObjN = normalize(T_obj * tN.x + B_obj * tN.y + N * max(tN.z, 0.1f));
+
+        float3 tintCol = isDedicatedObj ? gBaseColor : (gLayer1Tint * gLayer1BaseColorStrength);
+        float roughMult = isDedicatedObj ? max(gRoughness, 0.05f) : gLayer1RoughnessMult;
+        albedo = meshSurf.BaseColor * tintCol;
+        N = worldObjN;
+        roughness = clamp(meshSurf.Roughness * roughMult, 0.045f, 1.0f);
         metallic = meshSurf.Metallic;
-        ao *= lerp(1.0f, meshSurf.AO, saturate(gLayer1AoStrength));
+        ao *= lerp(1.0f, meshSurf.AO, saturate(gAoFactor));
+        layer1Albedo = albedo;
+        layer1Normal = worldObjN;
+        layer1Roughness = roughness;
+        layer1Metallic = metallic;
+        layer1Ao = ao;
+        layer1Height = meshSurf.Height;
         layer1ClearCoat = meshSurf.ClearCoat;
         layer1ClearCoatRoughness = meshSurf.ClearCoatRoughness;
-        layer1Emissive = meshSurf.Emissive;
+        layer1Emissive = meshSurf.Emissive + gEmissiveColor;
+        layer1UvDebug = objUv;
         layer1Weight = 1.0f;
+    }
+    else if (gIsTerrainChunk == 0)
+    {
+        layer1Albedo = albedo;
+        layer1Normal = N;
+        layer1Roughness = roughness;
+        layer1Metallic = metallic;
+        layer1Ao = ao;
     }
 
     // Screen-space Normal Variance Specular Anti-Aliasing (Kaplanyan-Hill) evaluated
@@ -1178,7 +1238,7 @@ float layer1ClearCoat = 0.0f;
     float shadow = ComputeCsmShadow(input.WorldPos, N, input.ViewDepth, NdotL, cascadeIdx) * lerp(1.0f, layer1PomShadow, layer1Weight);
 
     float3 terrainDielectricF0 = (0.08f * gLayer1SpecularStrength).xxx;
-    float3 baseDielectricF0 = lerp(float3(0.04f, 0.04f, 0.04f), terrainDielectricF0, layer1Weight);
+    float3 baseDielectricF0 = lerp(float3(0.04f, 0.04f, 0.04f), terrainDielectricF0, gIsTerrainChunk != 0 ? layer1Weight : 0.0f);
     float3 F0 = lerp(baseDielectricF0, albedo, metallic);
     float3 H = normalize(V + L);
     float NdotH = max(dot(N, H), 0.0f);
