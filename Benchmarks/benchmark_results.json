@@ -1,0 +1,49 @@
+{
+  "timestampUtc": "2026-12-09T17:48:18.5514697Z",
+  "gpuName": "NVIDIA GeForce GTX 1650",
+  "dedicatedVramMb": 3935,
+  "graphicsApi": "DirectX 12",
+  "viewportResolution": "1280x720",
+  "vsync": false,
+  "cases": [
+    {
+      "name": "Terrain 2x2km (129x129)",
+      "resolution": 129,
+      "vertexCount": 16641,
+      "triangleCount": 32768,
+      "framesRendered": 240,
+      "elapsedSeconds": 1.0823,
+      "averageFps": 221.8,
+      "averageFrameTimeMs": 4.509,
+      "processRamMb": 147,
+      "gpuName": "NVIDIA GeForce GTX 1650",
+      "dedicatedVramMb": 3935
+    },
+    {
+      "name": "Terrain 2x2km (257x257)",
+      "resolution": 257,
+      "vertexCount": 66049,
+      "triangleCount": 131072,
+      "framesRendered": 240,
+      "elapsedSeconds": 1.2622,
+      "averageFps": 190.1,
+      "averageFrameTimeMs": 5.259,
+      "processRamMb": 156,
+      "gpuName": "NVIDIA GeForce GTX 1650",
+      "dedicatedVramMb": 3935
+    },
+    {
+      "name": "Terrain 2x2km (513x513)",
+      "resolution": 513,
+      "vertexCount": 263169,
+      "triangleCount": 524288,
+      "framesRendered": 240,
+      "elapsedSeconds": 1.1512,
+      "averageFps": 208.5,
+      "averageFrameTimeMs": 4.797,
+      "processRamMb": 184,
+      "gpuName": "NVIDIA GeForce GTX 1650",
+      "dedicatedVramMb": 3935
+    }
+  ]
+}

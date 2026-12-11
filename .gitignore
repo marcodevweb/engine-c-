@@ -1,0 +1,41 @@
+# Build artifacts
+bin/
+obj/
+out/
+publish/
+Engine.exe
+Engine.dll
+Engine.pdb
+Engine.deps.json
+Engine.runtimeconfig.json
+*.dll
+*.pdb
+*.exe
+!Iniciar Engine.bat
+EditorFrontend/
+runtimes/
+
+# Node / Frontend
+node_modules/
+src/EditorFrontend/dist/
+npm-debug.log*
+
+# Logs & temporary runtime data
+Logs/*.log
+Runtime/temp/
+Runtime/WebView2Cache/
+*.user
+*.suo
+*.tmp
+*.bak
+
+# Keep directory structure markers if needed, ignore generated projects/screenshots only if temporary
+# Note: Validation screenshots and Documentation are tracked.
+Projects/*
+!Projects/.gitkeep
+Logs/*
+!Logs/.gitkeep
+Benchmarks/*.tmp
+
+ThirdParty/References/
+

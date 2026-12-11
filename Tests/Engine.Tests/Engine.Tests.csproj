@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <ProjectReference Include="..\..\src\Engine.Core\Engine.Core.csproj" />
+    <ProjectReference Include="..\..\src\Engine.Mathematics\Engine.Mathematics.csproj" />
+    <ProjectReference Include="..\..\src\Engine.Graphics\Engine.Graphics.csproj" />
+    <ProjectReference Include="..\..\src\Engine.Graphics.D3D12\Engine.Graphics.D3D12.csproj" />
+    <ProjectReference Include="..\..\src\Engine.Scene\Engine.Scene.csproj" />
+    <ProjectReference Include="..\..\src\Engine.Terrain\Engine.Terrain.csproj" />
+    <ProjectReference Include="..\..\src\Engine.Lighting\Engine.Lighting.csproj" />
+    <ProjectReference Include="..\..\src\Engine.Input\Engine.Input.csproj" />
+    <ProjectReference Include="..\..\src\Engine.Assets\Engine.Assets.csproj" />
+    <ProjectReference Include="..\..\src\Engine.Serialization\Engine.Serialization.csproj" />
+    <ProjectReference Include="..\..\src\Engine.ProjectSystem\Engine.ProjectSystem.csproj" />
+    <ProjectReference Include="..\..\src\Engine.Editor.Bridge\Engine.Editor.Bridge.csproj" />
+  </ItemGroup>
+</Project>

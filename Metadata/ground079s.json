@@ -1,0 +1,169 @@
+{
+  "id": "material.ground079s",
+  "name": "Terra",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Superf\u00EDcies / Solo",
+  "categoryKey": "soil",
+  "description": "Material PBR de solo natural (Ground079S) com terra compactada, gr\u00E2nulos org\u00E2nicos e micro-relevo. Ideal para terrenos, trilhas, estradas de terra e superf\u00EDcies externas com ilumina\u00E7\u00E3o fisicamente baseada.",
+  "version": "1.0.0",
+  "resolution": "4K",
+  "widthPx": 4096,
+  "heightPx": 4096,
+  "packageSizeBytes": 122270482,
+  "installedSizeBytes": 122268340,
+  "license": "CC0 1.0 Universal (AmbientCG Ground079S)",
+  "source": "Ground079S_4K-JPG (Biblioteca Central)",
+  "importedUtc": "2026-12-10T04:52:45.7504467Z",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/ground079s/package.zip",
+  "metadataRelativePath": "Metadata/ground079s.json",
+  "thumbnailRelativePath": "Thumbnails/ground079s.png",
+  "thumbnailDataUrl": null,
+  "previews": [
+    {
+      "id": "sphere",
+      "title": "Esfera PBR",
+      "kind": "pbr",
+      "relativePath": "Previews/ground079s/01_esfera_pbr.png",
+      "dataUrl": null
+    },
+    {
+      "id": "plane",
+      "title": "Plano Horizontal",
+      "kind": "pbr",
+      "relativePath": "Previews/ground079s/02_plano_horizontal.png",
+      "dataUrl": null
+    },
+    {
+      "id": "tilted",
+      "title": "Plano Inclinado",
+      "kind": "pbr",
+      "relativePath": "Previews/ground079s/03_plano_inclinado.png",
+      "dataUrl": null
+    },
+    {
+      "id": "terrain",
+      "title": "Superf\u00EDcie de Terreno",
+      "kind": "pbr",
+      "relativePath": "Previews/ground079s/04_superficie_terreno.png",
+      "dataUrl": null
+    },
+    {
+      "id": "closeup",
+      "title": "Close-up Detalhes",
+      "kind": "pbr",
+      "relativePath": "Previews/ground079s/05_closeup_detalhes.png",
+      "dataUrl": null
+    },
+    {
+      "id": "normal",
+      "title": "Normal Map",
+      "kind": "map",
+      "relativePath": "Previews/ground079s/06_normal_map.png",
+      "dataUrl": null
+    },
+    {
+      "id": "roughness",
+      "title": "Roughness Map",
+      "kind": "map",
+      "relativePath": "Previews/ground079s/07_roughness_map.png",
+      "dataUrl": null
+    },
+    {
+      "id": "height",
+      "title": "Height / Displacement",
+      "kind": "map",
+      "relativePath": "Previews/ground079s/08_height_map.png",
+      "dataUrl": null
+    }
+  ],
+  "maps": {
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "Ground079S_4K-JPG_AmbientOcclusion.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 11599638,
+      "isDerived": false
+    },
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "Ground079S_4K-JPG_Color.jpg",
+      "format": "JPG",
+      "colorSpace": "sRGB",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 25076412,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "Ground079S_4K-JPG_Displacement.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 6111274,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "Ground079S_4K-JPG_NormalDX.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 34473409,
+      "isDerived": false
+    },
+    "NormalGL": {
+      "mapType": "NormalGL",
+      "fileName": "Ground079S_4K-JPG_NormalGL.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 34515321,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "Ground079S_4K-JPG_Roughness.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 8851575,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "JPG",
+    "PNG"
+  ],
+  "tags": [
+    "Terra",
+    "Ground",
+    "Soil",
+    "Dirt",
+    "Natural",
+    "Landscape",
+    "Terrain",
+    "PBR"
+  ],
+  "availableResolutions": [
+    "1K",
+    "2K",
+    "4K"
+  ],
+  "defaultPhysicalValues": {
+    "Metallic": "0.0 (n\u00E3o met\u00E1lico \u2014 padr\u00E3o f\u00EDsico de solo)",
+    "Opacity": "1.0 (opaco)"
+  }
+}

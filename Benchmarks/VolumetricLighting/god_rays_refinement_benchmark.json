@@ -1,0 +1,2349 @@
+{
+  "timestampUtc": "2026-12-10T00:51:44.5800293Z",
+  "gpuName": "NVIDIA GeForce GTX 1650",
+  "dedicatedVramMb": 3935,
+  "graphicsApi": "DirectX 12",
+  "vsync": false,
+  "cases": [
+    {
+      "name": "Antes da Atualiza\u00E7\u00E3o (Sem Ilumina\u00E7\u00E3o Volum\u00E9trica)",
+      "resolution": "702x494",
+      "triangleCount": 43748,
+      "drawCalls": 33,
+      "framesRendered": 120,
+      "averageFps": 201.3,
+      "onePercentLowFps": 165.1,
+      "averageFrameTimeMs": 4.969,
+      "gpuFrameTimeMs": 2.92,
+      "cpuFrameTimeMs": 0.63,
+      "processRamMb": 158,
+      "vramUsedMb": 150,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.284
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.317
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.027
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.152
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.34
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.016
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 1.578
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.022
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.076
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.082
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.027
+        }
+      ]
+    },
+    {
+      "name": "God Rays Desativados (Height Fog apenas)",
+      "resolution": "702x494",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 206.1,
+      "onePercentLowFps": 155.2,
+      "averageFrameTimeMs": 4.852,
+      "gpuFrameTimeMs": 3.6,
+      "cpuFrameTimeMs": 0.75,
+      "processRamMb": 159,
+      "vramUsedMb": 150,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.286
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.32
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.027
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.152
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.346
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.016
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 1.566
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.021
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.077
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.273
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.205
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.204
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.081
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.027
+        }
+      ]
+    },
+    {
+      "name": "God Rays Ativados",
+      "resolution": "702x494",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 207.9,
+      "onePercentLowFps": 152.2,
+      "averageFrameTimeMs": 4.811,
+      "gpuFrameTimeMs": 3.8,
+      "cpuFrameTimeMs": 0.69,
+      "processRamMb": 160,
+      "vramUsedMb": 150,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.287
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.319
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.027
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.153
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.34
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.017
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 1.581
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.02
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.077
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.142
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.203
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.522
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.082
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.026
+        }
+      ]
+    },
+    {
+      "name": "Oclus\u00E3o por Nuvens Ativada",
+      "resolution": "702x494",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 205.4,
+      "onePercentLowFps": 152.4,
+      "averageFrameTimeMs": 4.869,
+      "gpuFrameTimeMs": 3.84,
+      "cpuFrameTimeMs": 0.66,
+      "processRamMb": 161,
+      "vramUsedMb": 150,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.285
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.317
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.027
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.152
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.34
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.016
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 1.595
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.021
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.08
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.176
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.204
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.521
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.084
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.028
+        }
+      ]
+    },
+    {
+      "name": "Oclus\u00E3o por Objetos (CSM) Ativada",
+      "resolution": "702x494",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 206.6,
+      "onePercentLowFps": 146.3,
+      "averageFrameTimeMs": 4.841,
+      "gpuFrameTimeMs": 3.92,
+      "cpuFrameTimeMs": 0.71,
+      "processRamMb": 161,
+      "vramUsedMb": 150,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.284
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.32
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.027
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.153
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.346
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.017
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 1.566
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.021
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.076
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.284
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.203
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.52
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.08
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.026
+        }
+      ]
+    },
+    {
+      "name": "Reproje\u00E7\u00E3o Temporal Ativada",
+      "resolution": "702x494",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 181.7,
+      "onePercentLowFps": 129.9,
+      "averageFrameTimeMs": 5.502,
+      "gpuFrameTimeMs": 4.04,
+      "cpuFrameTimeMs": 0.78,
+      "processRamMb": 161,
+      "vramUsedMb": 150,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.285
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.319
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.028
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.15
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.341
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.017
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 1.581
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.022
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.076
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.392
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.202
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.521
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.081
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.026
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: Baixo (Low)",
+      "resolution": "702x494",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 206.8,
+      "onePercentLowFps": 158.8,
+      "averageFrameTimeMs": 4.836,
+      "gpuFrameTimeMs": 3.65,
+      "cpuFrameTimeMs": 0.73,
+      "processRamMb": 161,
+      "vramUsedMb": 137,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.285
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.317
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.027
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.153
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.343
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.016
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 1.575
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.021
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.076
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.211
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.092
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.425
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.082
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.026
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: M\u00E9dio (Medium)",
+      "resolution": "702x494",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 209.7,
+      "onePercentLowFps": 176.4,
+      "averageFrameTimeMs": 4.769,
+      "gpuFrameTimeMs": 4.07,
+      "cpuFrameTimeMs": 0.69,
+      "processRamMb": 161,
+      "vramUsedMb": 150,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.284
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.317
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.028
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.154
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.344
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.016
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 1.609
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.022
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.076
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.389
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.201
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.524
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.08
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.027
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: Alto (High)",
+      "resolution": "702x494",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 211.8,
+      "onePercentLowFps": 164.3,
+      "averageFrameTimeMs": 4.72,
+      "gpuFrameTimeMs": 4.36,
+      "cpuFrameTimeMs": 0.68,
+      "processRamMb": 160,
+      "vramUsedMb": 163,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.289
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.321
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.027
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.152
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.342
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.017
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 1.587
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.021
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.077
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.578
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.324
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.521
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.08
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.027
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: Ultra",
+      "resolution": "702x494",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 191.2,
+      "onePercentLowFps": 138.8,
+      "averageFrameTimeMs": 5.23,
+      "gpuFrameTimeMs": 4.98,
+      "cpuFrameTimeMs": 0.71,
+      "processRamMb": 172,
+      "vramUsedMb": 223,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.313
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.322
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.027
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.149
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.287
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.017
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 1.581
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.021
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.055
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.805
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.764
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.535
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.082
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.027
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: GTX 1650 Otimizado",
+      "resolution": "702x494",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 210.3,
+      "onePercentLowFps": 168.9,
+      "averageFrameTimeMs": 4.756,
+      "gpuFrameTimeMs": 4.04,
+      "cpuFrameTimeMs": 0.67,
+      "processRamMb": 172,
+      "vramUsedMb": 151,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.285
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.321
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.027
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.153
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.342
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.017
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 1.568
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.021
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.076
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.395
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.205
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.522
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.081
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.027
+        }
+      ]
+    },
+    {
+      "name": "Antes da Atualiza\u00E7\u00E3o (Sem Ilumina\u00E7\u00E3o Volum\u00E9trica)",
+      "resolution": "1280x720",
+      "triangleCount": 43748,
+      "drawCalls": 33,
+      "framesRendered": 120,
+      "averageFps": 184.4,
+      "onePercentLowFps": 149.6,
+      "averageFrameTimeMs": 5.424,
+      "gpuFrameTimeMs": 5.39,
+      "cpuFrameTimeMs": 0.7,
+      "processRamMb": 182,
+      "vramUsedMb": 195,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.289
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.337
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.066
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.388
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.825
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.047
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 2.992
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.052
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.185
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.151
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.063
+        }
+      ]
+    },
+    {
+      "name": "God Rays Desativados (Height Fog apenas)",
+      "resolution": "1280x720",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 164.8,
+      "onePercentLowFps": 97.1,
+      "averageFrameTimeMs": 6.069,
+      "gpuFrameTimeMs": 6.03,
+      "cpuFrameTimeMs": 1.39,
+      "processRamMb": 191,
+      "vramUsedMb": 195,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.305
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.338
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.064
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.381
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.701
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.035
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 3.051
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.047
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.129
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.182
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.203
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.388
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.152
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.057
+        }
+      ]
+    },
+    {
+      "name": "God Rays Ativados",
+      "resolution": "1280x720",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 151.1,
+      "onePercentLowFps": 93.1,
+      "averageFrameTimeMs": 6.62,
+      "gpuFrameTimeMs": 6.56,
+      "cpuFrameTimeMs": 1.57,
+      "processRamMb": 186,
+      "vramUsedMb": 195,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.306
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.338
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.062
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.383
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.706
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.035
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 3.068
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.049
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.128
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.096
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.2
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.979
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.153
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.057
+        }
+      ]
+    },
+    {
+      "name": "Oclus\u00E3o por Nuvens Ativada",
+      "resolution": "1280x720",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 152.6,
+      "onePercentLowFps": 125.4,
+      "averageFrameTimeMs": 6.551,
+      "gpuFrameTimeMs": 6.6,
+      "cpuFrameTimeMs": 2,
+      "processRamMb": 186,
+      "vramUsedMb": 195,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.305
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.336
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.066
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.384
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.711
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.036
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 3.074
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.049
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.127
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.125
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.203
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.975
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.153
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.056
+        }
+      ]
+    },
+    {
+      "name": "Oclus\u00E3o por Objetos (CSM) Ativada",
+      "resolution": "1280x720",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 150.9,
+      "onePercentLowFps": 111.6,
+      "averageFrameTimeMs": 6.626,
+      "gpuFrameTimeMs": 6.68,
+      "cpuFrameTimeMs": 2.09,
+      "processRamMb": 186,
+      "vramUsedMb": 195,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.306
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.342
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.063
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.382
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.707
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.036
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 3.064
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.048
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.129
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.215
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.199
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.978
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.152
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.056
+        }
+      ]
+    },
+    {
+      "name": "Reproje\u00E7\u00E3o Temporal Ativada",
+      "resolution": "1280x720",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 149,
+      "onePercentLowFps": 115.3,
+      "averageFrameTimeMs": 6.71,
+      "gpuFrameTimeMs": 6.78,
+      "cpuFrameTimeMs": 1.71,
+      "processRamMb": 186,
+      "vramUsedMb": 195,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.307
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.34
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.068
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.391
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.711
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.035
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 3.064
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.049
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.13
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.287
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.201
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.987
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.152
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.058
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: Baixo (Low)",
+      "resolution": "1280x720",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 154.6,
+      "onePercentLowFps": 112.1,
+      "averageFrameTimeMs": 6.468,
+      "gpuFrameTimeMs": 6.33,
+      "cpuFrameTimeMs": 1.58,
+      "processRamMb": 194,
+      "vramUsedMb": 182,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.309
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.336
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.066
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.385
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.706
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.035
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 3.08
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.048
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.129
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.159
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.095
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.768
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.153
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.057
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: M\u00E9dio (Medium)",
+      "resolution": "1280x720",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 148.7,
+      "onePercentLowFps": 118.2,
+      "averageFrameTimeMs": 6.723,
+      "gpuFrameTimeMs": 6.81,
+      "cpuFrameTimeMs": 2.05,
+      "processRamMb": 187,
+      "vramUsedMb": 195,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.308
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.338
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.071
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.392
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.722
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.035
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 3.073
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.048
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.129
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.29
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.199
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.993
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.153
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.057
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: Alto (High)",
+      "resolution": "1280x720",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 142.9,
+      "onePercentLowFps": 107.2,
+      "averageFrameTimeMs": 6.998,
+      "gpuFrameTimeMs": 7.03,
+      "cpuFrameTimeMs": 2.01,
+      "processRamMb": 187,
+      "vramUsedMb": 208,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.305
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.343
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.063
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.388
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.711
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.036
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 3.055
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.049
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.128
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.428
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.321
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.995
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.152
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.058
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: Ultra",
+      "resolution": "1280x720",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 127.1,
+      "onePercentLowFps": 108.3,
+      "averageFrameTimeMs": 7.865,
+      "gpuFrameTimeMs": 7.95,
+      "cpuFrameTimeMs": 3.17,
+      "processRamMb": 187,
+      "vramUsedMb": 267,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.307
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.34
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.07
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.393
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.714
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.036
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 3.095
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.049
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.129
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.856
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.74
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 1.007
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.154
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.057
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: GTX 1650 Otimizado",
+      "resolution": "1280x720",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 146.8,
+      "onePercentLowFps": 103.2,
+      "averageFrameTimeMs": 6.812,
+      "gpuFrameTimeMs": 6.8,
+      "cpuFrameTimeMs": 1.27,
+      "processRamMb": 187,
+      "vramUsedMb": 195,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.305
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.339
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.067
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.391
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.719
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.036
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 3.06
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.051
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.128
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.29
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.202
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.992
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.158
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.057
+        }
+      ]
+    },
+    {
+      "name": "Antes da Atualiza\u00E7\u00E3o (Sem Ilumina\u00E7\u00E3o Volum\u00E9trica)",
+      "resolution": "1920x1080",
+      "triangleCount": 43748,
+      "drawCalls": 33,
+      "framesRendered": 120,
+      "averageFps": 106.5,
+      "onePercentLowFps": 84.8,
+      "averageFrameTimeMs": 9.385,
+      "gpuFrameTimeMs": 9.36,
+      "cpuFrameTimeMs": 3.52,
+      "processRamMb": 200,
+      "vramUsedMb": 285,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.303
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.344
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.125
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.942
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 1.677
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.082
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 5.115
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.103
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.267
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.281
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.119
+        }
+      ]
+    },
+    {
+      "name": "God Rays Desativados (Height Fog apenas)",
+      "resolution": "1920x1080",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 93.8,
+      "onePercentLowFps": 79.8,
+      "averageFrameTimeMs": 10.656,
+      "gpuFrameTimeMs": 10.62,
+      "cpuFrameTimeMs": 4.86,
+      "processRamMb": 200,
+      "vramUsedMb": 285,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.307
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.344
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.126
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.938
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 1.685
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.082
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 5.107
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.104
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.269
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.182
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.204
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 0.869
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.281
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.119
+        }
+      ]
+    },
+    {
+      "name": "God Rays Ativados",
+      "resolution": "1920x1080",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 83.2,
+      "onePercentLowFps": 71.6,
+      "averageFrameTimeMs": 12.023,
+      "gpuFrameTimeMs": 11.98,
+      "cpuFrameTimeMs": 6.13,
+      "processRamMb": 200,
+      "vramUsedMb": 285,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.307
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.344
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.125
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.956
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 1.704
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.082
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 5.132
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.106
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.27
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.098
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.202
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 2.251
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.285
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.119
+        }
+      ]
+    },
+    {
+      "name": "Oclus\u00E3o por Nuvens Ativada",
+      "resolution": "1920x1080",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 82.9,
+      "onePercentLowFps": 68.2,
+      "averageFrameTimeMs": 12.06,
+      "gpuFrameTimeMs": 12.11,
+      "cpuFrameTimeMs": 6.37,
+      "processRamMb": 201,
+      "vramUsedMb": 285,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.307
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.344
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.128
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.973
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 1.781
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.083
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 5.108
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.105
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.272
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.129
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.203
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 2.267
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.288
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.121
+        }
+      ]
+    },
+    {
+      "name": "Oclus\u00E3o por Objetos (CSM) Ativada",
+      "resolution": "1920x1080",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 81.8,
+      "onePercentLowFps": 71.3,
+      "averageFrameTimeMs": 12.22,
+      "gpuFrameTimeMs": 12.18,
+      "cpuFrameTimeMs": 6.39,
+      "processRamMb": 198,
+      "vramUsedMb": 285,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.309
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.345
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.126
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.956
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 1.773
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.082
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 5.136
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.105
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.272
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.218
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.202
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 2.252
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.286
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.119
+        }
+      ]
+    },
+    {
+      "name": "Reproje\u00E7\u00E3o Temporal Ativada",
+      "resolution": "1920x1080",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 80.5,
+      "onePercentLowFps": 66.5,
+      "averageFrameTimeMs": 12.428,
+      "gpuFrameTimeMs": 12.73,
+      "cpuFrameTimeMs": 6.29,
+      "processRamMb": 198,
+      "vramUsedMb": 285,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.322
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.358
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.136
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 1.015
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 1.88
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.09
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 5.16
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.11
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.285
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.307
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.211
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 2.431
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.3
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.123
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: Baixo (Low)",
+      "resolution": "1920x1080",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 81.4,
+      "onePercentLowFps": 46.6,
+      "averageFrameTimeMs": 12.283,
+      "gpuFrameTimeMs": 11.52,
+      "cpuFrameTimeMs": 2.31,
+      "processRamMb": 199,
+      "vramUsedMb": 272,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.311
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.343
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.128
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.944
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 1.765
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.082
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 5.147
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.104
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.27
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.162
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.096
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 1.759
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.285
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.12
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: M\u00E9dio (Medium)",
+      "resolution": "1920x1080",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 80,
+      "onePercentLowFps": 67.9,
+      "averageFrameTimeMs": 12.499,
+      "gpuFrameTimeMs": 12.39,
+      "cpuFrameTimeMs": 5.91,
+      "processRamMb": 198,
+      "vramUsedMb": 285,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.315
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.346
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.128
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.982
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 1.808
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.084
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 5.12
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.108
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.275
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.299
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.203
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 2.309
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.289
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.121
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: Alto (High)",
+      "resolution": "1920x1080",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 78.7,
+      "onePercentLowFps": 67.4,
+      "averageFrameTimeMs": 12.706,
+      "gpuFrameTimeMs": 12.72,
+      "cpuFrameTimeMs": 5.63,
+      "processRamMb": 198,
+      "vramUsedMb": 298,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.32
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.351
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.133
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.97
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 1.828
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.085
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 5.165
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.107
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.279
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.439
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.322
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 2.315
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.291
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.12
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: Ultra",
+      "resolution": "1920x1080",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 73.1,
+      "onePercentLowFps": 63.2,
+      "averageFrameTimeMs": 13.68,
+      "gpuFrameTimeMs": 13.79,
+      "cpuFrameTimeMs": 7.93,
+      "processRamMb": 198,
+      "vramUsedMb": 357,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.324
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.357
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.135
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 1.01
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 1.848
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.088
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 5.161
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.11
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.285
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.902
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.758
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 2.396
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.296
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.122
+        }
+      ]
+    },
+    {
+      "name": "Predefini\u00E7\u00E3o: GTX 1650 Otimizado",
+      "resolution": "1920x1080",
+      "triangleCount": 43748,
+      "drawCalls": 34,
+      "framesRendered": 120,
+      "averageFps": 79.5,
+      "onePercentLowFps": 66.1,
+      "averageFrameTimeMs": 12.582,
+      "gpuFrameTimeMs": 12.52,
+      "cpuFrameTimeMs": 6.74,
+      "processRamMb": 198,
+      "vramUsedMb": 285,
+      "passTimings": [
+        {
+          "name": "Sombras das Nuvens",
+          "gpuMs": 0.33
+        },
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.348
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.137
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.99
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 1.835
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.086
+        },
+        {
+          "name": "Nuvens Raymarch",
+          "gpuMs": 5.159
+        },
+        {
+          "name": "Nuvens Temporal",
+          "gpuMs": 0.108
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Nuvens",
+          "gpuMs": 0.279
+        },
+        {
+          "name": "Volum\u00E9trico Inje\u00E7\u00E3o",
+          "gpuMs": 0.299
+        },
+        {
+          "name": "Volum\u00E9trico Integra\u00E7\u00E3o",
+          "gpuMs": 0.204
+        },
+        {
+          "name": "Composi\u00E7\u00E3o Volum\u00E9trica",
+          "gpuMs": 2.338
+        },
+        {
+          "name": "Bloom HDR",
+          "gpuMs": 0.291
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.121
+        }
+      ]
+    }
+  ]
+}

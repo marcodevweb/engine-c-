@@ -1,0 +1,473 @@
+{
+  "timestampUtc": "2026-12-09T19:18:04.9016038Z",
+  "gpuName": "NVIDIA GeForce GTX 1650",
+  "dedicatedVramMb": 3935,
+  "graphicsApi": "DirectX 12",
+  "vsync": false,
+  "cases": [
+    {
+      "name": "Base Sem Ilumina\u00E7\u00E3o",
+      "resolution": "1280x720",
+      "triangleCount": 43700,
+      "drawCalls": 27,
+      "framesRendered": 120,
+      "averageFps": 121.4,
+      "onePercentLowFps": 62,
+      "averageFrameTimeMs": 8.236,
+      "gpuFrameTimeMs": 1.06,
+      "cpuFrameTimeMs": 0.97,
+      "processRamMb": 164,
+      "vramUsedMb": 0,
+      "passTimings": [
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.201
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.018
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.547
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.033
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.258
+        }
+      ]
+    },
+    {
+      "name": "Atmosfera \u002B Sol PBR (Sem Sombra)",
+      "resolution": "1280x720",
+      "triangleCount": 43700,
+      "drawCalls": 28,
+      "framesRendered": 120,
+      "averageFps": 160.4,
+      "onePercentLowFps": 64.4,
+      "averageFrameTimeMs": 6.235,
+      "gpuFrameTimeMs": 0.76,
+      "cpuFrameTimeMs": 0.65,
+      "processRamMb": 165,
+      "vramUsedMb": 0,
+      "passTimings": [
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.119
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.004
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.498
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.038
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.098
+        }
+      ]
+    },
+    {
+      "name": "Atmosfera \u002B Sol \u002B CSM 4 Cascatas",
+      "resolution": "1280x720",
+      "triangleCount": 43700,
+      "drawCalls": 28,
+      "framesRendered": 120,
+      "averageFps": 166.6,
+      "onePercentLowFps": 67,
+      "averageFrameTimeMs": 6.004,
+      "gpuFrameTimeMs": 1.46,
+      "cpuFrameTimeMs": 0.64,
+      "processRamMb": 166,
+      "vramUsedMb": 0,
+      "passTimings": [
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.557
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.137
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.004
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.625
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.036
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.096
+        }
+      ]
+    },
+    {
+      "name": "Pipeline \u002B SSAO",
+      "resolution": "1280x720",
+      "triangleCount": 43700,
+      "drawCalls": 28,
+      "framesRendered": 120,
+      "averageFps": 167.7,
+      "onePercentLowFps": 74.2,
+      "averageFrameTimeMs": 5.965,
+      "gpuFrameTimeMs": 1.52,
+      "cpuFrameTimeMs": 0.88,
+      "processRamMb": 166,
+      "vramUsedMb": 0,
+      "passTimings": [
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.375
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.084
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.598
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.38
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.021
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.062
+        }
+      ]
+    },
+    {
+      "name": "Pipeline \u002B GTAO",
+      "resolution": "1280x720",
+      "triangleCount": 43700,
+      "drawCalls": 28,
+      "framesRendered": 120,
+      "averageFps": 164.8,
+      "onePercentLowFps": 70.4,
+      "averageFrameTimeMs": 6.068,
+      "gpuFrameTimeMs": 1.51,
+      "cpuFrameTimeMs": 0.76,
+      "processRamMb": 167,
+      "vramUsedMb": 0,
+      "passTimings": [
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.372
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.084
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.594
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.375
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.022
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.061
+        }
+      ]
+    },
+    {
+      "name": "Pipeline Completo (GTX 1650 Otimizado - H\u00EDbrido \u002B GTAO)",
+      "resolution": "1280x720",
+      "triangleCount": 43700,
+      "drawCalls": 28,
+      "framesRendered": 120,
+      "averageFps": 171.6,
+      "onePercentLowFps": 84.1,
+      "averageFrameTimeMs": 5.827,
+      "gpuFrameTimeMs": 2.03,
+      "cpuFrameTimeMs": 0.73,
+      "processRamMb": 167,
+      "vramUsedMb": 0,
+      "passTimings": [
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.33
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.069
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.487
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 1.07
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.019
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.053
+        }
+      ]
+    },
+    {
+      "name": "Base Sem Ilumina\u00E7\u00E3o",
+      "resolution": "1920x1080",
+      "triangleCount": 43700,
+      "drawCalls": 27,
+      "framesRendered": 120,
+      "averageFps": 112.5,
+      "onePercentLowFps": 53.5,
+      "averageFrameTimeMs": 8.885,
+      "gpuFrameTimeMs": 0.69,
+      "cpuFrameTimeMs": 0.9,
+      "processRamMb": 180,
+      "vramUsedMb": 0,
+      "passTimings": [
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.124
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.004
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.416
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.031
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.111
+        }
+      ]
+    },
+    {
+      "name": "Atmosfera \u002B Sol PBR (Sem Sombra)",
+      "resolution": "1920x1080",
+      "triangleCount": 43700,
+      "drawCalls": 28,
+      "framesRendered": 120,
+      "averageFps": 109.1,
+      "onePercentLowFps": 57.6,
+      "averageFrameTimeMs": 9.17,
+      "gpuFrameTimeMs": 1.01,
+      "cpuFrameTimeMs": 0.93,
+      "processRamMb": 180,
+      "vramUsedMb": 0,
+      "passTimings": [
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.159
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.004
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.651
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.052
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.139
+        }
+      ]
+    },
+    {
+      "name": "Atmosfera \u002B Sol \u002B CSM 4 Cascatas",
+      "resolution": "1920x1080",
+      "triangleCount": 43700,
+      "drawCalls": 28,
+      "framesRendered": 120,
+      "averageFps": 134,
+      "onePercentLowFps": 65.7,
+      "averageFrameTimeMs": 7.461,
+      "gpuFrameTimeMs": 1.29,
+      "cpuFrameTimeMs": 0.87,
+      "processRamMb": 180,
+      "vramUsedMb": 0,
+      "passTimings": [
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.327
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.142
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 0.005
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.659
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.041
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.114
+        }
+      ]
+    },
+    {
+      "name": "Pipeline \u002B SSAO",
+      "resolution": "1920x1080",
+      "triangleCount": 43700,
+      "drawCalls": 28,
+      "framesRendered": 120,
+      "averageFps": 134.4,
+      "onePercentLowFps": 65.3,
+      "averageFrameTimeMs": 7.442,
+      "gpuFrameTimeMs": 2.47,
+      "cpuFrameTimeMs": 1.75,
+      "processRamMb": 180,
+      "vramUsedMb": 0,
+      "passTimings": [
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.332
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.143
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 1.187
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.657
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.04
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.114
+        }
+      ]
+    },
+    {
+      "name": "Pipeline \u002B GTAO",
+      "resolution": "1920x1080",
+      "triangleCount": 43700,
+      "drawCalls": 28,
+      "framesRendered": 120,
+      "averageFps": 136.6,
+      "onePercentLowFps": 67.5,
+      "averageFrameTimeMs": 7.32,
+      "gpuFrameTimeMs": 2.49,
+      "cpuFrameTimeMs": 0.98,
+      "processRamMb": 180,
+      "vramUsedMb": 0,
+      "passTimings": [
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.333
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.139
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 1.207
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 0.657
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.041
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.115
+        }
+      ]
+    },
+    {
+      "name": "Pipeline Completo (GTX 1650 Otimizado - H\u00EDbrido \u002B GTAO)",
+      "resolution": "1920x1080",
+      "triangleCount": 43700,
+      "drawCalls": 28,
+      "framesRendered": 120,
+      "averageFps": 133.2,
+      "onePercentLowFps": 60.2,
+      "averageFrameTimeMs": 7.508,
+      "gpuFrameTimeMs": 4.69,
+      "cpuFrameTimeMs": 1.15,
+      "processRamMb": 175,
+      "vramUsedMb": 0,
+      "passTimings": [
+        {
+          "name": "Sombras CSM",
+          "gpuMs": 0.336
+        },
+        {
+          "name": "Prepass Depth/Normal",
+          "gpuMs": 0.144
+        },
+        {
+          "name": "Oclus\u00E3o Ambiental",
+          "gpuMs": 1.214
+        },
+        {
+          "name": "Ilumina\u00E7\u00E3o HDR PBR",
+          "gpuMs": 2.841
+        },
+        {
+          "name": "C\u00E9u Atmosf\u00E9rico",
+          "gpuMs": 0.042
+        },
+        {
+          "name": "Tone Mapping HDR",
+          "gpuMs": 0.115
+        }
+      ]
+    }
+  ]
+}
