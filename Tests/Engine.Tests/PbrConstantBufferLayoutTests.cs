@@ -13,6 +13,9 @@ public sealed class PbrConstantBufferLayoutTests
         Type type = assembly.GetType("Engine.Graphics.D3D12.LitFrameCbData", throwOnError: true)!;
 
         Assert.Equal(1024, Marshal.SizeOf(type));
+        Assert.Equal(948, Marshal.OffsetOf(type, "Layer1MesoNormalMaxDist").ToInt32());
+        Assert.Equal(952, Marshal.OffsetOf(type, "Layer1MesoAlbedoAmplitude").ToInt32());
+        Assert.Equal(956, Marshal.OffsetOf(type, "Layer1RegionalAlbedoAmplitude").ToInt32());
         Assert.Equal(960, Marshal.OffsetOf(type, "Layer1MaterialMeanBaseColor").ToInt32());
         Assert.Equal(972, Marshal.OffsetOf(type, "Layer1PhysicalTextureSize").ToInt32());
         Assert.Equal(976, Marshal.OffsetOf(type, "Layer1MaterialBaseColorStdDev").ToInt32());

@@ -119,6 +119,7 @@ public sealed class PbrMaterialDerivedMetadata
     public float PhysicalScaleMeters { get; set; }
     public string Category { get; set; } = "Custom";
     public string Origin { get; set; } = "AssetStore";
+    public string Provenance { get; set; } = "procedural_approximation";
 }
 
 public sealed class PbrMaterialTuning
@@ -188,6 +189,9 @@ public sealed class PbrMaterialTuning
     public float SpecularStrength { get; set; } = 0.30f;
     public float NormalVarianceStrength { get; set; } = 0.75f;
     public float MaterialLodBias { get; set; } = 0.0f;
+    public float MesoNormalMaxDistanceMeters { get; set; } = 160.0f;
+    public float MesoAlbedoAmplitude { get; set; } = 0.14f;
+    public float RegionalAlbedoAmplitude { get; set; } = 0.11f;
 }
 
 public sealed class AssetInstallProgress

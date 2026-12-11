@@ -258,7 +258,8 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
                 "MaterialAo", "MaterialHeight", "MaterialWeightMaps", "MaterialMipLevels",
                 "MaterialTextureDerivatives", "MaterialStochasticTiles", "MaterialMacroVariation",
                 "DirectLighting", "IndirectLighting", "MaterialFootprintLod", "MaterialScaleWeights",
-                "MaterialMesoStructure", "MaterialRegionalStructure", "MaterialMacroStructure", "MaterialNormalVariance"
+                "MaterialMesoStructure", "MaterialRegionalStructure", "MaterialMacroStructure", "MaterialNormalVariance",
+                "Coverage", "MaterialPhysicalAlbedo", "MaterialMesoFactor", "MaterialRegionalFactor", "MaterialMacroFactor", "DepthLinearized"
             ];
             debugViews = [.. debugViews, .. Enumerable.Range(0, 13).Select(level => $"MaterialNormalMip{level}")];
             foreach (string debugView in debugViews)
@@ -335,7 +336,7 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
             await Task.Delay(500);
             string longRangeDebugDirectory = Path.Combine(Path.GetDirectoryName(directory)!, "DebugFar");
             Directory.CreateDirectory(longRangeDebugDirectory);
-            foreach (string debugView in new[] { "Lit", "MaterialBaseColor", "Depth", "ShadowCascades", "TerrainWireframe", "Normals", "DirectLighting" })
+            foreach (string debugView in new[] { "Lit", "MaterialBaseColor", "Depth", "DepthLinearized", "Coverage", "ShadowCascades", "TerrainWireframe", "Normals", "DirectLighting" })
             {
                 var request = JsonSerializer.Serialize(new
                 {

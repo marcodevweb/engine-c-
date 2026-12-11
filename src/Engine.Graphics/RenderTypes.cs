@@ -123,7 +123,13 @@ public enum DebugViewMode
     MaterialMesoStructure,
     MaterialRegionalStructure,
     MaterialMacroStructure,
-    MaterialNormalVariance
+    MaterialNormalVariance,
+    Coverage,
+    MaterialPhysicalAlbedo,
+    MaterialMesoFactor,
+    MaterialRegionalFactor,
+    MaterialMacroFactor,
+    DepthLinearized
 }
 
 public enum FogVolumeKind
@@ -1086,6 +1092,9 @@ public sealed class RenderSettings
     public float Layer1SpecularStrength { get; set; } = 0.30f;
     public float Layer1NormalVariance { get; set; } = 0.75f;
     public float Layer1MaterialLodBias { get; set; } = 0.0f;
+    public float Layer1MesoNormalMaxDist { get; set; } = 160.0f;
+    public float Layer1MesoAlbedoAmplitude { get; set; } = 0.14f;
+    public float Layer1RegionalAlbedoAmplitude { get; set; } = 0.11f;
     public Vector3 Layer1MaterialMeanBaseColor { get; set; } = new(0.35f, 0.30f, 0.23f);
     public Vector3 Layer1MaterialBaseColorStdDev { get; set; } = new(0.15f, 0.15f, 0.14f);
     public Vector2 Layer1MaterialTextureResolution { get; set; } = new(4096f, 4096f);

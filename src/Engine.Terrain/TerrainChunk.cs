@@ -166,14 +166,15 @@ public sealed class TerrainChunk
         float skirtDrop = Math.Max(hm.StepX * step * 2.5f, 3.0f);
         int sVert = coreVertCount;
 
-        void AddSkirtEdge(Func<int, uint> topIdxFn, int count, bool flipWinding)
+        void AddSkirtEdge(Func<int, uint> topIdxFn, int count, bool flipWinding, bool clampStart, bool clampEnd)
         {
             int baseSv = sVert;
             for (int k = 0; k < count; k++)
             {
                 var tv = vertices[topIdxFn(k)];
+                float drop = ((k == 0 && clampStart) || (k == count - 1 && clampEnd)) ? 0.05f : skirtDrop;
                 vertices[sVert++] = new VertexPositionNormalUv(
-                    new Vector3(tv.Position.X, tv.Position.Y - skirtDrop, tv.Position.Z),
+                    new Vector3(tv.Position.X, tv.Position.Y - drop, tv.Position.Z),
                     tv.Normal,
                     tv.TexCoord);
             }
@@ -199,15 +200,24 @@ public sealed class TerrainChunk
         // Skirts are a crack-hiding device for internal chunk boundaries. Extending
         // them below the outer terrain boundary creates visible triangular teeth in
         // silhouette captures and makes a finite terrain look torn. Keep skirts only
-        // where a neighbouring chunk can expose a T-junction.
+        // where a neighbouring chunk can expose a T-junction, and taper drop to 0 at
+        // outer world edges so no vertical needle extends below the perimeter.
+        // Flip winding so every skirt quad's CCW outward normal points away from the chunk interior
+        // (+Z for bottom, -Z for top, -X for left, +X for right), preventing Back-face culling from
+        // hiding the skirts at differing-LOD seams.
+        bool onWestWorldEdge = StartX == 0;
+        bool onEastWorldEdge = EndX == hm.Resolution - 1;
+        bool onNorthWorldEdge = StartZ == 0;
+        bool onSouthWorldEdge = EndZ == hm.Resolution - 1;
+
         if (StartZ > 0)
-            AddSkirtEdge(k => (uint)k, vxCount, flipWinding: false);                              // Top edge (Z min)
+            AddSkirtEdge(k => (uint)k, vxCount, flipWinding: true, onWestWorldEdge, onEastWorldEdge);                               // Top edge (-Z)
         if (EndZ < hm.Resolution - 1)
-            AddSkirtEdge(k => (uint)(cellsZ * vxCount + k), vxCount, flipWinding: true);          // Bottom edge (Z max)
+            AddSkirtEdge(k => (uint)(cellsZ * vxCount + k), vxCount, flipWinding: false, onWestWorldEdge, onEastWorldEdge);         // Bottom edge (+Z)
         if (StartX > 0)
-            AddSkirtEdge(k => (uint)(k * vxCount), vzCount, flipWinding: true);                   // Left edge (X min)
+            AddSkirtEdge(k => (uint)(k * vxCount), vzCount, flipWinding: false, onNorthWorldEdge, onSouthWorldEdge);                 // Left edge (-X)
         if (EndX < hm.Resolution - 1)
-            AddSkirtEdge(k => (uint)(k * vxCount + cellsX), vzCount, flipWinding: false);         // Right edge (X max)
+            AddSkirtEdge(k => (uint)(k * vxCount + cellsX), vzCount, flipWinding: true, onNorthWorldEdge, onSouthWorldEdge);          // Right edge (+X)
 
         // Only interior edges emitted skirt indices. Trim the reserved capacity so
         // uninitialized slots cannot be interpreted as extra triangles.

@@ -129,7 +129,8 @@ public static class PbrMaterialProcessing
             Tileable = document.IsTileable,
             PreserveUvOrientation = document.PreserveUvOrientation,
             PhysicalScaleKnown = physicalKnown,
-            PhysicalScaleMeters = physicalKnown ? physicalSize : 0f
+            PhysicalScaleMeters = physicalKnown ? physicalSize : 0f,
+            Provenance = "procedural_approximation"
         };
         foreach (string name in new[] { "MesoModulation", "RegionalModulation", "MacroModulation", "MesoNormal" })
         {

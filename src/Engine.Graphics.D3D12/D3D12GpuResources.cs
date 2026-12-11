@@ -169,9 +169,9 @@ internal unsafe struct LitFrameCbData
     public float Layer1SpecularStrength;   // 944
     public float Layer1NormalVariance;
     public float Layer1MaterialLodBias;
-    public float _padPhase2A;
-    public float _padPhase2B;
-    private float _padMaterialStats;  // 956: aligns the following float3 to the HLSL register
+    public float Layer1MesoNormalMaxDist;
+    public float Layer1MesoAlbedoAmplitude;
+    public float Layer1RegionalAlbedoAmplitude;
     public Vector3 Layer1MaterialMeanBaseColor; // 960
     public float Layer1PhysicalTextureSize;
     public Vector3 Layer1MaterialBaseColorStdDev; // 976

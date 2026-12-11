@@ -108,6 +108,9 @@ public sealed class D3D12Renderer : IViewportRenderer
     private ID3D12Resource? _hdrColor;
     private ID3D12Resource? _hdrPreCloudCopy;
     private ID3D12Resource? _prevHdrColor;
+    private ID3D12Resource? _offscreenCaptureColor;
+    private int _offscreenCaptureW;
+    private int _offscreenCaptureH;
     private Vector3 _prevCamPosForClouds;
     private bool _hasPrevCamPos;
     private int _rtWidth;
@@ -1128,10 +1131,32 @@ public sealed class D3D12Renderer : IViewportRenderer
             _layerTexturesDirty = false;
         }
 
-        if (resizeW > 0 && resizeH > 0 && (resizeW != _swapChain.Width || resizeH != _swapChain.Height))
+        if (resizeW > 0 && resizeH > 0)
         {
             WaitForGpu();
-            _swapChain.Resize(resizeW, resizeH);
+            if (nativeCapture is null && (resizeW != _swapChain.Width || resizeH != _swapChain.Height))
+            {
+                _swapChain.Resize(resizeW, resizeH);
+            }
+            int targetW = nativeCapture is not null ? nativeCapture.Width : _swapChain.Width;
+            int targetH = nativeCapture is not null ? nativeCapture.Height : _swapChain.Height;
+            if (nativeCapture is not null)
+            {
+                EnsureOffscreenCaptureTarget(targetW, targetH);
+            }
+            if (targetW != _rtWidth || targetH != _rtHeight || settings.AmbientOcclusion.HalfResolution != _aoHalfRes)
+            {
+                CreateViewportRenderTargets(targetW, targetH, settings.AmbientOcclusion.HalfResolution);
+                _clouds.EnsureViewportResources(_rtWidth, _rtHeight, settings.VolumetricClouds.RenderResolution);
+                _clouds.BindViewportSrvs(_sceneDepth!, _hdrPreCloudCopy!);
+                _volumetrics.BindViewportSrvs(_hdrPreCloudCopy!, _sceneDepth!);
+                _volumetrics.InvalidateHistory();
+                _bloom.EnsureResources(_rtWidth, _rtHeight, _hdrColor!);
+            }
+        }
+        else if (nativeCapture is null && (_rtWidth != _swapChain.Width || _rtHeight != _swapChain.Height))
+        {
+            WaitForGpu();
             CreateViewportRenderTargets(_swapChain.Width, _swapChain.Height, settings.AmbientOcclusion.HalfResolution);
             _clouds.EnsureViewportResources(_rtWidth, _rtHeight, settings.VolumetricClouds.RenderResolution);
             _clouds.BindViewportSrvs(_sceneDepth!, _hdrPreCloudCopy!);
@@ -1142,7 +1167,7 @@ public sealed class D3D12Renderer : IViewportRenderer
 
         if (nativeCapture is not null)
         {
-            float captureAspect = (float)_swapChain.Width / Math.Max(_swapChain.Height, 1);
+            float captureAspect = (float)nativeCapture.Width / Math.Max(nativeCapture.Height, 1);
             if (proj.M22 > 0.01f) proj.M11 = proj.M22 / captureAspect;
         }
         else if (settings.AmbientOcclusion.HalfResolution != _aoHalfRes)
@@ -1549,6 +1574,9 @@ public sealed class D3D12Renderer : IViewportRenderer
             Layer1SpecularStrength = Math.Clamp(settings.Layer1SpecularStrength, 0f, 1.5f),
             Layer1NormalVariance = Math.Clamp(settings.Layer1NormalVariance, 0f, 2.0f),
             Layer1MaterialLodBias = Math.Clamp(settings.Layer1MaterialLodBias, -2f, 2f),
+            Layer1MesoNormalMaxDist = Math.Clamp(settings.Layer1MesoNormalMaxDist, 25f, 500f),
+            Layer1MesoAlbedoAmplitude = Math.Clamp(settings.Layer1MesoAlbedoAmplitude, 0f, 0.35f),
+            Layer1RegionalAlbedoAmplitude = Math.Clamp(settings.Layer1RegionalAlbedoAmplitude, 0f, 0.35f),
             Layer1MaterialMeanBaseColor = Vector3.Clamp(settings.Layer1MaterialMeanBaseColor, Vector3.Zero, Vector3.One),
             Layer1PhysicalTextureSize = Math.Max(settings.Layer1PhysicalSizeMeters, 0.01f),
             Layer1MaterialBaseColorStdDev = Vector3.Clamp(settings.Layer1MaterialBaseColorStdDev, new Vector3(0.01f), Vector3.One),
@@ -1795,6 +1823,19 @@ public sealed class D3D12Renderer : IViewportRenderer
         _commandList.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
         _commandList.DrawInstanced(3, 1, 0, 0);
 
+        if (nativeCapture is not null && _offscreenCaptureColor is not null)
+        {
+            _commandList.ResourceBarrierTransition(_offscreenCaptureColor, ResourceStates.Present, ResourceStates.RenderTarget);
+            _commandList.OMSetRenderTargets(GetRtvHandle(4));
+            _commandList.RSSetViewport(new Viewport(0, 0, nativeCapture.Width, nativeCapture.Height, 0f, 1f));
+            _commandList.RSSetScissorRect(new Vortice.RawRect(0, 0, nativeCapture.Width, nativeCapture.Height));
+            _commandList.DrawInstanced(3, 1, 0, 0);
+            _commandList.ResourceBarrierTransition(_offscreenCaptureColor, ResourceStates.RenderTarget, ResourceStates.Present);
+            _commandList.OMSetRenderTargets(rtvHandle);
+            _commandList.RSSetViewport(new Viewport(0, 0, _swapChain.Width, _swapChain.Height, 0f, 1f));
+            _commandList.RSSetScissorRect(new Vortice.RawRect(0, 0, _swapChain.Width, _swapChain.Height));
+        }
+
         // Editor 3D Gizmos, Fog Volume Bounds & Creation Preview (omitted during clean thumbnail captures)
         if (nativeCapture is null && _pendingThumbnails.IsEmpty && settings.ShowEditorOverlays && overlayLines.Count > 1)
         {
@@ -1838,16 +1879,21 @@ public sealed class D3D12Renderer : IViewportRenderer
             thumbReq.OnCompleted?.Invoke(ok, ok ? thumbReq.OutputPngPath : "Thumbnail capture failed");
         }
 
-        if (nativeCapture is not null)
+        if (nativeCapture is not null && _offscreenCaptureColor is not null)
         {
             bool ok = D3D12ThumbnailCapture.SaveBackBufferToPng(
-                _context.Device, _context.GraphicsQueue, allocator, _commandList, backBuffer,
-                _swapChain.Width, _swapChain.Height, nativeCapture.OutputPngPath,
+                _context.Device, _context.GraphicsQueue, allocator, _commandList, _offscreenCaptureColor,
+                nativeCapture.Width, nativeCapture.Height, nativeCapture.OutputPngPath,
                 nativeCapture.Width, nativeCapture.Height, WaitForGpu);
+            if (ok)
+            {
+                TryWriteCaptureMetadata(nativeCapture, _rtWidth, _rtHeight, _swapChain.Width, _swapChain.Height,
+                    fovRad, camPos, view, proj, settings, drawCalls, triCount);
+            }
             nativeCapture.OnCompleted?.Invoke(ok, ok ? nativeCapture.OutputPngPath : "Native render capture failed");
             lock (_stateLock)
             {
-                // Honor a newer host resize event if one arrived while the GPU readback ran.
+                // Restore internal RTs cleanly on next frame without resizing swapchain.
                 if (_pendingResizeWidth <= 0 || _pendingResizeHeight <= 0)
                 {
                     _pendingResizeWidth = restoreWidth;
@@ -2091,6 +2137,85 @@ public sealed class D3D12Renderer : IViewportRenderer
         _fenceEvent.WaitOne();
     }
 
+    private void EnsureOffscreenCaptureTarget(int w, int h)
+    {
+        if (_offscreenCaptureColor is not null && _offscreenCaptureW == w && _offscreenCaptureH == h) return;
+        _offscreenCaptureColor?.Dispose();
+        _offscreenCaptureW = Math.Max(w, 64);
+        _offscreenCaptureH = Math.Max(h, 64);
+        _offscreenCaptureColor = _context.Device.CreateCommittedResource(
+            new HeapProperties(HeapType.Default),
+            HeapFlags.None,
+            ResourceDescription.Texture2D(D3D12SwapChain.BackBufferFormat, (uint)_offscreenCaptureW, (uint)_offscreenCaptureH,
+                1, 1, 1, 0, ResourceFlags.AllowRenderTarget),
+            ResourceStates.Present);
+        _context.Device.CreateRenderTargetView(_offscreenCaptureColor, new RenderTargetViewDescription
+        {
+            Format = D3D12SwapChain.BackBufferFormat,
+            ViewDimension = RenderTargetViewDimension.Texture2D
+        }, GetRtvHandle(4));
+    }
+
+    private static void TryWriteCaptureMetadata(
+        PendingNativeCaptureRequest req,
+        int internalWidth,
+        int internalHeight,
+        int swapChainWidth,
+        int swapChainHeight,
+        float fovRad,
+        Vector3 camPos,
+        Matrix4x4 view,
+        Matrix4x4 proj,
+        RenderSettings settings,
+        int drawCalls,
+        int triCount)
+    {
+        try
+        {
+            string metaPath = Path.ChangeExtension(req.OutputPngPath, ".meta.json");
+            var payload = new
+            {
+                outputPngPath = req.OutputPngPath,
+                internalWidth,
+                internalHeight,
+                swapChainWidth,
+                swapChainHeight,
+                fovDegrees = MathF.Round(fovRad * (180f / MathF.PI), 3),
+                cameraPosition = new[] { camPos.X, camPos.Y, camPos.Z },
+                viewMatrix = new[]
+                {
+                    view.M11, view.M12, view.M13, view.M14,
+                    view.M21, view.M22, view.M23, view.M24,
+                    view.M31, view.M32, view.M33, view.M34,
+                    view.M41, view.M42, view.M43, view.M44
+                },
+                projMatrix = new[]
+                {
+                    proj.M11, proj.M12, proj.M13, proj.M14,
+                    proj.M21, proj.M22, proj.M23, proj.M24,
+                    proj.M31, proj.M32, proj.M33, proj.M34,
+                    proj.M41, proj.M42, proj.M43, proj.M44
+                },
+                exposureMode = settings.PostProcessing.ExposureMode.ToString(),
+                ev100 = settings.PostProcessing.ExposureMode == ExposureMode.Auto ? null : (float?)settings.PostProcessing.ManualEv100,
+                solarElevationDegrees = settings.Sun.ElevationDegrees,
+                solarAzimuthDegrees = settings.Sun.AzimuthDegrees,
+                debugView = settings.DebugView.ToString(),
+                materialSeed = settings.Layer1MaterialSeed,
+                anisotropicLevel = settings.Layer1AnisotropicLevel,
+                mesoNormalMaxDist = settings.Layer1MesoNormalMaxDist,
+                mesoAlbedoAmplitude = settings.Layer1MesoAlbedoAmplitude,
+                regionalAlbedoAmplitude = settings.Layer1RegionalAlbedoAmplitude,
+                drawCalls,
+                triangleCount = triCount,
+                capturedUtc = DateTime.UtcNow
+            };
+            File.WriteAllText(metaPath, System.Text.Json.JsonSerializer.Serialize(payload,
+                new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch { }
+    }
+
     public unsafe void Dispose()
     {
         if (!IsInitialized) return;
@@ -2122,6 +2247,7 @@ public sealed class D3D12Renderer : IViewportRenderer
         _hdrColor?.Dispose();
         _hdrPreCloudCopy?.Dispose();
         _prevHdrColor?.Dispose();
+        _offscreenCaptureColor?.Dispose();
         _shadowCascades?.Dispose();
 
         _atmosphere.Dispose();

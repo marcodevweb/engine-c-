@@ -96,7 +96,8 @@ public static class PbrMaterialSynthesis
             Tileable = tileable,
             PreserveUvOrientation = preserveUvOrientation,
             PhysicalScaleMeters = physicalScaleKnown ? physicalScaleMeters : 0f,
-            PhysicalScaleKnown = physicalScaleKnown
+            PhysicalScaleKnown = physicalScaleKnown,
+            Provenance = "procedural_approximation"
         };
         for (int mapIndex = 0; mapIndex < names.Length; mapIndex++)
         {

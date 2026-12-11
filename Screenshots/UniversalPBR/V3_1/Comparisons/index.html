@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Universal PBR V3.1 — Comparação Visual Antes vs Depois (1920x1080)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1115;
+      --card: #171a21;
+      --border: #2a303c;
+      --text: #e6ebf2;
+      --muted: #98a2b3;
+      --accent: #3b82f6;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    header {
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+    h1 { margin: 0 0 8px 0; font-size: 22px; }
+    p { margin: 4px 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      margin-right: 8px;
+    }
+    .badge.ok {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    section {
+      margin-bottom: 28px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    section h2 {
+      margin: 0 0 6px 0;
+      font-size: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    figure {
+      margin: 0;
+      background: #101319;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    figcaption {
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    img {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Auditoria Direcionada Universal PBR V3.1 — Comparação Lado a Lado</h1>
+    <p>
+      <span class="badge">Resolução Interna: 1920x1080 (Offscreen sem resize do SwapChain)</span>
+      <span class="badge ok">Cobertura 2 km: 9 pixels escuros &rarr; 0 pixels escuros</span>
+      <span class="badge">GPU: NVIDIA GeForce GTX 1650</span>
+    </p>
+    <p>Comparação direta entre baseline V3 (<code>5f6d4543</code> / <code>V3_1/Before</code>) e auditoria V3.1 (<code>V3_1/After</code> e vistas de diagnóstico).</p>
+  </header>
+
+  <section>
+    <h2>1. Etapa 1 — Correção Causal de Coverage e Depth a 2000 m</h2>
+    <p>Correção do winding das skirts internas em <code>TerrainChunk.cs</code> (<code>flipWinding</code> alinhado ao sentido CCW voltado para fora + atenuação nos cantos externos).</p>
+    <div class="grid">
+      <figure>
+        <img src="../Before/Terra-Depth-2000m.png" alt="Depth 2000m Antes" />
+        <figcaption><span>ANTES — Depth 2000 m (9 pixels RGB(0,1,1) no interior)</span><span>Before</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../DebugFar/Terra-Depth-2000m.png" alt="Depth 2000m Depois" />
+        <figcaption><span>DEPOIS — Depth 2000 m (0 pixels escuros, silhueta limpa)</span><span>DebugFar</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../Before/Terra-Normals-2000m.png" alt="Normals 2000m Antes" />
+        <figcaption><span>ANTES — Normals 2000 m (9 buracos coincidentes 1:1)</span><span>Before</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../DebugFar/Terra-Normals-2000m.png" alt="Normals 2000m Depois" />
+        <figcaption><span>DEPOIS — Normals 2000 m (0 falhas de cobertura)</span><span>DebugFar</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../DebugFar/Terra-Coverage-2000m.png" alt="Coverage 2000m Depois" />
+        <figcaption><span>DEPOIS — Coverage Mask 2000 m (máscara verde sólida)</span><span>DebugFar</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../DebugFar/Terra-TerrainWireframe-2000m.png" alt="Wireframe 2000m Depois" />
+        <figcaption><span>DEPOIS — Wireframe 2000 m (skirts sem recorte traseiro)</span><span>DebugFar</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Série de Distâncias — Curta (0,5 m e 5 m)</h2>
+    <p>Preservação dos mapas originais 4K de Ground079S com amostragem estocástica via <code>SampleGrad</code> e derivadas fora de ramos divergentes.</p>
+    <div class="grid">
+      <figure>
+        <img src="../Before/Terra-0.50m-1920x1080.png" alt="0.50m Antes" />
+        <figcaption><span>ANTES — 0,50 m (1920x1080)</span><span>Before</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../After/Terra-0.50m-1920x1080.png" alt="0.50m Depois" />
+        <figcaption><span>DEPOIS — 0,50 m (1920x1080)</span><span>After</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../Before/Terra-5m-1920x1080.png" alt="5m Antes" />
+        <figcaption><span>ANTES — 5 m (1920x1080)</span><span>Before</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../After/Terra-5m-1920x1080.png" alt="5m Depois" />
+        <figcaption><span>DEPOIS — 5 m (1920x1080)</span><span>After</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Série de Distâncias — Média e Longa (25 m, 100 m e 2000 m)</h2>
+    <p>Observação honesta: em 25–100 m, o material único de cascalho fino (Ground079S) sofre filtragem anisotrópica subpixel sem inventar pedras falsas; 2000 m agora sem pixels sem cobertura.</p>
+    <div class="grid">
+      <figure>
+        <img src="../Before/Terra-25m-1920x1080.png" alt="25m Antes" />
+        <figcaption><span>ANTES — 25 m (1920x1080)</span><span>Before</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../After/Terra-25m-1920x1080.png" alt="25m Depois" />
+        <figcaption><span>DEPOIS — 25 m (1920x1080)</span><span>After</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../Before/Terra-100m-1920x1080.png" alt="100m Antes" />
+        <figcaption><span>ANTES — 100 m (1920x1080)</span><span>Before</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../After/Terra-100m-1920x1080.png" alt="100m Depois" />
+        <figcaption><span>DEPOIS — 100 m (1920x1080)</span><span>After</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../Before/Terra-2000m-1920x1080.png" alt="2000m Antes" />
+        <figcaption><span>ANTES — 2000 m (1920x1080)</span><span>Before</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../After/Terra-2000m-1920x1080.png" alt="2000m Depois" />
+        <figcaption><span>DEPOIS — 2000 m (1920x1080)</span><span>After</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Vistas Aérea, Rasante e Diagnósticos PBR V3.1 (25 m)</h2>
+    <div class="grid">
+      <figure>
+        <img src="../Aerial/Terra-Aerial-1920x1080.png" alt="Aérea Depois" />
+        <figcaption><span>DEPOIS — Aérea (1920x1080)</span><span>Aerial</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../TechniqueComparison/Terra-Grazing-1920x1080.png" alt="Grazing Depois" />
+        <figcaption><span>DEPOIS — Ângulo Rasante (1920x1080)</span><span>TechniqueComparison</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../Debug/Terra-MaterialPhysicalAlbedo-25m.png" alt="Albedo Físico 25m" />
+        <figcaption><span>DEBUG — MaterialPhysicalAlbedo (25 m, sem luz)</span><span>Debug</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../Debug/Terra-MaterialMesoFactor-25m.png" alt="Meso Factor 25m" />
+        <figcaption><span>DEBUG — MaterialMesoFactor (25 m)</span><span>Debug</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../Debug/Terra-MaterialNormalVariance-25m.png" alt="Normal Variance 25m" />
+        <figcaption><span>DEBUG — MaterialNormalVariance (25 m)</span><span>Debug</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../Debug/Terra-DepthLinearized-25m.png" alt="Depth Linearized 25m" />
+        <figcaption><span>DEBUG — DepthLinearized (25 m)</span><span>Debug</span></figcaption>
+      </figure>
+    </div>
+  </section>
+</body>
+</html>

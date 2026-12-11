@@ -1543,6 +1543,9 @@ public sealed class TerrainEditorController
         renderSettings.Layer1SpecularStrength = tu.SpecularStrength;
         renderSettings.Layer1NormalVariance = tu.NormalVarianceStrength;
         renderSettings.Layer1MaterialLodBias = tu.MaterialLodBias;
+        renderSettings.Layer1MesoNormalMaxDist = tu.MesoNormalMaxDistanceMeters;
+        renderSettings.Layer1MesoAlbedoAmplitude = tu.MesoAlbedoAmplitude;
+        renderSettings.Layer1RegionalAlbedoAmplitude = tu.RegionalAlbedoAmplitude;
         if (_layer1Statistics.MeanBaseColorLinear.Length >= 3)
             renderSettings.Layer1MaterialMeanBaseColor = new Vector3(_layer1Statistics.MeanBaseColorLinear[0], _layer1Statistics.MeanBaseColorLinear[1], _layer1Statistics.MeanBaseColorLinear[2]);
         if (_layer1Statistics.BaseColorStdDevLinear.Length >= 3)
