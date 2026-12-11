@@ -114,6 +114,12 @@ cbuffer LitFrameCB : register(b0)
     int    gLayer1MaterialSeed;
     int    gLayer1MaterialCategory;
     int    gLayer1MaterialFlags;
+    float  gLayer1HeightBlendStrength;
+    float  gLayer1MultiLayerStrength;
+    float  gLayer1SlopeDistributionStrength;
+    float  gLayer1AltitudeDistributionStrength;
+    int    gLayer1AntiTilingQuality;
+    int    gLayer1PomQuality;
 };
 
 // Derived Layer1 parameters (mapped onto the C# LitFrameCbData layout)
@@ -156,6 +162,7 @@ cbuffer LitObjectCB : register(b1)
     int    gTerrainChunkZ;
     int    gTerrainChunkLod;
     int    gTriplanarCheckerboard;
+    int    gUseSharedPbrMaterial;
 };
 
 Texture2DArray<float>        gShadowCascades   : register(t0);
@@ -357,11 +364,13 @@ float2 ComputeAdaptivePOM(
 
     float fade = 1.0f - smoothstep(gLayer1PomMaxDistMeters * 0.65f, gLayer1PomMaxDistMeters, camDist);
     float heightScale = gLayer1ParallaxStrength * fade * saturate(visibility);
-    if (heightScale <= 0.0005f || gLayer1PomSamples <= 0)
+    int pomCap = (gLayer1PomQuality <= 0) ? 0 : (gLayer1PomQuality == 1 ? 12 : (gLayer1PomQuality == 2 ? 24 : gLayer1PomSamples));
+    int effectiveSamples = min(gLayer1PomSamples, pomCap);
+    if (heightScale <= 0.0005f || effectiveSamples <= 0)
         return baseUv;
 
-    float minSteps = max(6.0f, (float)gLayer1PomSamples * 0.45f);
-    float maxSteps = clamp((float)gLayer1PomSamples, 8.0f, 64.0f);
+    float minSteps = max(6.0f, (float)effectiveSamples * 0.45f);
+    float maxSteps = clamp((float)effectiveSamples, 8.0f, 64.0f);
     float numSteps = lerp(maxSteps, minSteps, abs(viewDirTS.y));
     float layerDepth = 1.0f / numSteps;
 
@@ -393,7 +402,7 @@ float2 ComputeAdaptivePOM(
     outDepth = finalH * fade;
 
     // Optional POM Self-Shadowing near camera
-    if (gLayer1PomSelfShadow != 0 && lightDirTS.y > 0.05f && camDist < gLayer1PomMaxDistMeters * 0.7f)
+    if (gLayer1PomSelfShadow != 0 && gLayer1PomQuality >= 2 && lightDirTS.y > 0.05f && camDist < gLayer1PomMaxDistMeters * 0.7f)
     {
         float2 lStep = (lightDirTS.xz / max(lightDirTS.y, 0.25f)) * heightScale * 0.07f * 0.25f;
         float shadowAcc = 0.0f;
@@ -770,9 +779,13 @@ float layer1ClearCoat = 0.0f;
     float3 layer1MesoFactorDebug = 1.0f.xxx;
     float3 layer1RegionalFactorDebug = 1.0f.xxx;
     float3 layer1MacroFactorDebug = 1.0f.xxx;
+    float3 layer1MultiLayerMaskDebug = 0.0f.xxx;
 
     // Derivatives are evaluated unconditionally before material/map branches so
-    // SampleGrad remains well-defined across divergent terrain-painting lanes.
+    // SampleGrad remains well-defined across divergent terrain-painting and mesh lanes.
+    float2 meshSharedUv = input.TexCoord * float2(gLayer1ScaleX, gLayer1ScaleY) + gLayer1UvOffset;
+    float2 meshSharedDx = ddx(meshSharedUv);
+    float2 meshSharedDy = ddy(meshSharedUv);
     float2 terrainWorldXZ = input.WorldPos.xz - gTerrainWorldRectXZ.xy;
     float2 terrainNearUv = (terrainWorldXZ / max(gLayer1Tiling, 0.1f)) * float2(gLayer1ScaleX, gLayer1ScaleY) + gLayer1UvOffset;
     float cNearRot = cos(gLayer1RotationRad), sNearRot = sin(gLayer1RotationRad);
@@ -782,10 +795,16 @@ float layer1ClearCoat = 0.0f;
     float2 terrainMicroUv = terrainWorldXZ / max(gLayer1MicroScaleMeters, 0.08f) + float2(0.37f, 0.71f);
     float2 terrainMicroDx = ddx(terrainMicroUv);
     float2 terrainMicroDy = ddy(terrainMicroUv);
-    float mesoPeriodMeters = max(gLayer1PhysicalTextureSize * 32.0f, 32.0f);
+    float2 gravelUv = Rotate2D(terrainNearUv * 1.38f, 0.8f, 0.6f) + float2(0.19f, 0.43f);
+    float2 gravelDx = ddx(gravelUv);
+    float2 gravelDy = ddy(gravelUv);
+    float2 sedimentUv = terrainNearUv * 0.62f + float2(0.41f, 0.73f);
+    float2 sedimentDx = ddx(sedimentUv);
+    float2 sedimentDy = ddy(sedimentUv);
+    float mesoPeriodMeters = max(gLayer1MediumScaleMeters, 4.0f);
     float2 mesoWorldUv = input.WorldPos.xz / mesoPeriodMeters;
-    float2 regionalWorldUv = input.WorldPos.xz / (mesoPeriodMeters * 4.0f);
-    float2 macroWorldUv = input.WorldPos.xz / (mesoPeriodMeters * 16.0f);
+    float2 regionalWorldUv = input.WorldPos.xz / max(gLayer1MacroScaleMeters * 0.55f, 16.0f);
+    float2 macroWorldUv = input.WorldPos.xz / max(gLayer1MacroScaleMeters * 2.0f, 64.0f);
     float2 mesoWorldDx = ddx(mesoWorldUv), mesoWorldDy = ddy(mesoWorldUv);
     float2 regionalWorldDx = ddx(regionalWorldUv), regionalWorldDy = ddy(regionalWorldUv);
     float2 macroWorldDx = ddx(macroWorldUv), macroWorldDy = ddy(macroWorldUv);
@@ -845,10 +864,10 @@ float layer1ClearCoat = 0.0f;
             layer1FootprintLodDebug = materialTextureFootprintLod;
             layer1ScaleWeightsDebug = materialScaleWeights;
 
-            // Adaptive POM near camera (LOD 0..1 only -> skipped at LOD > 1.5 for GTX 1650 efficiency)
+            // Adaptive POM near camera (controlled by PomQuality tier 0..3)
             float parallaxVisibility = 1.0f - smoothstep(3.0f, 5.0f, materialTextureFootprintLod);
             float2 pomUv = nearUv;
-            if (gLayer1PomEnabled > 0.5f && camDist < gLayer1PomMaxDistMeters &&
+            if (gLayer1PomEnabled > 0.5f && gLayer1PomQuality > 0 && camDist < gLayer1PomMaxDistMeters &&
                 parallaxVisibility > 0.01f && gLayer1ParallaxStrength > 0.0005f)
             {
                 pomUv = ComputeAdaptivePOM(nearUv, nearDdx, nearDdy, V_ts, L_ts, camDist,
@@ -864,14 +883,14 @@ float layer1ClearCoat = 0.0f;
                 : 0.0f;
             float medFadeW = materialScaleWeights.y;
 
-            // Keep anti-tiling active across distance. Only the material representation
-            // weights change; the physical mip chain and anisotropic gradients stay intact.
+            // Keep anti-tiling active across distance using the selected quality tier (0..3).
             float3 nearAlb, nearNrmTS, nearRaoH, nearMetalCoat, nearClearCoatRough, nearEmissive;
-            if (gLayer1AntiTilingEnabled > 0.5f && gLayer1StochasticBlend > 0.01f)
+            if (gLayer1AntiTilingEnabled > 0.5f && gLayer1AntiTilingQuality > 0 && gLayer1StochasticBlend > 0.01f)
             {
                 float3 hexAlb, hexNrm, hexRaoH, hexMetalCoat, hexClearCoatRough, hexEmissive;
-                SampleHexStochasticPBR(pomUv, nearDdx, nearDdy, gLayer1ContrastPreservation,
-                    gLayer1RandomRotation != 0, gLayer1MaterialMeanBaseColor, gLayer1MaterialBaseColorStdDev,
+                SampleHexStochasticPBR_Quality(pomUv, nearDdx, nearDdy, gLayer1ContrastPreservation,
+                    gLayer1RandomRotation != 0, gLayer1AntiTilingQuality,
+                    gLayer1MaterialMeanBaseColor, gLayer1MaterialBaseColorStdDev,
                     hexAlb, hexNrm, hexRaoH, hexMetalCoat, hexClearCoatRough, hexEmissive, layer1StochasticCellDebug);
                 if (gLayer1StochasticBlend < 0.98f)
                 {
@@ -879,7 +898,7 @@ float layer1ClearCoat = 0.0f;
                     float3 regNrm = DecodeBc5Normal(SampleTerrainAnisoGrad(gLayer1Normal, pomUv, nearDdx, nearDdy));
                     float3 regRaoH = SampleTerrainAnisoGrad(gLayer1PackedRaoH, pomUv, nearDdx, nearDdy).rgb;
                     float3 regMetalCoat = SampleTerrainAnisoGrad(gLayer1PackedMetalCoat, pomUv, nearDdx, nearDdy).rgb;
-                    float3 regClearCoatRough = SampleTerrainAnisoGrad(gLayer1ClearCoatRough, pomUv, nearDdx, nearDdy).rgb;
+                    float3 regClearCoatRough = SampleTerrainAnisoGrad(gLayer1ClearCoatRough, pomUv, nearDdx, ddy(pomUv)).rgb;
                     float3 regEmissive = SampleTerrainAnisoGrad(gLayer1Emissive, pomUv, nearDdx, nearDdy).rgb;
                     float sb = saturate(gLayer1StochasticBlend);
                     nearAlb = lerp(regAlb, hexAlb, sb);
@@ -955,17 +974,78 @@ float layer1ClearCoat = 0.0f;
 
             // Gate meso normal by ITS OWN texture footprint (mesoFootprintLod) and physical distance limit,
             // never by the 4K near base texture footprint!
+            float4 mesoNormalSample = SampleTerrainAnisoGrad(gLayer1MesoNormal, mesoWorldUv, mesoWorldDx, mesoWorldDy);
+            float3 mesoNormal = DecodeBc5Normal(mesoNormalSample);
             float mesoMaxDist = max(gLayer1MesoNormalMaxDist, 25.0f);
             float mesoFootprintFade = (1.0f - smoothstep(2.5f, 5.5f, mesoFootprintLod)) *
                                       (1.0f - smoothstep(mesoMaxDist * 0.65f, mesoMaxDist, camDist));
             if (gLayer1MediumDetailStrength > 0.01f && mesoWeight > 0.001f && mesoFootprintFade > 0.01f)
             {
-                float4 mesoNormalSample = SampleTerrainAnisoGrad(gLayer1MesoNormal, mesoWorldUv, mesoWorldDx, mesoWorldDy);
-                float3 mesoNormal = DecodeBc5Normal(mesoNormalSample);
                 float mesoNormalStrength = saturate(gLayer1DetailNormalStrength * mesoWeight * mesoFootprintFade);
                 texNrmTS = ComposeDetailNormal(texNrmTS, mesoNormal, mesoNormalStrength);
                 layer1DetailNrmDebug = mesoNormal * 0.5f + 0.5f;
                 layer1MedAlbDebug = texAlb;
+            }
+
+            // Physical Multi-Layer Geological Strata Composition (Primary Ground079S + Gravel Beds + Fine Sediment + Rock)
+            float multiStrength = saturate(gLayer1MultiLayerStrength);
+            if (multiStrength > 0.01f)
+            {
+                float slopeVal = 1.0f - saturate(N.y);
+                float altNorm = saturate((input.WorldPos.y - gTerrainHeightRange.x) / max(gTerrainHeightRange.y - gTerrainHeightRange.x, 1.0f));
+                float worldRidge = WorldRidgedFbm(input.WorldPos.xz * 0.018f);
+                float worldMacroWarp = WorldFbmWarped(input.WorldPos.xz * 0.0085f, max(gLayer1DomainWarpStrength, 0.25f));
+
+                // 1) Gravel concentration layer (meso pockets + ridged drainage)
+                float gravelRawMask = saturate((mesoMapSample.b - 0.35f) * 1.45f + (worldRidge - 0.38f) * 0.55f) *
+                                      multiStrength * saturate(gLayer1MediumDetailStrength + 0.35f);
+                float3 gAlbSample = SampleTerrainAnisoGrad(gLayer1Albedo, gravelUv, gravelDx, gravelDy).rgb;
+                float3 gNrmSample = DecodeBc5Normal(SampleTerrainAnisoGrad(gLayer1Normal, gravelUv, gravelDx, gravelDy));
+                float3 gRaoSample = SampleTerrainAnisoGrad(gLayer1PackedRaoH, gravelUv, gravelDx, gravelDy).rgb;
+                float gravelHeight = saturate(gRaoSample.b * 0.65f + mesoMapSample.b * 0.35f + 0.10f);
+                float gravelW = HeightBlendWeight(texRaoH.b, gravelHeight, gravelRawMask, gLayer1HeightBlendStrength) * 0.72f;
+                float3 gravelAlb = gAlbSample * float3(0.92f, 0.89f, 0.85f);
+                float3 gravelNrmTS = ComposeDetailNormal(gNrmSample, mesoNormal, 0.85f);
+                texAlb = lerp(texAlb, gravelAlb, gravelW);
+                texNrmTS = normalize(lerp(texNrmTS, gravelNrmTS, gravelW));
+                texRaoH.r = lerp(texRaoH.r, clamp(gRaoSample.r * 1.08f, 0.78f, 0.96f), gravelW);
+                texRaoH.g = lerp(texRaoH.g, min(texRaoH.g, gRaoSample.g * 0.92f), gravelW);
+                texRaoH.b = lerp(texRaoH.b, gravelHeight, gravelW);
+
+                // 2) Fine soil / sediment layer (depressions, low slope plains, concavities)
+                float flatFactor = 1.0f - smoothstep(0.06f, 0.28f, slopeVal);
+                float sedimentRawMask = saturate((regionalMapSample.b - 0.36f) * 1.35f * flatFactor + (1.0f - altNorm) * 0.32f * gLayer1AltitudeDistributionStrength) *
+                                        multiStrength * saturate(gLayer1SedimentVariation + 0.25f);
+                float3 sAlbSample = SampleTerrainAnisoGrad(gLayer1Albedo, sedimentUv, sedimentDx, sedimentDy).rgb;
+                float3 sNrmSample = DecodeBc5Normal(SampleTerrainAnisoGrad(gLayer1Normal, sedimentUv, sedimentDx, sedimentDy));
+                float3 sRaoSample = SampleTerrainAnisoGrad(gLayer1PackedRaoH, sedimentUv, sedimentDx, sedimentDy).rgb;
+                float sedimentHeight = saturate(sRaoSample.b * 0.55f + (1.0f - mesoMapSample.b) * 0.45f - 0.08f);
+                float sedimentW = HeightBlendWeight(texRaoH.b, sedimentHeight, sedimentRawMask, gLayer1HeightBlendStrength) * 0.65f;
+                float3 sedimentAlb = lerp(sAlbSample, gLayer1MaterialMeanBaseColor * float3(0.82f, 0.77f, 0.70f), 0.38f);
+                texAlb = lerp(texAlb, sedimentAlb, sedimentW);
+                texNrmTS = normalize(lerp(texNrmTS, lerp(float3(0, 0, 1), sNrmSample, 0.58f), sedimentW));
+                texRaoH.r = lerp(texRaoH.r, clamp(sRaoSample.r * 0.90f, 0.66f, 0.86f), sedimentW);
+                texRaoH.b = lerp(texRaoH.b, sedimentHeight, sedimentW);
+
+                // 3) Rock / mineral outcrop layer (steep slopes + high altitude + macro strata)
+                float slopeRockMask = smoothstep(0.14f, 0.44f, slopeVal) * saturate(gLayer1SlopeDistributionStrength * 1.4f);
+                float altRockMask = smoothstep(0.55f, 0.92f, altNorm) * saturate(gLayer1AltitudeDistributionStrength * 1.35f);
+                float macroRockMask = smoothstep(0.45f, 0.82f, macroMapSample.b * 0.65f + worldRidge * 0.35f) * (0.28f + 0.72f * slopeVal);
+                float rockRawMask = saturate(max(slopeRockMask, altRockMask * 0.75f) + macroRockMask * 0.55f + (worldMacroWarp - 0.44f) * 0.25f) * multiStrength;
+                float3 rAlbSample = SampleTerrainAnisoGrad(gLayer1Albedo, triUvY * 0.42f, triDxY * 0.42f, triDyY * 0.42f).rgb;
+                float3 rNrmSample = DecodeBc5Normal(SampleTerrainAnisoGrad(gLayer1Normal, triUvY * 0.42f, triDxY * 0.42f, triDyY * 0.42f));
+                float rockHeight = saturate(worldRidge * 0.68f + mesoMapSample.b * 0.32f + 0.16f);
+                float rockW = HeightBlendWeight(texRaoH.b, rockHeight, rockRawMask, gLayer1HeightBlendStrength);
+                float3 rockPalette = lerp(float3(0.24f, 0.23f, 0.22f), float3(0.42f, 0.39f, 0.35f), saturate(worldRidge));
+                float3 rockAlb = lerp(rAlbSample * float3(0.75f, 0.75f, 0.78f), rockPalette, 0.55f);
+                float3 rockNrmTS = ComposeDetailNormal(rNrmSample, mesoNormal, 1.15f);
+                texAlb = lerp(texAlb, rockAlb, rockW);
+                texNrmTS = normalize(lerp(texNrmTS, rockNrmTS, rockW));
+                texRaoH.r = lerp(texRaoH.r, lerp(0.68f, 0.84f, worldMacroWarp), rockW);
+                texRaoH.g = lerp(texRaoH.g, saturate(texRaoH.g * 0.88f), rockW);
+                texRaoH.b = lerp(texRaoH.b, rockHeight, rockW);
+
+                layer1MultiLayerMaskDebug = float3(gravelW, sedimentW, rockW);
             }
 
             // Selective Full Triplanar on Steep Slopes (Albedo + Normal + Roughness/AO/Height)
@@ -1058,6 +1138,28 @@ float layer1ClearCoat = 0.0f;
             roughness = lerp(roughness, layer1Roughness, layer1Weight);
             ao = lerp(ao, layer1Ao, layer1Weight);
         }
+    }
+    else if (gLayer1Enabled > 0.5f && gIsCheckerboard == 0 && gUseSharedPbrMaterial != 0)
+    {
+        // Shared PBR pipeline for 3D object meshes preserving authored UVs
+        PbrSurfaceSample meshSurf = SamplePbrSurfaceStandard(
+            gLayer1Albedo, gLayer1Normal, gLayer1PackedRaoH, gLayer1PackedMetalCoat,
+            gLayer1ClearCoatRough, gLayer1Emissive, gAniso8,
+            meshSharedUv, meshSharedDx, meshSharedDy, gLayer1Metallic, (gLayer1MaterialFlags & 2) != 0);
+        float3 T_obj = cross(N, float3(0.0f, 0.0f, 1.0f));
+        if (dot(T_obj, T_obj) < 1e-4f) T_obj = cross(N, float3(1.0f, 0.0f, 0.0f));
+        T_obj = normalize(T_obj);
+        float3 B_obj = normalize(cross(T_obj, N));
+        float3 tN = float3(meshSurf.NormalTS.x * gLayer1NormalStrength, meshSurf.NormalTS.y * gLayer1NormalStrength, meshSurf.NormalTS.z);
+        albedo = meshSurf.BaseColor * gLayer1Tint * gLayer1BaseColorStrength;
+        N = normalize(T_obj * tN.x + B_obj * tN.y + N * max(tN.z, 0.1f));
+        roughness = clamp(meshSurf.Roughness * gLayer1RoughnessMult, 0.045f, 1.0f);
+        metallic = meshSurf.Metallic;
+        ao *= lerp(1.0f, meshSurf.AO, saturate(gLayer1AoStrength));
+        layer1ClearCoat = meshSurf.ClearCoat;
+        layer1ClearCoatRoughness = meshSurf.ClearCoatRoughness;
+        layer1Emissive = meshSurf.Emissive;
+        layer1Weight = 1.0f;
     }
 
     // Screen-space Normal Variance Specular Anti-Aliasing (Kaplanyan-Hill) evaluated
@@ -1246,6 +1348,7 @@ float layer1ClearCoat = 0.0f;
     if (gDebugView == 113) return float4(layer1RegionalFactorDebug * 4.0f, 1.0f); // MaterialRegionalFactor
     if (gDebugView == 114) return float4(layer1MacroFactorDebug * 4.0f, 1.0f); // MaterialMacroFactor
     if (gDebugView == 115) { float dLin = saturate(input.ViewDepth / 3000.0f); return float4(dLin, dLin, dLin, 1.0f) * 8.0f; } // DepthLinearized
+    if (gDebugView == 116) return float4(layer1MultiLayerMaskDebug * 8.0f, 1.0f); // MaterialMultiLayerMask (R=Gravel, G=Sediment, B=Rock)
     if (gDebugView == 80) return float4(layer1MacroDebug.xxx * 4.0f, 1.0f); // MaterialMacroVariation
     if (gDebugView == 81) { float mipL = gLayer1Albedo.CalculateLevelOfDetail(gAniso8, layer1UvDebug); return float4(saturate(mipL / 12.0f), 1.0f - saturate(mipL / 12.0f), 0.1f, 1.0f) * 8.0f; } // MaterialMipLevels
     if (gDebugView == 82) { float bDist = (gTerrainBrushHitValid != 0) ? saturate(1.0f - length(input.WorldPos.xz - gTerrainBrushWorldPos.xz) / max(gTerrainBrushRadius, 0.5f)) : 0.0f; return float4(bDist, 0.4f * layer1Weight, 0.2f, 1.0f) * 8.0f; } // MaterialBrushInfluence

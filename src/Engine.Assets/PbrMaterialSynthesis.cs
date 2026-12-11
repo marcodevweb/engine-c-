@@ -8,12 +8,12 @@ using System.Text.Json;
 namespace Engine.Assets;
 
 /// <summary>
-/// Creates low-amplitude, periodic helper maps from measured source statistics.
-/// Originals are read-only; generated data is stored beside the installed material.
+/// Generates correlated multi-scale geological and surface helper maps from measured source statistics.
+/// Source 4K/2K/1K textures are never modified; derived textures carry explicit provenance metadata.
 /// </summary>
 public static class PbrMaterialSynthesis
 {
-    public const int ProcessingVersion = 1;
+    public const int ProcessingVersion = 2;
     public const int DefaultResolution = 512;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
@@ -41,49 +41,105 @@ public static class PbrMaterialSynthesis
         var regional = new byte[meso.Length];
         var macro = new byte[meso.Length];
         var mesoNormal = new byte[meso.Length];
-        float colorDeviation = Math.Clamp(statistics.BaseColorStdDevLinear.DefaultIfEmpty(0.1f).Average(), 0.01f, 0.35f);
+        var mesoHeightField = new float[DefaultResolution * DefaultResolution];
+
         float heightRange = Math.Clamp(statistics.HeightP95 - statistics.HeightP05, 0f, 1f);
         bool geological = category is "Soil" or "Rock" or "Sand" or "Gravel" or "Mud" or "Grass";
-        float materialAmplitude = geological ? 1f : 0.25f;
+        bool directional = category is "Wood" or "Brick" or "Asphalt" or "Ceramic" or "Fabric";
+        float materialAmplitude = geological ? 1.0f : (directional ? 0.30f : 0.15f);
+
+        var parsedCategory = Enum.TryParse<PbrMaterialCategory>(category, true, out var catEnum)
+            ? catEnum
+            : PbrMaterialCategory.Custom;
+        var profile = PbrMaterialClassifier.GetProfile(parsedCategory);
 
         for (int y = 0; y < DefaultResolution; y++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             for (int x = 0; x < DefaultResolution; x++)
             {
-                int i = (y * DefaultResolution + x) * 4;
+                int idx = y * DefaultResolution + x;
+                int i = idx * 4;
                 float u = x / (float)DefaultResolution;
                 float v = y / (float)DefaultResolution;
-                var c = color[y * DefaultResolution + x];
-                var h = height[y * DefaultResolution + x];
+                var c = color[idx];
+                var h = height[idx];
                 float luma = c.R * 0.2126f + c.G * 0.7152f + c.B * 0.0722f;
 
-                // Periodic value noise keeps helper maps seamless. Their low amplitudes
-                // modulate the source statistics rather than painting a second albedo.
-                float nFine = PeriodicFbm(u, v, seed, 6, 0.52f);
-                float nMeso = PeriodicFbm(u, v, seed ^ 0x2d31, 2, 0.58f);
-                float nRegion = PeriodicFbm(u, v, seed ^ 0x6a09, 1, 0.62f);
-                float sourceSignal = Math.Clamp((luma - 0.5f) * 0.18f + (h.R - 0.5f) * heightRange * 0.12f, -0.06f, 0.06f);
-                float mesoFactor = Math.Clamp(0.5f + materialAmplitude * (nFine * 0.11f + nMeso * 0.055f + sourceSignal), 0.34f, 0.66f);
-                float regionFactor = Math.Clamp(0.5f + materialAmplitude * (nMeso * 0.09f + nRegion * 0.12f + (nMeso * nRegion) * 0.035f), 0.36f, 0.64f);
-                float macroFactor = Math.Clamp(0.5f + materialAmplitude * (nRegion * 0.18f + nMeso * 0.045f), 0.38f, 0.62f);
-                WriteNeutralModulation(meso, i, mesoFactor, Math.Clamp(0.5f + nMeso * 0.08f, 0.42f, 0.58f));
-                WriteNeutralModulation(regional, i, regionFactor, Math.Clamp(0.5f + nRegion * 0.07f, 0.42f, 0.58f));
-                WriteNeutralModulation(macro, i, macroFactor, Math.Clamp(0.5f + nRegion * 0.05f, 0.44f, 0.56f));
+                // Domain warping breaks axis alignment and circular blobs cleanly across periodic boundaries.
+                float warpU = PeriodicFbm(u, v, seed ^ 0x1041, 3, 0.5f) * (directional ? 0.025f : 0.085f);
+                float warpV = PeriodicFbm(u + 0.37f, v + 0.61f, seed ^ 0x2083, 3, 0.5f) * (directional ? 0.008f : 0.085f);
+                float wu = Wrap01(u + warpU);
+                float wv = Wrap01(v + warpV);
 
-                float left = height[y * DefaultResolution + Math.Max(0, x - 1)].R;
-                float right = height[y * DefaultResolution + Math.Min(DefaultResolution - 1, x + 1)].R;
-                float up = height[Math.Max(0, y - 1) * DefaultResolution + x].R;
-                float down = height[Math.Min(DefaultResolution - 1, y + 1) * DefaultResolution + x].R;
-                float strength = heightRange > 0.005f ? Math.Clamp(heightRange * 2.25f, 0f, 0.16f) : 0f;
-                float nx = Math.Clamp((left - right) * strength, -0.16f, 0.16f);
-                float ny = Math.Clamp((up - down) * strength, -0.16f, 0.16f);
-                float nz = MathF.Sqrt(Math.Max(0f, 1f - nx * nx - ny * ny));
-                mesoNormal[i] = Encode(nx * 0.5f + 0.5f);
-                mesoNormal[i + 1] = Encode(ny * 0.5f + 0.5f);
-                mesoNormal[i + 2] = Encode(nz * 0.5f + 0.5f);
-                mesoNormal[i + 3] = 255;
+                // Mesoscale: gravel concentration pockets + sediment drainage channels correlated with source signal
+                float nFine = PeriodicFbm(wu, wv, seed, 5, 0.54f);
+                float nGravelRidge = PeriodicRidgedFbm(wu, wv, seed ^ 0x4b1d, 4, 0.52f);
+                float nSedimentFlow = PeriodicFbm(wu * (directional ? 0.5f : 1f), wv, seed ^ 0x2d31, 3, 0.58f);
+                float gravelConcentration = Clamp01(0.5f + 0.65f * (nGravelRidge - 0.38f) + 0.35f * nFine);
+                float sedimentMask = Clamp01(0.5f - 0.55f * nSedimentFlow + 0.20f * (0.5f - luma));
+                float sourceSignal = Math.Clamp((luma - 0.5f) * 0.16f + (h.R - 0.5f) * heightRange * 0.14f, -0.08f, 0.08f);
+
+                float mesoAlbedoMod = Math.Clamp(
+                    0.5f + materialAmplitude * ((gravelConcentration - 0.5f) * 0.20f - (sedimentMask - 0.5f) * 0.14f + nFine * 0.08f + sourceSignal),
+                    0.22f, 0.78f);
+                // Compacted sediment tends to be slightly smoother; gravel pockets slightly rougher
+                float mesoRoughDelta = Math.Clamp(
+                    0.5f + materialAmplitude * ((gravelConcentration - 0.5f) * 0.18f - (sedimentMask - 0.5f) * 0.16f),
+                    0.30f, 0.70f);
+                float mesoHeight = Clamp01(
+                    0.5f + materialAmplitude * ((gravelConcentration - 0.5f) * 0.38f - (sedimentMask - 0.5f) * 0.24f + (h.R - 0.5f) * Math.Max(heightRange, 0.25f) * 0.45f));
+                mesoHeightField[idx] = mesoHeight;
+
+                WritePackedModulation(meso, i, mesoAlbedoMod, mesoRoughDelta, mesoHeight);
+
+                // Macroscale & Regional: geological zones (compacted earth, loose sediment, gravel bed, rocky strata)
+                float nRegion = PeriodicFbm(wu, wv, seed ^ 0x6a09, 2, 0.62f);
+                float nMacroStrata = PeriodicRidgedFbm(Wrap01(wu + 0.19f), Wrap01(wv + 0.43f), seed ^ 0x9e37, 2, 0.58f);
+                float regionFactor = Math.Clamp(
+                    0.5f + materialAmplitude * (nRegion * 0.20f + (nMacroStrata - 0.45f) * 0.18f + nSedimentFlow * 0.08f),
+                    0.24f, 0.76f);
+                float regionMask = Clamp01(0.5f + 0.65f * (nRegion + (nMacroStrata - 0.42f) * 0.65f));
+                WritePackedModulation(regional, i, regionFactor,
+                    Math.Clamp(0.5f + materialAmplitude * (nRegion * 0.14f - nSedimentFlow * 0.08f), 0.32f, 0.68f),
+                    regionMask);
+
+                float macroFactor = Math.Clamp(
+                    0.5f + materialAmplitude * ((nMacroStrata - 0.45f) * 0.24f + nRegion * 0.14f),
+                    0.26f, 0.74f);
+                float macroRockMask = Clamp01((nMacroStrata - 0.35f) * 1.35f + 0.25f * nRegion);
+                WritePackedModulation(macro, i, macroFactor,
+                    Math.Clamp(0.5f + materialAmplitude * ((nMacroStrata - 0.45f) * 0.12f), 0.34f, 0.66f),
+                    macroRockMask);
             }
+        }
+
+        // Compute seamless periodic meso normal across wrap-around neighbors
+        float reliefStrength = geological
+            ? Math.Clamp(Math.Max(heightRange, 0.32f) * 2.8f, 0.35f, 1.35f)
+            : (directional ? 0.45f : 0.18f);
+
+        for (int y = 0; y < DefaultResolution; y++)
+        for (int x = 0; x < DefaultResolution; x++)
+        {
+            int xm = (x - 1 + DefaultResolution) % DefaultResolution;
+            int xp = (x + 1) % DefaultResolution;
+            int ym = (y - 1 + DefaultResolution) % DefaultResolution;
+            int yp = (y + 1) % DefaultResolution;
+
+            float left = mesoHeightField[y * DefaultResolution + xm];
+            float right = mesoHeightField[y * DefaultResolution + xp];
+            float up = mesoHeightField[ym * DefaultResolution + x];
+            float down = mesoHeightField[yp * DefaultResolution + x];
+
+            float nx = Math.Clamp((left - right) * reliefStrength, -0.45f, 0.45f);
+            float ny = Math.Clamp((up - down) * reliefStrength, -0.45f, 0.45f);
+            float nz = MathF.Sqrt(Math.Max(1e-4f, 1f - nx * nx - ny * ny));
+            int i = (y * DefaultResolution + x) * 4;
+            mesoNormal[i] = Encode(nx * 0.5f + 0.5f);
+            mesoNormal[i + 1] = Encode(ny * 0.5f + 0.5f);
+            mesoNormal[i + 2] = Encode(nz * 0.5f + 0.5f);
+            mesoNormal[i + 3] = 255;
         }
 
         string[] names = ["MesoModulation.png", "RegionalModulation.png", "MacroModulation.png", "MesoNormal.png"];
@@ -95,10 +151,25 @@ public static class PbrMaterialSynthesis
             Category = category,
             Tileable = tileable,
             PreserveUvOrientation = preserveUvOrientation,
-            PhysicalScaleMeters = physicalScaleKnown ? physicalScaleMeters : 0f,
+            PhysicalScaleMeters = physicalScaleKnown ? physicalScaleMeters : profile.PhysicalScaleMeters,
             PhysicalScaleKnown = physicalScaleKnown,
-            Provenance = "procedural_approximation"
+            MesoScaleMeters = profile.MesoScaleMeters,
+            MacroScaleMeters = profile.MacroScaleMeters,
+            Provenance = geological
+                ? "procedural_geological_synthesis"
+                : (directional ? "procedural_directional_wear" : "procedural_subtle_variation")
         };
+
+        foreach (var src in statistics.SourceHashes.Keys)
+        {
+            bool is4k = statistics.BaseColorWidth >= 4096 || statistics.NormalWidth >= 4096;
+            metadata.MapProvenance[src] = is4k ? "original_4k" : "original_source";
+        }
+        metadata.MapProvenance["MesoModulation"] = metadata.Provenance;
+        metadata.MapProvenance["RegionalModulation"] = metadata.Provenance;
+        metadata.MapProvenance["MacroModulation"] = metadata.Provenance;
+        metadata.MapProvenance["MesoNormal"] = "derived_from_source_height_and_synthesis";
+
         for (int mapIndex = 0; mapIndex < names.Length; mapIndex++)
         {
             string full = Path.Combine(outputDirectory, names[mapIndex]);
@@ -142,8 +213,22 @@ public static class PbrMaterialSynthesis
         float total = 0f, amplitude = 1f, weight = 0f;
         for (int octave = 0; octave < octaves; octave++)
         {
-            int period = Math.Max(1, 1 << octave);
+            int period = Math.Max(1, 2 << octave);
             total += PeriodicNoise(u * period, v * period, period, seed + octave * 7919) * amplitude;
+            weight += amplitude;
+            amplitude *= persistence;
+        }
+        return weight > 0f ? total / weight : 0f;
+    }
+
+    private static float PeriodicRidgedFbm(float u, float v, int seed, int octaves, float persistence)
+    {
+        float total = 0f, amplitude = 1f, weight = 0f;
+        for (int octave = 0; octave < octaves; octave++)
+        {
+            int period = Math.Max(2, 2 << octave);
+            float ridge = 1f - MathF.Abs(PeriodicNoise(u * period, v * period, period, seed + octave * 4999));
+            total += ridge * ridge * amplitude;
             weight += amplitude;
             amplitude *= persistence;
         }
@@ -168,16 +253,20 @@ public static class PbrMaterialSynthesis
         return (h & 0x00ffffff) / 16777215f;
     }
 
+    private static float Wrap01(float x) => x - MathF.Floor(x);
+    private static float Clamp01(float x) => Math.Clamp(x, 0f, 1f);
     private static float frac(float x) => x - MathF.Floor(x);
     private static float Smooth(float x) => x * x * (3f - 2f * x);
     private static float Lerp(float a, float b, float t) => a + (b - a) * t;
     private static float SrgbToLinear(float c) => c <= 0.04045f ? c / 12.92f : MathF.Pow((c + 0.055f) / 1.055f, 2.4f);
     private static byte Encode(float x) => (byte)Math.Clamp((int)MathF.Round(Math.Clamp(x, 0f, 1f) * 255f), 0, 255);
 
-    private static void WriteNeutralModulation(byte[] rgba, int offset, float modulation, float roughness)
+    private static void WritePackedModulation(byte[] rgba, int offset, float modulation, float roughness, float structureMask)
     {
-        byte m = Encode(modulation), r = Encode(roughness);
-        rgba[offset] = m; rgba[offset + 1] = r; rgba[offset + 2] = 128; rgba[offset + 3] = 255;
+        rgba[offset] = Encode(modulation);
+        rgba[offset + 1] = Encode(roughness);
+        rgba[offset + 2] = Encode(structureMask);
+        rgba[offset + 3] = 255;
     }
 
     private static void WritePng(string path, byte[] rgba, int width, int height)

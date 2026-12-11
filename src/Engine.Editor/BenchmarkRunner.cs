@@ -675,4 +675,312 @@ public static class BenchmarkRunner
             return 1;
         }
     }
+
+    public sealed record PbrMaterialBenchmarkCase(
+        string TechniqueName,
+        string TerrainLabel,
+        float WidthMeters,
+        int Resolution,
+        string CameraMode,
+        bool VSync,
+        string ViewportResolution,
+        double AverageFps,
+        double MinFps,
+        double OnePercentLowFps,
+        double AverageFrameTimeMs,
+        double P95FrameTimeMs,
+        double P99FrameTimeMs,
+        double GpuFrameMs,
+        double CpuFrameMs,
+        ulong VramUsedMb,
+        long ProcessRamMb,
+        int DrawCalls,
+        int TriangleCount,
+        string ActivePreset,
+        int AnisotropicLevel,
+        int AntiTilingQuality,
+        int PomQuality,
+        float MultiLayerStrength,
+        string MaterialPath
+    );
+
+    public static int RunPbrMaterialBenchmark(int width = 1280, int height = 720)
+    {
+        try
+        {
+            EnginePaths.EnsureBaseDirectories();
+            var outDir = Path.Combine(EnginePaths.RootDirectory, "Screenshots", "UniversalPBR", "V3_2", "Benchmarks");
+            Directory.CreateDirectory(outDir);
+
+            using var renderer = new D3D12Renderer();
+            renderer.InitializeForComposition(width, height);
+
+            // Locate or install the real Terra 4K PBR material into Cache/ValidationProject
+            var validationProj = Path.Combine(EnginePaths.RootDirectory, "Cache", "ValidationProject");
+            Directory.CreateDirectory(validationProj);
+            var matDir = Path.Combine(validationProj, "Assets", "Materials", "Ground", "Terra");
+            if (!File.Exists(Path.Combine(matDir, "Textures", "BaseColor.png")) &&
+                !File.Exists(Path.Combine(matDir, "Textures", "BaseColor.jpg")))
+            {
+                var store = new Engine.Assets.AssetStoreService();
+                var prog = store.InstallToProjectAsync(
+                    Engine.Assets.AssetStoreService.Ground079sId,
+                    validationProj, "4K", _ => { }, CancellationToken.None).GetAwaiter().GetResult();
+                if (prog.Completed && !string.IsNullOrWhiteSpace(prog.InstalledDirectory))
+                    matDir = prog.InstalledDirectory;
+            }
+            var doc = Engine.Assets.PbrMaterialProcessing.EnsureInstalledMaterialProcessed(matDir)
+                ?? throw new InvalidOperationException($"Material Terra não encontrado em '{matDir}'.");
+
+            string texDir = Path.Combine(matDir, "Textures");
+            string derivedDir = Path.Combine(texDir, "Derived");
+            string? ResolveMap(string key, params string[] fallbackNames)
+            {
+                if (doc.Textures.TryGetValue(key, out var rel) && !string.IsNullOrWhiteSpace(rel))
+                {
+                    var abs = Path.GetFullPath(Path.Combine(matDir, rel.Replace('/', Path.DirectorySeparatorChar)));
+                    if (File.Exists(abs)) return abs;
+                }
+                foreach (var f in fallbackNames)
+                {
+                    var p = Path.Combine(texDir, f);
+                    if (File.Exists(p)) return p;
+                }
+                return null;
+            }
+            string? ReqDer(string f) { var p = Path.Combine(derivedDir, f); return File.Exists(p) ? p : null; }
+
+            renderer.UploadTerrainLayerPbrTextures(
+                ResolveMap("BaseColor", "BaseColor.png", "BaseColor.jpg"),
+                ResolveMap("NormalDX", "NormalDX.png", "Normal.png", "NormalDX.jpg") ?? ResolveMap("NormalGL", "NormalGL.png", "NormalGL.jpg"),
+                ResolveMap("Roughness", "Roughness.png", "Roughness.jpg"),
+                ResolveMap("AmbientOcclusion", "AmbientOcclusion.png", "AO.png", "AmbientOcclusion.jpg"),
+                ResolveMap("Height", "Height.png", "Height.jpg", "Displacement.png"),
+                ResolveMap("Metallic", "Metallic.png"),
+                ResolveMap("Emissive", "Emissive.png"),
+                ResolveMap("ClearCoat", "ClearCoat.png"),
+                ResolveMap("ClearCoatRoughness", "ClearCoatRoughness.png"),
+                ReqDer("MesoModulation.png"), ReqDer("RegionalModulation.png"), ReqDer("MacroModulation.png"), ReqDer("MesoNormal.png"));
+
+            // Upload full Layer1 painted RGBA weight map (G = 255 across the entire terrain)
+            const int wSize = 512;
+            var weights = new byte[wSize * wSize * 4];
+            for (int i = 0; i < wSize * wSize; i++)
+            {
+                weights[i * 4 + 0] = 0;
+                weights[i * 4 + 1] = 255;
+                weights[i * 4 + 2] = 0;
+                weights[i * 4 + 3] = 255;
+            }
+            renderer.UploadTerrainWeightMap(weights, wSize);
+
+            var valScene = ValidationSceneBuilder.CreateValidationScene();
+            var terrains = new (string Label, float SizeM, int Res)[]
+            {
+                ("2 × 2 km", 2000f, 1025),
+                ("4 × 4 km", 4000f, 2049),
+            };
+
+            var results = new List<PbrMaterialBenchmarkCase>();
+            foreach (var cfg in terrains)
+            {
+                renderer.ClearMeshes();
+                var hm = new TerrainHeightmap(cfg.Res, cfg.SizeM, cfg.SizeM, -300f, 600f);
+                var data = new TerrainData("pbr-bench-ter", hm, 64);
+                var sculpt = new TerrainSculptSystem();
+                sculpt.GenerateProceduralRelief(data, TerrainProceduralPreset.Mountains, 110f, 0.0022f, 404, 4, false, true, null);
+                var initMeshes = data.CollectChunkUpdates(new Vector3(0f, 12.5f, 21.65f), forceAll: true);
+                foreach (var m in initMeshes) renderer.UploadOrUpdateMesh(m.Id, m);
+
+                void PushVisibleChunks(Matrix4x4 vp)
+                {
+                    var planes = TerrainData.ExtractFrustumPlanes(vp);
+                    var renderables = new List<SceneRenderable>();
+                    foreach (var ch in data.EnumerateChunks())
+                    {
+                        if (!ch.IntersectsFrustum(planes)) continue;
+                        renderables.Add(new SceneRenderable
+                        {
+                            EntityId = "pbr-bench-ter",
+                            MeshId = ch.MeshId,
+                            Visible = true,
+                            WorldMatrix = Matrix4x4.Identity,
+                            Material = new TerrainMaterialParams
+                            {
+                                IsCheckerboard = false,
+                                IsTerrainChunk = true,
+                                TerrainChunkX = ch.ChunkX,
+                                TerrainChunkZ = ch.ChunkZ,
+                                TerrainChunkLod = ch.CurrentLod
+                            }
+                        });
+                    }
+                    renderer.SetSceneRenderables(renderables);
+                }
+
+                RenderSettings BuildCaseSettings(
+                    bool antiTiling, int antiQuality, bool multiscale, bool triplanar,
+                    int pomQuality, int pomSamples, float multiLayerStrength, bool vsync)
+                {
+                    var rs = new RenderSettings
+                    {
+                        Preset = GraphicsPreset.Gtx1650Optimized,
+                        VSync = vsync,
+                        Atmosphere = valScene.Environment.Atmosphere,
+                        Sun = valScene.Environment.Sun,
+                        GlobalIllumination = valScene.Environment.GlobalIllumination,
+                        AmbientOcclusion = valScene.Environment.AmbientOcclusion,
+                        PostProcessing = valScene.Environment.PostProcessing,
+                        VolumetricClouds = new VolumetricCloudSettings { Enabled = false },
+                        VolumetricLighting = new VolumetricLightingSettings { Enabled = false },
+                        TerrainWorldRectXZ = new Vector4(-cfg.SizeM * 0.5f, -cfg.SizeM * 0.5f, cfg.SizeM * 0.5f, cfg.SizeM * 0.5f),
+                        TerrainHeightRange = new Vector2(-100f, 250f),
+                        HasPaintedPbrLayer = true,
+                        Layer1PhysicalSizeMeters = 4.0f,
+                        Layer1AnisotropicLevel = 8,
+                        Layer1AntiTilingEnabled = antiTiling,
+                        Layer1AntiTilingQuality = antiQuality,
+                        Layer1StochasticBlend = antiTiling ? 0.78f : 0f,
+                        Layer1RandomRotation = antiTiling,
+                        Layer1RandomOffset = antiTiling,
+                        Layer1MacroEnabled = multiscale,
+                        Layer1MacroStrength = multiscale ? 0.36f : 0f,
+                        Layer1MacroMaterialStrength = multiscale ? 0.68f : 0f,
+                        Layer1MacroNormalStrength = multiscale ? 0.48f : 0f,
+                        Layer1MediumDetailStrength = multiscale ? 0.72f : 0f,
+                        Layer1MesoAlbedoAmplitude = multiscale ? 0.16f : 0f,
+                        Layer1RegionalAlbedoAmplitude = multiscale ? 0.14f : 0f,
+                        Layer1MicroStrength = multiscale ? 0.18f : 0f,
+                        Layer1DetailNormalStrength = multiscale ? 0.55f : 0f,
+                        Layer1TriplanarEnabled = triplanar,
+                        Layer1PomQuality = pomQuality,
+                        Layer1PomSamples = pomSamples,
+                        Layer1ParallaxStrength = pomQuality > 0 ? 0.024f : 0f,
+                        Layer1MultiLayerStrength = multiLayerStrength,
+                        Layer1HeightBlendStrength = multiLayerStrength > 0f ? 0.65f : 0f,
+                        Layer1SlopeDistributionStrength = multiLayerStrength > 0f ? 0.52f : 0f,
+                        Layer1AltitudeDistributionStrength = multiLayerStrength > 0f ? 0.38f : 0f,
+                        Layer1MaterialTextureResolution = new Vector2(Math.Max(1, doc.Statistics.BaseColorWidth), Math.Max(1, doc.Statistics.BaseColorHeight))
+                    };
+                    if (doc.Statistics.MeanBaseColorLinear.Length >= 3)
+                        rs.Layer1MaterialMeanBaseColor = new Vector3(doc.Statistics.MeanBaseColorLinear[0], doc.Statistics.MeanBaseColorLinear[1], doc.Statistics.MeanBaseColorLinear[2]);
+                    if (doc.Statistics.BaseColorStdDevLinear.Length >= 3)
+                        rs.Layer1MaterialBaseColorStdDev = new Vector3(doc.Statistics.BaseColorStdDevLinear[0], doc.Statistics.BaseColorStdDevLinear[1], doc.Statistics.BaseColorStdDevLinear[2]);
+                    return rs;
+                }
+
+                var ablationCases = new (string Name, RenderSettings Settings, bool MovingCamera)[]
+                {
+                    ("PBR Convencional", BuildCaseSettings(false, 0, false, false, 0, 0, 0f, false), false),
+                    ("PBR + Anti-Tiling (Hex)", BuildCaseSettings(true, 2, false, false, 0, 0, 0f, false), false),
+                    ("PBR + Multiescala", BuildCaseSettings(true, 2, true, false, 0, 0, 0f, false), false),
+                    ("PBR + Triplanar", BuildCaseSettings(true, 2, true, true, 0, 0, 0f, false), false),
+                    ("PBR + POM", BuildCaseSettings(true, 2, true, true, 1, 16, 0f, false), false),
+                    ("PBR + Multi-Camadas", BuildCaseSettings(true, 2, true, true, 1, 16, 0.58f, false), false),
+                    ("PBR Completo (Estático, VSync Off)", BuildCaseSettings(true, 2, true, true, 2, 24, 0.58f, false), false),
+                    ("PBR Completo (Movimento, VSync Off)", BuildCaseSettings(true, 2, true, true, 2, 24, 0.58f, false), true),
+                    ("PBR Completo (Estático, VSync On)", BuildCaseSettings(true, 2, true, true, 2, 24, 0.58f, true), false),
+                };
+
+                var staticCam = new Vector3(0f, 18f, 31.17f);
+                var proj = CoordinateSystem.CreatePerspectiveFieldOfViewRH(CoordinateSystem.DegreesToRadians(60f), width / (float)height, 0.1f, 15000f);
+
+                foreach (var ab in ablationCases)
+                {
+                    renderer.UpdateRenderSettings(ab.Settings);
+                    var view0 = CoordinateSystem.CreateLookAtRH(staticCam, Vector3.Zero, Vector3.UnitY);
+                    renderer.SetCamera(view0, proj, staticCam);
+                    PushVisibleChunks(view0 * proj);
+
+                    // Warmup frames
+                    for (int w = 0; w < 15; w++) renderer.RenderFrame();
+
+                    const int measureFrames = 90;
+                    var frameMsList = new List<double>(measureFrames);
+                    RenderTelemetry lastTel = new();
+                    var swFrame = new Stopwatch();
+                    for (int f = 0; f < measureFrames; f++)
+                    {
+                        if (ab.MovingCamera)
+                        {
+                            float t = f / (float)measureFrames;
+                            var cp = new Vector3(MathF.Sin(t * 2.5f) * 35f, 16f + t * 24f, 35f - t * 90f);
+                            var target = new Vector3(0f, 0f, -60f);
+                            var mv = CoordinateSystem.CreateLookAtRH(cp, target, Vector3.UnitY);
+                            renderer.SetCamera(mv, proj, cp);
+                            PushVisibleChunks(mv * proj);
+                        }
+                        swFrame.Restart();
+                        lastTel = renderer.RenderFrame();
+                        swFrame.Stop();
+                        frameMsList.Add(swFrame.Elapsed.TotalMilliseconds);
+                    }
+
+                    var sortedMs = frameMsList.OrderBy(x => x).ToArray();
+                    double avgMs = frameMsList.Average();
+                    double p95Ms = sortedMs[Math.Min(sortedMs.Length - 1, (int)(sortedMs.Length * 0.95))];
+                    double p99Ms = sortedMs[Math.Min(sortedMs.Length - 1, (int)(sortedMs.Length * 0.99))];
+                    double maxMs = sortedMs[^1];
+                    double avgFps = 1000.0 / Math.Max(avgMs, 0.01);
+                    double minFps = 1000.0 / Math.Max(maxMs, 0.01);
+                    double onePctLowFps = 1000.0 / Math.Max(p99Ms, 0.01);
+
+                    results.Add(new PbrMaterialBenchmarkCase(
+                        TechniqueName: ab.Name,
+                        TerrainLabel: cfg.Label,
+                        WidthMeters: cfg.SizeM,
+                        Resolution: cfg.Res,
+                        CameraMode: ab.MovingCamera ? "Moving" : "Static",
+                        VSync: ab.Settings.VSync,
+                        ViewportResolution: $"{width}x{height}",
+                        AverageFps: Math.Round(avgFps, 1),
+                        MinFps: Math.Round(minFps, 1),
+                        OnePercentLowFps: Math.Round(onePctLowFps, 1),
+                        AverageFrameTimeMs: Math.Round(avgMs, 2),
+                        P95FrameTimeMs: Math.Round(p95Ms, 2),
+                        P99FrameTimeMs: Math.Round(p99Ms, 2),
+                        GpuFrameMs: Math.Round(lastTel.GpuFrameTimeMs, 2),
+                        CpuFrameMs: Math.Round(lastTel.CpuFrameTimeMs, 2),
+                        VramUsedMb: lastTel.VramUsedMb,
+                        ProcessRamMb: lastTel.ProcessRamMb,
+                        DrawCalls: lastTel.DrawCalls,
+                        TriangleCount: lastTel.TriangleCount,
+                        ActivePreset: "GTX 1650 Otimizado",
+                        AnisotropicLevel: ab.Settings.Layer1AnisotropicLevel,
+                        AntiTilingQuality: ab.Settings.Layer1AntiTilingQuality,
+                        PomQuality: ab.Settings.Layer1PomQuality,
+                        MultiLayerStrength: ab.Settings.Layer1MultiLayerStrength,
+                        MaterialPath: matDir
+                    ));
+                }
+            }
+
+            var gpuMatDiag = renderer.GetTerrainMaterialDiagnostics();
+            if (gpuMatDiag.AlbedoWidth <= 0 || gpuMatDiag.NormalWidth <= 0)
+                throw new InvalidOperationException($"Texturas PBR reais não carregadas na GPU (Albedo={gpuMatDiag.AlbedoWidth}x{gpuMatDiag.AlbedoHeight}, Normal={gpuMatDiag.NormalWidth}x{gpuMatDiag.NormalHeight}).");
+
+            var report = new
+            {
+                generatedUtc = DateTime.UtcNow,
+                gpuName = renderer.GpuName,
+                dedicatedVramMb = renderer.DedicatedVramMb,
+                resolution = $"{width}x{height}",
+                material = doc.Name,
+                materialResolution = $"{gpuMatDiag.AlbedoWidth}x{gpuMatDiag.AlbedoHeight}",
+                normalResolution = $"{gpuMatDiag.NormalWidth}x{gpuMatDiag.NormalHeight}",
+                packedResolution = $"{gpuMatDiag.PackedWidth}x{gpuMatDiag.PackedHeight}",
+                materialGpuVramMb = Math.Round(gpuMatDiag.EstimatedVramBytes / (1024.0 * 1024.0), 1),
+                cases = results
+            };
+            string outPath = Path.Combine(outDir, $"pbr_benchmark_{width}x{height}.json");
+            File.WriteAllText(outPath, JsonSerializer.Serialize(report, EngineJsonOptions.Default));
+            EngineLogger.Info("Benchmark", $"Completed real PBR Terra 4K benchmark -> {outPath}");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            EngineLogger.Error("Benchmark", "PBR material benchmark failed", ex);
+            return 1;
+        }
+    }
 }

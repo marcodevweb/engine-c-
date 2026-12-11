@@ -58,4 +58,49 @@ PbrSurfaceSample BlendPbrSurface(PbrSurfaceSample a, PbrSurfaceSample b, float w
     return BlendSurfaceCrossfade(a, b, weight);
 }
 
+// Height-modulated blend between layer A and layer B (height contrast controlled by blendContrast)
+float HeightBlendWeight(float hA, float hB, float maskB, float blendContrast)
+{
+    float m = saturate(maskB);
+    if (blendContrast <= 0.01f) return m;
+    float depth = lerp(0.42f, 0.08f, saturate(blendContrast * 0.75f));
+    float aScore = (1.0f - m) + hA * saturate(blendContrast);
+    float bScore = m + hB * saturate(blendContrast);
+    float maxScore = max(aScore, bScore) - depth;
+    float wA = max(aScore - maxScore, 0.0f);
+    float wB = max(bScore - maxScore, 0.0f);
+    return wB / max(wA + wB, 1e-5f);
+}
+
+// Shared PBR sampling routine for both terrain layers and 3D object meshes.
+PbrSurfaceSample SamplePbrSurfaceStandard(
+    Texture2D<float4> texAlb,
+    Texture2D<float4> texNrm,
+    Texture2D<float4> texRaoH,
+    Texture2D<float4> texMetalCoat,
+    Texture2D<float4> texClearCoat,
+    Texture2D<float4> texEmissive,
+    SamplerState samp,
+    float2 uv,
+    float2 dx,
+    float2 dy,
+    float fallbackMetallic,
+    bool hasMetallicMap)
+{
+    PbrSurfaceSample s;
+    s.BaseColor = texAlb.SampleGrad(samp, uv, dx, dy).rgb;
+    float2 nXY = texNrm.SampleGrad(samp, uv, dx, dy).xy * 2.0f - 1.0f;
+    s.NormalTS = float3(nXY, sqrt(saturate(1.0f - dot(nXY, nXY))));
+    float3 raoH = texRaoH.SampleGrad(samp, uv, dx, dy).rgb;
+    s.Roughness = raoH.r;
+    s.AO = raoH.g;
+    s.Height = raoH.b;
+    float3 metalCoat = texMetalCoat.SampleGrad(samp, uv, dx, dy).rgb;
+    s.Metallic = hasMetallicMap ? saturate(metalCoat.r) : saturate(fallbackMetallic);
+    s.ClearCoat = saturate(metalCoat.g);
+    s.ClearCoatRoughness = clamp(texClearCoat.SampleGrad(samp, uv, dx, dy).r, 0.08f, 1.0f);
+    s.Emissive = texEmissive.SampleGrad(samp, uv, dx, dy).rgb;
+    return s;
+}
+
 #endif

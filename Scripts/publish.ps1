@@ -14,6 +14,7 @@ try {
         -c Release `
         -r win-x64 `
         -p:Platform=x64 `
+        -m:1 `
         --self-contained false `
         -o "$publishTemp"
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }

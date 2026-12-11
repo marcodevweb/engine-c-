@@ -14,6 +14,21 @@ internal static class Program
         {
             return BenchmarkRunner.Run();
         }
+        if (args.Contains("--benchmark-pbr", StringComparer.OrdinalIgnoreCase))
+        {
+            int benchWidth = 1280, benchHeight = 720;
+            int benchResolutionIndex = Array.FindIndex(args, a => a.Equals("--resolution", StringComparison.OrdinalIgnoreCase));
+            if (benchResolutionIndex >= 0 && benchResolutionIndex + 1 < args.Length)
+            {
+                var benchParts = args[benchResolutionIndex + 1].Split('x', 'X');
+                if (benchParts.Length == 2 && int.TryParse(benchParts[0], out int bw) && int.TryParse(benchParts[1], out int bh))
+                {
+                    benchWidth = bw;
+                    benchHeight = bh;
+                }
+            }
+            return BenchmarkRunner.RunPbrMaterialBenchmark(benchWidth, benchHeight);
+        }
         if (args.Contains("--benchmark-terrain", StringComparer.OrdinalIgnoreCase))
         {
             int benchWidth = 1280, benchHeight = 720;

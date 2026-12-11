@@ -180,7 +180,13 @@ internal unsafe struct LitFrameCbData
     public int Layer1MaterialSeed;
     public int Layer1MaterialCategory;
     public int Layer1MaterialFlags; // 1004
-    private fixed byte _pad[16]; // 1008 + 16 = 1024 bytes (256 * 4)
+    public float Layer1HeightBlendStrength; // 1008
+    public float Layer1MultiLayerStrength; // 1012
+    public float Layer1SlopeDistributionStrength; // 1016
+    public float Layer1AltitudeDistributionStrength; // 1020
+    public int Layer1AntiTilingQuality; // 1024
+    public int Layer1PomQuality; // 1028
+    private fixed byte _pad[248]; // 1032 + 248 = 1280 bytes (256 * 5)
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -205,7 +211,8 @@ internal unsafe struct LitObjectCbData
     public int TerrainChunkZ;
     public int TerrainChunkLod;      // 176
     public int TriplanarCheckerboard;
-    private fixed byte _pad[76];     // 180 + 76 = 256 bytes
+    public int UseSharedPbrMaterial;
+    private fixed byte _pad[72];     // 184 + 72 = 256 bytes
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]

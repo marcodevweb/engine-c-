@@ -3030,6 +3030,7 @@ public sealed class EditorEngineController : IDisposable
             var t = JsonSerializer.Deserialize<PbrMaterialTuning>(payload.GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new PbrMaterialTuning();
             _terrainEditor.ApplyMaterialTuning(t);
             SyncRenderablesLocked();
+            if (_activeProject is not null) MarkDirtyLocked();
         }
         return GetPaintState();
     }
@@ -3070,6 +3071,7 @@ public sealed class EditorEngineController : IDisposable
             var t = TerrainEditorController.BuildPresetTuning(preset);
             _terrainEditor.ApplyMaterialTuning(t);
             SyncRenderablesLocked();
+            if (_activeProject is not null) MarkDirtyLocked();
         }
         return GetPaintState();
     }
@@ -3078,9 +3080,10 @@ public sealed class EditorEngineController : IDisposable
     {
         lock (_sceneLock)
         {
-            var t = TerrainEditorController.BuildPresetTuning("GTX 1650 Otimizado");
+            var t = TerrainEditorController.BuildPresetTuning("GTX 1650 Optimized");
             _terrainEditor.ApplyMaterialTuning(t);
             SyncRenderablesLocked();
+            if (_activeProject is not null) MarkDirtyLocked();
         }
         return GetPaintState();
     }
@@ -3170,8 +3173,12 @@ public sealed class EditorEngineController : IDisposable
                 if (entry is not null)
                 {
                     var candidate = Path.Combine(projectDir, "Assets", "Materials", "Ground", entry.Name);
-                    if (Directory.Exists(Path.Combine(candidate, "Textures")))
+                    if (File.Exists(Path.Combine(candidate, "Textures", "BaseColor.png")) ||
+                        File.Exists(Path.Combine(candidate, "Textures", "BaseColor.jpg")))
+                    {
+                        Engine.Assets.PbrMaterialProcessing.EnsureInstalledMaterialProcessed(candidate);
                         matDir = candidate;
+                    }
                     else
                     {
                         var prog = Task.Run(async () =>

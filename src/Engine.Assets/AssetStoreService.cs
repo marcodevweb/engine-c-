@@ -716,7 +716,7 @@ public sealed class AssetStoreService
                 pair => Path.Combine(tempDir, pair.Value.Replace('/', Path.DirectorySeparatorChar)),
                 StringComparer.OrdinalIgnoreCase);
             var materialStats = PbrMaterialAnalyzer.Analyze(installedTexturePaths, "DirectX");
-            string processingKey = BuildPbrProcessingCacheKey(materialStats);
+            string processingKey = BuildPbrProcessingCacheKey(materialStats, materialCategory.ToString());
             string processingCache = Path.Combine(CacheDirectory, "PbrMaterialProcessing", processingKey);
             string derivedDirectory = Path.Combine(texturesDir, "Derived");
             string[] derivedFileNames = ["MesoModulation.png", "RegionalModulation.png", "MacroModulation.png", "MesoNormal.png", "MaterialStatistics.json"];
@@ -779,10 +779,14 @@ public sealed class AssetStoreService
                     Specular = materialProfile.Specular,
                     NormalStrength = materialProfile.NormalStrength,
                     HeightStrength = materialProfile.HeightStrength,
+                    PhysicalSizeMeters = materialProfile.PhysicalScaleMeters,
+                    MediumScaleMeters = materialProfile.MesoScaleMeters,
+                    MacroScaleMeters = materialProfile.MacroScaleMeters,
                     MappingMode = materialProfile.MappingMode,
                     TriplanarEnabled = materialProfile.Triplanar,
                     AntiTilingEnabled = materialProfile.AntiTilingEnabled,
                     AntiTilingPreset = materialProfile.AntiTilingEnabled ? "Equilibrado" : "Desligado",
+                    AntiTilingQuality = materialProfile.AntiTilingQuality,
                     AntiTilingIntensity = materialProfile.AntiTilingEnabled ? 0.85f : 0f,
                     StochasticBlend = materialProfile.StochasticBlend,
                     RandomRotation = !materialProfile.PreserveUvOrientation,
@@ -793,6 +797,10 @@ public sealed class AssetStoreService
                     MicroVariationEnabled = materialProfile.MicroVariationStrength > 0f,
                     MicroVariationStrength = materialProfile.MicroVariationStrength,
                     MediumDetailStrength = materialProfile.MicroVariationStrength,
+                    MultiLayerStrength = materialProfile.MultiLayerDefaultStrength,
+                    HeightBlendStrength = materialProfile.HeightBlendDefaultStrength,
+                    SlopeDistributionStrength = materialProfile.IsGeological ? 0.52f : 0f,
+                    AltitudeDistributionStrength = materialProfile.IsGeological ? 0.38f : 0f,
                     ContrastPreservation = materialProfile.Tileable ? 0.78f : 1.0f,
                     DomainWarpStrength = materialProfile.Tileable ? 0.35f : 0f,
                     SlopeVariationStrength = materialProfile.Triplanar ? 0.25f : 0f
@@ -844,9 +852,9 @@ public sealed class AssetStoreService
         }
     }
 
-    private static string BuildPbrProcessingCacheKey(PbrMaterialStatistics statistics)
+    private static string BuildPbrProcessingCacheKey(PbrMaterialStatistics statistics, string category)
     {
-        string input = $"v{PbrMaterialSynthesis.ProcessingVersion}|" +
+        string input = $"v{PbrMaterialSynthesis.ProcessingVersion}|cat:{category}|" +
             string.Join('|', statistics.SourceHashes.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(pair => $"{pair.Key}:{pair.Value}"));
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(input)));

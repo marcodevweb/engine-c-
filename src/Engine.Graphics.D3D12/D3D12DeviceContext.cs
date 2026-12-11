@@ -18,14 +18,17 @@ public sealed class D3D12DeviceContext : IDisposable
     public string GpuName { get; private set; } = "Unknown GPU";
     public ulong DedicatedVramMb { get; private set; }
     public bool IsDisposed { get; private set; }
+    public bool IsDebugLayerEnabled { get; private set; }
+    private ID3D12InfoQueue? _infoQueue;
 
     public void Initialize(bool enableDebugLayer = false)
     {
+        IsDebugLayerEnabled = enableDebugLayer;
         if (enableDebugLayer)
         {
             try
             {
-                if (D3D12GetDebugInterface(out ID3D12Debug debug).Success && debug is not null)
+                if (D3D12GetDebugInterface(out ID3D12Debug? debug).Success && debug is not null)
                 {
                     debug.EnableDebugLayer();
                     debug.Dispose();
@@ -120,6 +123,14 @@ public sealed class D3D12DeviceContext : IDisposable
         }
 
         Device = device!;
+        if (enableDebugLayer)
+        {
+            _infoQueue = Device.QueryInterfaceOrNull<ID3D12InfoQueue>();
+            if (_infoQueue is not null)
+            {
+                EngineLogger.Info("D3D12", "D3D12 InfoQueue attached for explicit GPU message validation.");
+            }
+        }
         GraphicsQueue = Device.CreateCommandQueue(new CommandQueueDescription(CommandListType.Direct, CommandQueuePriority.Normal));
         GraphicsQueue.Name = "MainGraphicsQueue";
 
@@ -169,10 +180,47 @@ public sealed class D3D12DeviceContext : IDisposable
         return true;
     }
 
+    public (int Errors, int Warnings) FlushInfoQueueToLogger(string context = "Frame")
+    {
+        if (_infoQueue is null) return (0, 0);
+        int errors = 0;
+        int warnings = 0;
+        try
+        {
+            ulong count = _infoQueue.NumStoredMessages;
+            for (ulong i = 0; i < count; i++)
+            {
+                var msg = _infoQueue.GetMessage(i);
+                string text = msg.Description ?? string.Empty;
+                if (msg.Severity is MessageSeverity.Corruption or MessageSeverity.Error)
+                {
+                    errors++;
+                    EngineLogger.Error("D3D12InfoQueue", $"[{context}] {msg.Category}/{msg.Id}: {text}");
+                }
+                else if (msg.Severity == MessageSeverity.Warning)
+                {
+                    warnings++;
+                    EngineLogger.Warn("D3D12InfoQueue", $"[{context}] {msg.Category}/{msg.Id}: {text}");
+                }
+            }
+            if (count > 0)
+            {
+                _infoQueue.ClearStoredMessages();
+            }
+        }
+        catch (Exception ex)
+        {
+            EngineLogger.Warn("D3D12InfoQueue", $"[{context}] Could not read D3D12 InfoQueue: {ex.Message}");
+        }
+        return (errors, warnings);
+    }
+
     public void Dispose()
     {
         if (IsDisposed) return;
+        FlushInfoQueueToLogger("Dispose");
         IsDisposed = true;
+        _infoQueue?.Dispose();
         GraphicsQueue?.Dispose();
         Device?.Dispose();
         Adapter?.Dispose();

@@ -1246,11 +1246,12 @@ public sealed class D3D12Renderer : IViewportRenderer
         ulong AllocCb<T>(in T data) where T : unmanaged
         {
             int offset = frameCbBase + cbCursor;
+            int alignedSize = (sizeof(T) + 255) & ~255;
             fixed (T* pSrc = &data)
             {
-                Buffer.MemoryCopy(pSrc, _cbMapped + offset, 1024, sizeof(T));
+                Buffer.MemoryCopy(pSrc, _cbMapped + offset, alignedSize, sizeof(T));
             }
-            cbCursor += ((sizeof(T) + 255) & ~255);
+            cbCursor += alignedSize;
             return _cbUpload.GPUVirtualAddress + (ulong)offset;
         }
 
@@ -1586,7 +1587,13 @@ public sealed class D3D12Renderer : IViewportRenderer
             Layer1MaterialCategory = 0,
             Layer1MaterialFlags = (settings.HasPaintedPbrLayer ? 1 : 0) |
                 (settings.Layer1HasMetallicMap ? 2 : 0) |
-                (settings.Layer1RandomOffset ? 4 : 0)
+                (settings.Layer1RandomOffset ? 4 : 0),
+            Layer1HeightBlendStrength = Math.Clamp(settings.Layer1HeightBlendStrength, 0f, 1.5f),
+            Layer1MultiLayerStrength = Math.Clamp(settings.Layer1MultiLayerStrength, 0f, 1.5f),
+            Layer1SlopeDistributionStrength = Math.Clamp(settings.Layer1SlopeDistributionStrength, 0f, 1.5f),
+            Layer1AltitudeDistributionStrength = Math.Clamp(settings.Layer1AltitudeDistributionStrength, 0f, 1.5f),
+            Layer1AntiTilingQuality = Math.Clamp(settings.Layer1AntiTilingQuality, 0, 3),
+            Layer1PomQuality = Math.Clamp(settings.Layer1PomQuality, 0, 3)
         };
 
         _commandList.SetGraphicsRootSignature(_litRootSig);
@@ -1634,7 +1641,8 @@ public sealed class D3D12Renderer : IViewportRenderer
                 TerrainChunkX = item.Material.TerrainChunkX,
                 TerrainChunkZ = item.Material.TerrainChunkZ,
                 TerrainChunkLod = item.Material.TerrainChunkLod,
-                TriplanarCheckerboard = item.Material.TriplanarCheckerboard ? 1 : 0
+                TriplanarCheckerboard = item.Material.TriplanarCheckerboard ? 1 : 0,
+                UseSharedPbrMaterial = item.Material.UseSharedPbrMaterial ? 1 : 0
             };
 
             _commandList.SetGraphicsRootConstantBufferView(1, AllocCb(in objCb));
@@ -1891,6 +1899,7 @@ public sealed class D3D12Renderer : IViewportRenderer
                     fovRad, camPos, view, proj, settings, drawCalls, triCount);
             }
             nativeCapture.OnCompleted?.Invoke(ok, ok ? nativeCapture.OutputPngPath : "Native render capture failed");
+            _context.FlushInfoQueueToLogger($"NativeCapture:{System.IO.Path.GetFileName(nativeCapture.OutputPngPath)}");
             lock (_stateLock)
             {
                 // Restore internal RTs cleanly on next frame without resizing swapchain.
@@ -2206,6 +2215,12 @@ public sealed class D3D12Renderer : IViewportRenderer
                 mesoNormalMaxDist = settings.Layer1MesoNormalMaxDist,
                 mesoAlbedoAmplitude = settings.Layer1MesoAlbedoAmplitude,
                 regionalAlbedoAmplitude = settings.Layer1RegionalAlbedoAmplitude,
+                multiLayerStrength = settings.Layer1MultiLayerStrength,
+                heightBlendStrength = settings.Layer1HeightBlendStrength,
+                slopeDistributionStrength = settings.Layer1SlopeDistributionStrength,
+                altitudeDistributionStrength = settings.Layer1AltitudeDistributionStrength,
+                antiTilingQuality = settings.Layer1AntiTilingQuality,
+                pomQuality = settings.Layer1PomQuality,
                 drawCalls,
                 triangleCount = triCount,
                 capturedUtc = DateTime.UtcNow

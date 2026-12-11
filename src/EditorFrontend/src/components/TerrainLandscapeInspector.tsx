@@ -654,8 +654,11 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
 
           <CollapsibleCard title="Qualidade, Presets e Diagnóstico GPU" defaultOpen={true}>
             <div className="grid grid-cols-2 gap-1.5">
-              {(['Baixo', 'Médio', 'GTX 1650 Otimizado', 'Alto', 'Ultra'] as const).map((preset) => {
-                const active = (paintState?.tuning?.qualityPreset ?? 'GTX 1650 Otimizado') === preset
+              {(['Realistic', 'Ultra', 'High', 'Medium', 'GTX 1650 Optimized'] as const).map((preset) => {
+                const active = (paintState?.tuning?.qualityPreset ?? 'GTX 1650 Optimized') === preset ||
+                  (preset === 'GTX 1650 Optimized' && paintState?.tuning?.qualityPreset === 'GTX 1650 Otimizado') ||
+                  (preset === 'High' && paintState?.tuning?.qualityPreset === 'Alto') ||
+                  (preset === 'Medium' && paintState?.tuning?.qualityPreset === 'Médio')
                 return (
                   <button
                     key={preset}
@@ -677,7 +680,7 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
               })}
               <button
                 type="button"
-                title="Restaurar valores padrão GTX 1650 Otimizado"
+                title="Restaurar configurações recomendadas"
                 onClick={async () => {
                   const res = await engineBridge.sendRequest('material.resetDefaults', {})
                   setPaintState(res)
@@ -907,6 +910,41 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
 
             <div className="space-y-2 text-[10.5px]">
               <label className="flex items-center justify-between text-[#CBD5E1] cursor-pointer">
+                <span>Ativar Anti-Tiling (Hex Estocástico)</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(paintState?.tuning?.antiTilingEnabled ?? true)}
+                  onChange={(e) => void updateTuning({ antiTilingEnabled: e.target.checked })}
+                />
+              </label>
+              <div title="Qualidade de amostragem estocástica (0=Desligado, 1=Rápido 2-tap, 2=Equilibrado 3-tap, 3=Alto Contraste)">
+                <div className="flex justify-between text-[#CBD5E1] mb-1">
+                  <span>Qualidade Anti-Tiling</span>
+                  <span className="tabular-nums">{['Off', 'Rápido', 'Equilibrado', 'Alto'][Number(paintState?.tuning?.antiTilingQuality ?? 2)] ?? 'Equilibrado'}</span>
+                </div>
+                <div className="grid grid-cols-4 gap-1">
+                  {[
+                    [0, 'Off'],
+                    [1, 'Rápido'],
+                    [2, 'Equil.'],
+                    [3, 'Alto']
+                  ].map(([q, lbl]) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => void updateTuning({ antiTilingQuality: Number(q), antiTilingEnabled: Number(q) > 0 })}
+                      className={`h-6 rounded text-[9.5px] border cursor-pointer ${
+                        Number(paintState?.tuning?.antiTilingQuality ?? 2) === Number(q)
+                          ? 'bg-[#3B82F6] border-[#60A5FA] text-white font-semibold'
+                          : 'bg-[#0D0F13] border-white/[0.08] text-[#CBD5E1]'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="flex items-center justify-between text-[#CBD5E1] cursor-pointer">
                 <span>Rotação Aleatória (Hex Tiles)</span>
                 <input
                   type="checkbox"
@@ -926,6 +964,10 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
                 [
                   ['stochasticBlend', 'Força Estocástica (Hex)', 0.0, 1.0, 0.05, 'Amostragem triangular com derivadas rotacionadas'],
                   ['contrastPreservation', 'Preservação de Contraste (Hex)', 0.0, 1.0, 0.05, 'Evita desfoque ao misturar células estocásticas'],
+                  ['multiLayerStrength', 'Camadas PBR Adicionais', 0.0, 1.2, 0.05, 'Combina solo principal, cascalho, sedimentos e rocha'],
+                  ['heightBlendStrength', 'Height Blend (Camadas)', 0.0, 1.2, 0.05, 'Transição física por altura entre camadas naturais'],
+                  ['slopeDistributionStrength', 'Distribuição por Inclinação', 0.0, 1.2, 0.05, 'Exposição de rocha/cascalho em encostas'],
+                  ['altitudeDistributionStrength', 'Distribuição por Altitude', 0.0, 1.2, 0.05, 'Transição de sedimentos e afloramentos por altitude'],
                   ['mediumDetailStrength', 'Força de Detalhe Médio', 0.0, 1.2, 0.05, 'Nitidez e contraste na faixa de 5 a 50 metros'],
                   ['mesoAlbedoAmplitude', 'Amplitude Banda Meso', 0.0, 0.35, 0.01, 'Amplitude paramétrica neutra da banda meso (3–35m)'],
                   ['regionalAlbedoAmplitude', 'Amplitude Banda Regional', 0.0, 0.35, 0.01, 'Amplitude paramétrica neutra da banda regional (35–400m)'],
@@ -961,6 +1003,33 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
 
           <CollapsibleCard title="Relevo (Detail Normal & POM)" defaultOpen={false}>
             <div className="space-y-2 text-[10.5px]">
+              <div title="Qualidade do Parallax Occlusion Mapping (0=Off, 1=Baixo 12, 2=Médio 24, 3=Alto 64)">
+                <div className="flex justify-between text-[#CBD5E1] mb-1">
+                  <span>Qualidade POM</span>
+                  <span className="tabular-nums">{['Off', 'Baixo', 'Médio', 'Alto'][Number(paintState?.tuning?.pomQuality ?? 2)] ?? 'Médio'}</span>
+                </div>
+                <div className="grid grid-cols-4 gap-1">
+                  {[
+                    [0, 'Off'],
+                    [1, 'Baixo'],
+                    [2, 'Médio'],
+                    [3, 'Alto']
+                  ].map(([q, lbl]) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => void updateTuning({ pomQuality: Number(q) })}
+                      className={`h-6 rounded text-[9.5px] border cursor-pointer ${
+                        Number(paintState?.tuning?.pomQuality ?? 2) === Number(q)
+                          ? 'bg-[#3B82F6] border-[#60A5FA] text-white font-semibold'
+                          : 'bg-[#0D0F13] border-white/[0.08] text-[#CBD5E1]'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <label className="flex items-center justify-between text-[#CBD5E1] cursor-pointer">
                 <span>Auto-Sombra POM (Self-Shadow)</span>
                 <input

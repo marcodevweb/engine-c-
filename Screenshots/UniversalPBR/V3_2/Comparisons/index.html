@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Universal PBR V3.2 — Galeria Comparativa V3.1 vs V3.2 (1920×1080)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0e1015;
+      --card: #161922;
+      --border: #2a3140;
+      --text: #e6ebf2;
+      --muted: #98a2b3;
+      --accent: #3b82f6;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    header { margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    h1 { margin: 0 0 8px 0; font-size: 22px; }
+    p { margin: 4px 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; background: rgba(59,130,246,.18); color: #93c5fd; border: 1px solid rgba(59,130,246,.35); margin-right: 8px; }
+    .badge.ok { background: rgba(34,197,94,.16); color: #86efac; border-color: rgba(34,197,94,.35); }
+    section { margin-bottom: 28px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    section h2 { margin: 0 0 8px 0; font-size: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 14px; margin-top: 12px; }
+    figure { margin: 0; background: #101319; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    figcaption { padding: 8px 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; }
+    img { width: 100%; height: auto; display: block; background: #000; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Universal PBR V3.2 — Comparação V3.1 vs V3.2 e Validação Multi-Camada (1920×1080)</h1>
+    <p>
+      <span class="badge">Material: Ground079S (Terra 4096×4096 Real)</span>
+      <span class="badge ok">GTX 1650 · 1080p: 148,0 FPS (VSync Off) / 60,2 FPS (VSync On)</span>
+      <span class="badge ok">Cobertura 2 km: 0 falhas</span>
+    </p>
+    <p>Comparação controlada com mesma câmera, FOV (60°), exposição manual (EV100 14,2), resolução offscreen 1920×1080 e geometria.</p>
+  </header>
+
+  <section>
+    <h2>1. Curta Distância — 0,25 m, 0,50 m, 1 m, 2 m e 5 m (Preservação do Ground079S 4K)</h2>
+    <div class="grid">
+      <figure><img src="../After/Terra-0.25m-1920x1080.png" alt="0.25m V3.2" /><figcaption><span>V3.2 — 0,25 m (nova distância mínima)</span><span>After</span></figcaption></figure>
+      <figure><img src="../Before/Terra-0.50m-1920x1080.png" alt="0.50m V3.1" /><figcaption><span>V3.1 — 0,50 m</span><span>Before</span></figcaption></figure>
+      <figure><img src="../After/Terra-0.50m-1920x1080.png" alt="0.50m V3.2" /><figcaption><span>V3.2 — 0,50 m (grânulos e POM preservados)</span><span>After</span></figcaption></figure>
+      <figure><img src="../After/Terra-1m-1920x1080.png" alt="1m V3.2" /><figcaption><span>V3.2 — 1 m</span><span>After</span></figcaption></figure>
+      <figure><img src="../After/Terra-2m-1920x1080.png" alt="2m V3.2" /><figcaption><span>V3.2 — 2 m</span><span>After</span></figcaption></figure>
+      <figure><img src="../Before/Terra-5m-1920x1080.png" alt="5m V3.1" /><figcaption><span>V3.1 — 5 m</span><span>Before</span></figcaption></figure>
+      <figure><img src="../After/Terra-5m-1920x1080.png" alt="5m V3.2" /><figcaption><span>V3.2 — 5 m</span><span>After</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Média e Longa Distância — 10 m, 25 m, 50 m, 100 m, 250 m, 500 m, 1 km e 2 km</h2>
+    <div class="grid">
+      <figure><img src="../After/Terra-10m-1920x1080.png" alt="10m V3.2" /><figcaption><span>V3.2 — 10 m</span><span>After</span></figcaption></figure>
+      <figure><img src="../Before/Terra-25m-1920x1080.png" alt="25m V3.1" /><figcaption><span>V3.1 — 25 m</span><span>Before</span></figcaption></figure>
+      <figure><img src="../After/Terra-25m-1920x1080.png" alt="25m V3.2" /><figcaption><span>V3.2 — 25 m</span><span>After</span></figcaption></figure>
+      <figure><img src="../After/Terra-50m-1920x1080.png" alt="50m V3.2" /><figcaption><span>V3.2 — 50 m</span><span>After</span></figcaption></figure>
+      <figure><img src="../Before/Terra-100m-1920x1080.png" alt="100m V3.1" /><figcaption><span>V3.1 — 100 m</span><span>Before</span></figcaption></figure>
+      <figure><img src="../After/Terra-100m-1920x1080.png" alt="100m V3.2" /><figcaption><span>V3.2 — 100 m</span><span>After</span></figcaption></figure>
+      <figure><img src="../After/Terra-250m-1920x1080.png" alt="250m V3.2" /><figcaption><span>V3.2 — 250 m</span><span>After</span></figcaption></figure>
+      <figure><img src="../After/Terra-500m-1920x1080.png" alt="500m V3.2" /><figcaption><span>V3.2 — 500 m</span><span>After</span></figcaption></figure>
+      <figure><img src="../After/Terra-1000m-1920x1080.png" alt="1000m V3.2" /><figcaption><span>V3.2 — 1 km</span><span>After</span></figcaption></figure>
+      <figure><img src="../Before/Terra-2000m-1920x1080.png" alt="2000m V3.1" /><figcaption><span>V3.1 — 2 km (terreno uniforme)</span><span>Before</span></figcaption></figure>
+      <figure><img src="../After/Terra-2000m-1920x1080.png" alt="2000m V3.2" /><figcaption><span>V3.2 — 2 km (estratos rochosos e relevo geológico)</span><span>After</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Vistas de Relevo, Iluminação e Diagnósticos V3.2</h2>
+    <div class="grid">
+      <figure><img src="../Aerial/Terra-Aerial-1920x1080.png" alt="Aérea" /><figcaption><span>Aérea (600 m)</span><span>Aerial</span></figcaption></figure>
+      <figure><img src="../TechniqueComparison/Terra-Grazing-1920x1080.png" alt="Rasante" /><figcaption><span>Vista Rasante (Grazing)</span><span>TechniqueComparison</span></figcaption></figure>
+      <figure><img src="../TechniqueComparison/Terra-Slopes-1920x1080.png" alt="Encostas" /><figcaption><span>Encostas (Slopes)</span><span>TechniqueComparison</span></figcaption></figure>
+      <figure><img src="../TechniqueComparison/Terra-FlatTerrain-1920x1080.png" alt="Plano" /><figcaption><span>Terreno Plano</span><span>TechniqueComparison</span></figcaption></figure>
+      <figure><img src="../TechniqueComparison/Terra-SculptedTerrain-1920x1080.png" alt="Esculpido" /><figcaption><span>Terreno Esculpido</span><span>TechniqueComparison</span></figcaption></figure>
+      <figure><img src="../TechniqueComparison/Terra-Noon-1920x1080.png" alt="Meio-Dia" /><figcaption><span>Meio-Dia (72°)</span><span>TechniqueComparison</span></figcaption></figure>
+      <figure><img src="../TechniqueComparison/Terra-SideLighting-1920x1080.png" alt="Iluminação Lateral" /><figcaption><span>Iluminação Lateral (22°)</span><span>TechniqueComparison</span></figcaption></figure>
+      <figure><img src="../TechniqueComparison/Terra-Sunset-1920x1080.png" alt="Pôr do Sol" /><figcaption><span>Pôr do Sol (10°)</span><span>TechniqueComparison</span></figcaption></figure>
+      <figure><img src="../TechniqueComparison/Terra-NeutralLighting-1920x1080.png" alt="Iluminação Neutra" /><figcaption><span>Avaliação Neutra do Albedo Físico</span><span>TechniqueComparison</span></figcaption></figure>
+      <figure><img src="../Debug/Terra-MaterialMultiLayerMask-25m.png" alt="MultiLayer Mask" /><figcaption><span>Debug — Máscaras Multi-Camada (25 m)</span><span>Debug</span></figcaption></figure>
+      <figure><img src="../DebugFar/Terra-Coverage-2000m.png" alt="Coverage 2km" /><figcaption><span>Debug — Coverage 2 km (0 buracos)</span><span>DebugFar</span></figcaption></figure>
+      <figure><img src="../DebugFar/Terra-Depth-2000m.png" alt="Depth 2km" /><figcaption><span>Debug — Depth 2 km</span><span>DebugFar</span></figcaption></figure>
+    </div>
+  </section>
+</body>
+</html>

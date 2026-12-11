@@ -12,8 +12,9 @@ Engine.runtimeconfig.json
 *.pdb
 *.exe
 !Iniciar Engine.bat
-EditorFrontend/
+/EditorFrontend/
 runtimes/
+Backups/
 
 # Node / Frontend
 node_modules/

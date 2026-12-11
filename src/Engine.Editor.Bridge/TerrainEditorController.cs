@@ -64,6 +64,7 @@ public sealed class TerrainEditorController
     private string? _layer1RegionalModulationPath;
     private string? _layer1MacroModulationPath;
     private string? _layer1MesoNormalPath;
+    private string? _layer1MaterialDocumentPath;
     private PbrMaterialStatistics _layer1Statistics = new();
 
     private LandscapeEditorMode _mode = LandscapeEditorMode.Select;
@@ -1295,6 +1296,7 @@ public sealed class TerrainEditorController
             var matPath = Path.Combine(mask.Layers[1].MaterialPath!, $"{mask.Layers[1].Name}.material.json");
             if (File.Exists(matPath))
             {
+                _layer1MaterialDocumentPath = matPath;
                 try
                 {
                     var doc = JsonSerializer.Deserialize<PbrMaterialAssetDocument>(File.ReadAllText(matPath), new JsonSerializerOptions(JsonSerializerDefaults.Web));
@@ -1365,6 +1367,7 @@ public sealed class TerrainEditorController
         var materialDocumentPath = Path.Combine(materialDirectory, $"{name}.material.json");
         if (File.Exists(materialDocumentPath))
         {
+            _layer1MaterialDocumentPath = materialDocumentPath;
             try
             {
                 var materialDocument = JsonSerializer.Deserialize<PbrMaterialAssetDocument>(
@@ -1425,7 +1428,33 @@ public sealed class TerrainEditorController
         return true;
     }
 
-    public void ApplyMaterialTuning(PbrMaterialTuning tuning) => _layer1Tuning = tuning;
+    public void ApplyMaterialTuning(PbrMaterialTuning tuning)
+    {
+        _layer1Tuning = tuning;
+        PersistLayer1Tuning(tuning);
+    }
+
+    private void PersistLayer1Tuning(PbrMaterialTuning tuning)
+    {
+        if (string.IsNullOrWhiteSpace(_layer1MaterialDocumentPath) || !File.Exists(_layer1MaterialDocumentPath))
+            return;
+        try
+        {
+            var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true };
+            var doc = JsonSerializer.Deserialize<PbrMaterialAssetDocument>(
+                File.ReadAllText(_layer1MaterialDocumentPath), opts);
+            if (doc is null) return;
+            doc.SchemaVersion = PbrMaterialDocumentMigration.CurrentSchemaVersion;
+            doc.Tuning = tuning;
+            var tmp = _layer1MaterialDocumentPath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(doc, opts));
+            File.Move(tmp, _layer1MaterialDocumentPath, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            EngineLogger.Warn("Material", $"Falha ao persistir tuning PBR em '{_layer1MaterialDocumentPath}': {ex.Message}");
+        }
+    }
 
     private bool _paintStrokeActive;
 
@@ -1546,6 +1575,12 @@ public sealed class TerrainEditorController
         renderSettings.Layer1MesoNormalMaxDist = tu.MesoNormalMaxDistanceMeters;
         renderSettings.Layer1MesoAlbedoAmplitude = tu.MesoAlbedoAmplitude;
         renderSettings.Layer1RegionalAlbedoAmplitude = tu.RegionalAlbedoAmplitude;
+        renderSettings.Layer1HeightBlendStrength = tu.HeightBlendStrength;
+        renderSettings.Layer1MultiLayerStrength = tu.MultiLayerStrength;
+        renderSettings.Layer1SlopeDistributionStrength = tu.SlopeDistributionStrength;
+        renderSettings.Layer1AltitudeDistributionStrength = tu.AltitudeDistributionStrength;
+        renderSettings.Layer1AntiTilingQuality = tu.AntiTilingQuality;
+        renderSettings.Layer1PomQuality = tu.PomQuality;
         if (_layer1Statistics.MeanBaseColorLinear.Length >= 3)
             renderSettings.Layer1MaterialMeanBaseColor = new Vector3(_layer1Statistics.MeanBaseColorLinear[0], _layer1Statistics.MeanBaseColorLinear[1], _layer1Statistics.MeanBaseColorLinear[2]);
         if (_layer1Statistics.BaseColorStdDevLinear.Length >= 3)
@@ -1563,79 +1598,144 @@ public sealed class TerrainEditorController
         switch (preset)
         {
             case "Baixo":
+            case "Low":
                 t.AnisotropicLevel = 4;
                 t.MipBias = 0f;
                 t.AntiTilingEnabled = true;
-                t.StochasticBlend = 0.0f;
+                t.AntiTilingQuality = 1;
+                t.StochasticBlend = 0.40f;
                 t.RandomRotation = false;
                 t.MacroVariationEnabled = true;
-                t.MacroVariationStrength = 0.35f;
+                t.MacroVariationStrength = 0.25f;
                 t.MacroMaterialStrength = 0.45f;
                 t.MacroNormalStrength = 0.0f;
                 t.MediumDetailStrength = 0.35f;
+                t.MesoAlbedoAmplitude = 0.10f;
+                t.RegionalAlbedoAmplitude = 0.08f;
+                t.MultiLayerStrength = 0.25f;
+                t.HeightBlendStrength = 0.45f;
                 t.MicroVariationEnabled = false;
                 t.DetailNormalStrength = 0f;
                 t.ParallaxStrength = 0f;
                 t.PomSamples = 0;
+                t.PomQuality = 0;
                 t.PomSelfShadow = false;
                 t.TriplanarEnabled = false;
                 break;
             case "Médio":
+            case "Medium":
                 t.AnisotropicLevel = 8;
                 t.MipBias = 0f;
                 t.AntiTilingEnabled = true;
-                t.StochasticBlend = 0.70f;
-                t.ContrastPreservation = 0.75f;
+                t.AntiTilingQuality = 1;
+                t.StochasticBlend = 0.72f;
+                t.ContrastPreservation = 0.76f;
                 t.MacroVariationEnabled = true;
-                t.MacroVariationStrength = 0.42f;
-                t.MacroMaterialStrength = 0.60f;
-                t.MacroNormalStrength = 0.40f;
-                t.MediumDetailStrength = 0.60f;
-                t.MediumScaleMeters = 12.0f;
-                t.DomainWarpStrength = 0.45f;
+                t.MacroVariationStrength = 0.34f;
+                t.MacroMaterialStrength = 0.62f;
+                t.MacroNormalStrength = 0.42f;
+                t.MediumDetailStrength = 0.62f;
+                t.MesoAlbedoAmplitude = 0.14f;
+                t.RegionalAlbedoAmplitude = 0.12f;
+                t.MultiLayerStrength = 0.48f;
+                t.HeightBlendStrength = 0.58f;
+                t.SlopeDistributionStrength = 0.44f;
+                t.AltitudeDistributionStrength = 0.32f;
+                t.MediumScaleMeters = 14.0f;
+                t.DomainWarpStrength = 0.42f;
                 t.SlopeVariationStrength = 0.35f;
                 t.MicroVariationEnabled = true;
                 t.MicroVariationStrength = 0.18f;
-                t.DetailNormalStrength = 0.45f;
-                t.ParallaxStrength = 0f;
-                t.PomSamples = 0;
+                t.DetailNormalStrength = 0.48f;
+                t.ParallaxStrength = 0.015f;
+                t.PomSamples = 12;
+                t.PomQuality = 1;
                 t.PomSelfShadow = false;
                 t.TriplanarEnabled = true;
                 break;
             case "Alto":
+            case "High":
                 t.AnisotropicLevel = 16;
-                t.MipBias = -0.15f;
+                t.MipBias = -0.10f;
                 t.AntiTilingEnabled = true;
-                t.StochasticBlend = 0.85f;
-                t.ContrastPreservation = 0.82f;
+                t.AntiTilingQuality = 2;
+                t.StochasticBlend = 0.88f;
+                t.ContrastPreservation = 0.84f;
                 t.MacroVariationEnabled = true;
-                t.MacroVariationStrength = 0.48f;
-                t.MacroMaterialStrength = 0.80f;
-                t.MacroNormalStrength = 0.65f;
+                t.MacroVariationStrength = 0.42f;
+                t.MacroMaterialStrength = 0.78f;
+                t.MacroNormalStrength = 0.62f;
                 t.MediumDetailStrength = 0.78f;
+                t.MesoAlbedoAmplitude = 0.17f;
+                t.RegionalAlbedoAmplitude = 0.15f;
+                t.MultiLayerStrength = 0.65f;
+                t.HeightBlendStrength = 0.70f;
+                t.SlopeDistributionStrength = 0.58f;
+                t.AltitudeDistributionStrength = 0.44f;
                 t.MicroVariationEnabled = true;
                 t.MicroVariationStrength = 0.24f;
                 t.DetailNormalStrength = 0.65f;
-                t.ParallaxStrength = 0.035f;
-                t.PomSamples = 28;
+                t.ParallaxStrength = 0.032f;
+                t.PomSamples = 24;
+                t.PomQuality = 2;
                 t.PomMaxDistanceMeters = 36f;
+                t.PomSelfShadow = true;
+                t.TriplanarEnabled = true;
+                break;
+            case "Realistic":
+            case "Realista":
+                t.AnisotropicLevel = 16;
+                t.MipBias = -0.12f;
+                t.AntiTilingEnabled = true;
+                t.AntiTilingQuality = 3;
+                t.StochasticBlend = 0.92f;
+                t.ContrastPreservation = 0.88f;
+                t.MacroVariationEnabled = true;
+                t.MacroVariationStrength = 0.44f;
+                t.MacroMaterialStrength = 0.84f;
+                t.MacroNormalStrength = 0.68f;
+                t.SedimentVariation = 0.56f;
+                t.ErosionVariation = 0.52f;
+                t.MediumDetailStrength = 0.82f;
+                t.MesoAlbedoAmplitude = 0.18f;
+                t.RegionalAlbedoAmplitude = 0.16f;
+                t.MultiLayerStrength = 0.72f;
+                t.HeightBlendStrength = 0.76f;
+                t.SlopeDistributionStrength = 0.65f;
+                t.AltitudeDistributionStrength = 0.48f;
+                t.MesoNormalMaxDistanceMeters = 185f;
+                t.MicroVariationEnabled = true;
+                t.MicroVariationStrength = 0.25f;
+                t.DetailNormalStrength = 0.70f;
+                t.ParallaxStrength = 0.036f;
+                t.PomSamples = 28;
+                t.PomQuality = 2;
+                t.PomMaxDistanceMeters = 38f;
                 t.PomSelfShadow = true;
                 t.TriplanarEnabled = true;
                 break;
             case "Ultra":
                 t.AnisotropicLevel = 16;
-                t.MipBias = -0.25f;
+                t.MipBias = -0.20f;
                 t.AntiTilingEnabled = true;
-                t.StochasticBlend = 0.95f;
-                t.ContrastPreservation = 0.88f;
+                t.AntiTilingQuality = 3;
+                t.StochasticBlend = 0.96f;
+                t.ContrastPreservation = 0.90f;
                 t.MacroVariationEnabled = true;
-                t.MacroVariationStrength = 0.54f;
+                t.MacroVariationStrength = 0.50f;
                 t.MacroMaterialStrength = 0.92f;
-                t.MacroNormalStrength = 0.75f;
+                t.MacroNormalStrength = 0.76f;
                 t.SedimentVariation = 0.62f;
                 t.ErosionVariation = 0.58f;
-                t.MediumDetailStrength = 0.85f;
-                t.MediumScaleMeters = 12.0f;
+                t.MediumDetailStrength = 0.88f;
+                t.MesoAlbedoAmplitude = 0.20f;
+                t.RegionalAlbedoAmplitude = 0.18f;
+                t.MultiLayerStrength = 0.78f;
+                t.HeightBlendStrength = 0.80f;
+                t.SlopeDistributionStrength = 0.68f;
+                t.AltitudeDistributionStrength = 0.52f;
+                t.MesoNormalMaxDistanceMeters = 220f;
+                t.MediumScaleMeters = 14.0f;
                 t.DomainWarpStrength = 0.50f;
                 t.SlopeVariationStrength = 0.45f;
                 t.MicroVariationEnabled = true;
@@ -1643,39 +1743,45 @@ public sealed class TerrainEditorController
                 t.DetailNormalStrength = 0.75f;
                 t.ParallaxStrength = 0.042f;
                 t.PomSamples = 48;
+                t.PomQuality = 3;
                 t.PomMaxDistanceMeters = 48f;
                 t.PomSelfShadow = true;
                 t.NearFadeEndMeters = 60f;
                 t.MediumFadeEndMeters = 280f;
                 t.TriplanarEnabled = true;
                 break;
-            default: // "GTX 1650 Otimizado"
-                t.QualityPreset = "GTX 1650 Otimizado";
+            default: // "GTX 1650 Otimizado" / "GTX 1650 Optimized"
+                t.QualityPreset = preset == "GTX 1650 Optimized" ? "GTX 1650 Optimized" : "GTX 1650 Otimizado";
                 t.AnisotropicLevel = 8;
-                // Keep unbiased, correctly filtered mips. Negative bias made this
-                // preset look sharper in stills but increased shimmer while moving.
                 t.MipBias = 0.0f;
                 t.AntiTilingEnabled = true;
-                t.StochasticBlend = 0.72f;
-                t.ContrastPreservation = 0.82f;
+                t.AntiTilingQuality = 2;
+                t.StochasticBlend = 0.78f;
+                t.ContrastPreservation = 0.84f;
                 t.MacroVariationEnabled = true;
-                // Previous values overlaid strong cloud-like procedural color/normal
-                // fields and magnified the same 4K maps again at 12m and sub-meter scales.
-                t.MacroVariationStrength = 0.32f;
-                t.MacroMaterialStrength = 0.45f;
-                t.MacroNormalStrength = 0.12f;
-                t.SedimentVariation = 0.18f;
-                t.ErosionVariation = 0.16f;
-                t.MediumDetailStrength = 0.22f;
-                t.MediumScaleMeters = 4.0f;
-                t.DomainWarpStrength = 0.16f;
-                t.SlopeVariationStrength = 0.18f;
-                t.MicroVariationEnabled = false;
-                t.MicroVariationStrength = 0.0f;
-                t.DetailNormalStrength = 0.0f;
-                t.ParallaxStrength = 0.018f;
+                t.MacroVariationStrength = 0.36f;
+                t.MacroMaterialStrength = 0.68f;
+                t.MacroNormalStrength = 0.48f;
+                t.SedimentVariation = 0.46f;
+                t.ErosionVariation = 0.42f;
+                t.MediumDetailStrength = 0.72f;
+                t.MesoAlbedoAmplitude = 0.16f;
+                t.RegionalAlbedoAmplitude = 0.14f;
+                t.MultiLayerStrength = 0.58f;
+                t.HeightBlendStrength = 0.65f;
+                t.SlopeDistributionStrength = 0.52f;
+                t.AltitudeDistributionStrength = 0.38f;
+                t.MesoNormalMaxDistanceMeters = 160f;
+                t.MediumScaleMeters = 14.0f;
+                t.DomainWarpStrength = 0.35f;
+                t.SlopeVariationStrength = 0.32f;
+                t.MicroVariationEnabled = true;
+                t.MicroVariationStrength = 0.18f;
+                t.DetailNormalStrength = 0.55f;
+                t.ParallaxStrength = 0.024f;
                 t.PomSamples = 16;
-                t.PomMaxDistanceMeters = 16f;
+                t.PomQuality = 1;
+                t.PomMaxDistanceMeters = 20f;
                 t.PomSelfShadow = false;
                 t.TriplanarEnabled = true;
                 break;

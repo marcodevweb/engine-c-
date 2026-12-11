@@ -217,7 +217,7 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
             Directory.CreateDirectory(directory);
             // Validation captures use the active material tuning so the screenshot
             // series validates the actual multiscale/stochastic pipeline.
-            float[] distances = [0.5f, 1f, 2f, 5f, 10f, 25f, 50f, 100f, 200f, 250f, 500f, 1000f, 2000f];
+            float[] distances = [0.25f, 0.5f, 1f, 2f, 5f, 10f, 25f, 50f, 100f, 200f, 250f, 500f, 1000f, 2000f];
             foreach (float distance in distances)
             {
                 float cameraY = distance * 0.5f;
@@ -259,7 +259,7 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
                 "MaterialTextureDerivatives", "MaterialStochasticTiles", "MaterialMacroVariation",
                 "DirectLighting", "IndirectLighting", "MaterialFootprintLod", "MaterialScaleWeights",
                 "MaterialMesoStructure", "MaterialRegionalStructure", "MaterialMacroStructure", "MaterialNormalVariance",
-                "Coverage", "MaterialPhysicalAlbedo", "MaterialMesoFactor", "MaterialRegionalFactor", "MaterialMacroFactor", "DepthLinearized"
+                "Coverage", "MaterialPhysicalAlbedo", "MaterialMesoFactor", "MaterialRegionalFactor", "MaterialMacroFactor", "DepthLinearized", "MaterialMultiLayerMask"
             ];
             debugViews = [.. debugViews, .. Enumerable.Range(0, 13).Select(level => $"MaterialNormalMip{level}")];
             foreach (string debugView in debugViews)
@@ -358,13 +358,15 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
                     throw new IOException($"A captura de diagnóstico {debugView} em 2000 m falhou.");
             }
 
-            // Additional camera views use the same validation terrain, material,
-            // exposure, lighting and clean viewport capture path as the distance series.
+            // Additional camera & lighting views requested for V3.2 validation
             var extraViews = new[]
             {
                 (Name: "Aerial", Position: new { x = 0f, y = 600f, z = 0f }, Yaw: -90f, Pitch: -89f),
                 (Name: "FirstPerson", Position: new { x = 0f, y = 1.7f, z = 25f }, Yaw: -90f, Pitch: 0f),
-                (Name: "Grazing", Position: new { x = 0f, y = 1.7f, z = 25f }, Yaw: -90f, Pitch: -4f)
+                (Name: "Grazing", Position: new { x = 0f, y = 1.7f, z = 25f }, Yaw: -90f, Pitch: -4f),
+                (Name: "FlatTerrain", Position: new { x = 0f, y = 4.5f, z = 14f }, Yaw: -90f, Pitch: -18f),
+                (Name: "Slopes", Position: new { x = 220f, y = 95f, z = -190f }, Yaw: -45f, Pitch: -16f),
+                (Name: "SculptedTerrain", Position: new { x = 180f, y = 140f, z = 320f }, Yaw: -125f, Pitch: -18f)
             };
             foreach (var extraView in extraViews)
             {
@@ -419,6 +421,57 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
                     }));
                 }
             }
+
+            // Lighting variations at 25m/slopes view: Noon, SideLighting, Sunset, and Neutral Unlit Evaluation
+            var lightPose = JsonSerializer.Serialize(new
+            {
+                id = "capture-pose-lighting",
+                type = "camera.setPose",
+                payload = new { position = new { x = 220f, y = 95f, z = -190f }, yaw = -45f, pitch = -16f, nearPlane = 0.01f }
+            });
+            await _controller.HandleRequestJsonAsync(lightPose);
+            await Task.Delay(300);
+
+            var lightConds = new[]
+            {
+                (Name: "Noon", Elev: 72f, Azim: 135f, Lux: 105000f, Debug: "Lit"),
+                (Name: "SideLighting", Elev: 22f, Azim: 225f, Lux: 82000f, Debug: "Lit"),
+                (Name: "Sunset", Elev: 10f, Azim: 260f, Lux: 52000f, Debug: "Lit"),
+                (Name: "NeutralLighting", Elev: 55f, Azim: 135f, Lux: 95000f, Debug: "MaterialPhysicalAlbedo")
+            };
+            string techDir = Path.Combine(Path.GetDirectoryName(directory)!, "TechniqueComparison");
+            Directory.CreateDirectory(techDir);
+            foreach (var lc in lightConds)
+            {
+                await _controller.HandleRequestJsonAsync(JsonSerializer.Serialize(new
+                {
+                    id = $"capture-sun-{lc.Name}",
+                    type = "environment.update",
+                    payload = new { sun = new { elevationDegrees = lc.Elev, azimuthDegrees = lc.Azim, intensityLux = lc.Lux } }
+                }));
+                await _controller.HandleRequestJsonAsync(JsonSerializer.Serialize(new
+                {
+                    id = $"capture-dbg-{lc.Name}",
+                    type = "environment.setDebugView",
+                    payload = new { debugView = lc.Debug }
+                }));
+                await Task.Delay(350);
+                string outputPath = Path.Combine(techDir, $"Terra-{lc.Name}-{_automatedCaptureWidth}x{_automatedCaptureHeight}.png");
+                var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _renderer.RequestNativeCapture(outputPath, _automatedCaptureWidth, _automatedCaptureHeight, (ok, output) => completion.TrySetResult(ok));
+                if (!await completion.Task.WaitAsync(TimeSpan.FromSeconds(45)))
+                    throw new IOException($"A captura de iluminação {lc.Name} falhou.");
+            }
+            // Restore default debug view & sun
+            await _controller.HandleRequestJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = "capture-sun-restore", type = "environment.update",
+                payload = new { sun = new { elevationDegrees = 55f, azimuthDegrees = 135f, intensityLux = 95000f } }
+            }));
+            await _controller.HandleRequestJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = "capture-dbg-restore", type = "environment.setDebugView", payload = new { debugView = "Lit" }
+            }));
 
             AutomatedCaptureResult = true;
         }

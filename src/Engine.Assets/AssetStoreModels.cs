@@ -119,7 +119,10 @@ public sealed class PbrMaterialDerivedMetadata
     public float PhysicalScaleMeters { get; set; }
     public string Category { get; set; } = "Custom";
     public string Origin { get; set; } = "AssetStore";
-    public string Provenance { get; set; } = "procedural_approximation";
+    public string Provenance { get; set; } = "procedural_geological_synthesis";
+    public float MesoScaleMeters { get; set; } = 16.0f;
+    public float MacroScaleMeters { get; set; } = 128.0f;
+    public Dictionary<string, string> MapProvenance { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed class PbrMaterialTuning
@@ -190,8 +193,14 @@ public sealed class PbrMaterialTuning
     public float NormalVarianceStrength { get; set; } = 0.75f;
     public float MaterialLodBias { get; set; } = 0.0f;
     public float MesoNormalMaxDistanceMeters { get; set; } = 160.0f;
-    public float MesoAlbedoAmplitude { get; set; } = 0.14f;
-    public float RegionalAlbedoAmplitude { get; set; } = 0.11f;
+    public float MesoAlbedoAmplitude { get; set; } = 0.16f;
+    public float RegionalAlbedoAmplitude { get; set; } = 0.14f;
+    public float HeightBlendStrength { get; set; } = 0.65f;
+    public float MultiLayerStrength { get; set; } = 0.58f;
+    public float SlopeDistributionStrength { get; set; } = 0.52f;
+    public float AltitudeDistributionStrength { get; set; } = 0.38f;
+    public int AntiTilingQuality { get; set; } = 2;
+    public int PomQuality { get; set; } = 2;
 }
 
 public sealed class AssetInstallProgress
