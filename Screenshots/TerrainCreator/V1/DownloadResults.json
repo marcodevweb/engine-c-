@@ -1,0 +1,90 @@
+[
+  {
+    "id": "landscape-16k",
+    "name": "Landscape Height Map",
+    "success": false,
+    "path": null,
+    "bytes": null,
+    "error": "InvalidDataException: A fonte retornou uma p\u00E1gina HTML/redirect de confirma\u00E7\u00E3o, n\u00E3o um arquivo de terreno."
+  },
+  {
+    "id": "mountain-range-8k",
+    "name": "Mountain Range Height Map",
+    "success": false,
+    "path": null,
+    "bytes": null,
+    "error": "InvalidDataException: A fonte retornou uma p\u00E1gina HTML/redirect de confirma\u00E7\u00E3o, n\u00E3o um arquivo de terreno."
+  },
+  {
+    "id": "rocky-peaks-4k",
+    "name": "Rugged Terrain with Rocky Peaks Height Map",
+    "success": false,
+    "path": null,
+    "bytes": null,
+    "error": "InvalidDataException: A fonte retornou uma p\u00E1gina HTML/redirect de confirma\u00E7\u00E3o, n\u00E3o um arquivo de terreno."
+  },
+  {
+    "id": "rugged-rivers-4k",
+    "name": "Rugged Terrain with Rivers Height Map",
+    "success": false,
+    "path": null,
+    "bytes": null,
+    "error": "InvalidDataException: A fonte retornou uma p\u00E1gina HTML/redirect de confirma\u00E7\u00E3o, n\u00E3o um arquivo de terreno."
+  },
+  {
+    "id": "grand-mountain-4k",
+    "name": "Grand Mountain Height Map",
+    "success": false,
+    "path": null,
+    "bytes": null,
+    "error": "InvalidDataException: A fonte retornou uma p\u00E1gina HTML/redirect de confirma\u00E7\u00E3o, n\u00E3o um arquivo de terreno."
+  },
+  {
+    "id": "canyon-river-4k",
+    "name": "Canyon and River Height Map",
+    "success": false,
+    "path": null,
+    "bytes": null,
+    "error": "InvalidDataException: A fonte retornou uma p\u00E1gina HTML/redirect de confirma\u00E7\u00E3o, n\u00E3o um arquivo de terreno."
+  },
+  {
+    "id": "rocky-land-rivers-2k",
+    "name": "Rocky Land and Rivers Height Map",
+    "success": false,
+    "path": null,
+    "bytes": null,
+    "error": "InvalidDataException: A fonte retornou uma p\u00E1gina HTML/redirect de confirma\u00E7\u00E3o, n\u00E3o um arquivo de terreno."
+  },
+  {
+    "id": "dark-alien-2k",
+    "name": "Dark Alien Landscape Height Map",
+    "success": false,
+    "path": null,
+    "bytes": null,
+    "error": "InvalidDataException: A fonte retornou uma p\u00E1gina HTML/redirect de confirma\u00E7\u00E3o, n\u00E3o um arquivo de terreno."
+  },
+  {
+    "id": "great-lakes-2k",
+    "name": "Great Lakes Height Map",
+    "success": false,
+    "path": null,
+    "bytes": null,
+    "error": "InvalidDataException: A fonte retornou uma p\u00E1gina HTML/redirect de confirma\u00E7\u00E3o, n\u00E3o um arquivo de terreno."
+  },
+  {
+    "id": "ridge-1025",
+    "name": "Ridge Through Terrain",
+    "success": true,
+    "path": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Assets\\TerrainLibrary\\Installed\\ridge-1025\\Ridge Through Terrain.png",
+    "bytes": 2016377,
+    "error": null
+  },
+  {
+    "id": "rolling-hills-1025",
+    "name": "Rolling Hills Height Map",
+    "success": true,
+    "path": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Assets\\TerrainLibrary\\Installed\\rolling-hills-1025\\Rolling Hills Height Map 1k\\Rolling Hills Bitmap 1025.png",
+    "bytes": 1963218,
+    "error": null
+  }
+]
