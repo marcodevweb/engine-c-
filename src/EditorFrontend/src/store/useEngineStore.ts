@@ -101,6 +101,7 @@ interface EngineStore {
     materialName: string
     tileSizeMeters: number
   }) => Promise<void>
+  importCreateTerrain: (params: { name: string; path: string; format: string; widthMeters: number; lengthMeters: number; resolution: number; minHeightMeters: number; maxHeightMeters: number; materialName: string; tileSizeMeters: number; sourceWidth: number; sourceHeight: number; byteOrder: 'little' | 'big'; flipY: boolean; invert: boolean; exrChannel: 'R' | 'G' | 'B' | 'A'; normalize: boolean }) => Promise<void>
   createPrimitive: (shape: 'cube' | 'sphere' | 'cylinder' | 'plane', name?: string) => Promise<void>
   createFogVolume: (kind: FogVolumeKind, shape?: FogVolumeShape, coverTerrain?: boolean) => Promise<void>
   duplicateFogVolume: (entityId: string) => Promise<void>
@@ -453,6 +454,15 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
     set({ scene, modal: 'none' })
     engineBridge.sendRequest('viewport.setUiBlocking', { blocking: false }).catch(() => {})
     get().showToast(`Terreno "${params.name}" criado (${params.widthMeters}×${params.lengthMeters} m).`, 'success')
+  },
+
+  importCreateTerrain: async (params) => {
+    const result = await engineBridge.sendRequest<SceneState | { cancelled: boolean }>('terrain.importCreate', params)
+    if ('cancelled' in result && result.cancelled) return
+    const scene = result as SceneState
+    set({ scene, modal: 'none', selectedEntityIds: scene.selectedEntityId ? [scene.selectedEntityId] : [] })
+    engineBridge.sendRequest('viewport.setUiBlocking', { blocking: false }).catch(() => {})
+    get().showToast(`Terreno "${params.name}" importado.`, 'success')
   },
 
   createPrimitive: async (shape, name) => {

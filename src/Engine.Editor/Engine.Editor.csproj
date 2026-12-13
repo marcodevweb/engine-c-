@@ -9,6 +9,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="..\..\Assets\TerrainLibrary\catalog.json" Link="Assets\TerrainLibrary\catalog.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <PackageReference Include="Vortice.DirectComposition" Version="3.8.3" />
     <ProjectReference Include="..\Engine.Core\Engine.Core.csproj" />

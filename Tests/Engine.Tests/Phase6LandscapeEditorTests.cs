@@ -302,6 +302,74 @@ public sealed class Phase6LandscapeEditorTests : IDisposable
     }
 
     [Fact]
+    public void Raw16_ExplicitRectangularDimensionsAndByteOrder_AreResampledWithoutLosingRange()
+    {
+        var rawPath = Path.Combine(_tempDir, "rectangular_be.r16");
+        var samples = new ushort[] { 0, 16384, 32768, 49152, 65535, 10000, 25000, 40000, 55000, 65535, 50000, 30000 };
+        var bytes = new byte[samples.Length * 2];
+        for (int i = 0; i < samples.Length; i++)
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt16BigEndian(bytes.AsSpan(i * 2, 2), samples[i]);
+        File.WriteAllBytes(rawPath, bytes);
+
+        var hm = new TerrainHeightmap(9, 80f, 40f, 0f, 100f);
+        hm.ImportRaw16(rawPath, 4, 3, 0f, 100f, bigEndian: true);
+
+        Assert.Equal(0f, hm.Heights[0], 3);
+        Assert.InRange(hm.Heights[8], 74.9f, 75.1f);
+        Assert.InRange(hm.Heights[^1], 45.6f, 45.9f);
+        Assert.InRange(hm.Heights[4], 0f, 100f);
+    }
+
+    [Fact]
+    public void ExrHeightmap_ImportsRealFloatRasterAndNormalizesFiniteSamples()
+    {
+        string source = Path.Combine(AppContext.BaseDirectory, "TestAssets", "terrain_hill1.exr");
+        Assert.True(File.Exists(source), $"OpenEXR fixture not found: {source}");
+
+        var hm = new TerrainHeightmap(9, 80f, 80f, 0f, 100f);
+        hm.ImportExr(source, 0f, 100f, channel: "R", normalize: true);
+
+        Assert.Contains(hm.Heights, value => value > 0f);
+        Assert.All(hm.Heights, value => Assert.InRange(value, 0f, 100f));
+        Assert.True(hm.Heights.Max() - hm.Heights.Min() > 1f);
+    }
+
+    [Fact]
+    public void Tiff16Heightmap_ImportsGrayscaleScanlinesAndNormalizesValues()
+    {
+        string path = Path.Combine(_tempDir, "height16.tif");
+        using (var tiff = BitMiracle.LibTiff.Classic.Tiff.Open(path, "w")!)
+        {
+            const int width = 3, height = 3;
+            tiff.SetField(BitMiracle.LibTiff.Classic.TiffTag.IMAGEWIDTH, width);
+            tiff.SetField(BitMiracle.LibTiff.Classic.TiffTag.IMAGELENGTH, height);
+            tiff.SetField(BitMiracle.LibTiff.Classic.TiffTag.SAMPLESPERPIXEL, 1);
+            tiff.SetField(BitMiracle.LibTiff.Classic.TiffTag.BITSPERSAMPLE, 16);
+            tiff.SetField(BitMiracle.LibTiff.Classic.TiffTag.SAMPLEFORMAT, BitMiracle.LibTiff.Classic.SampleFormat.UINT);
+            tiff.SetField(BitMiracle.LibTiff.Classic.TiffTag.PHOTOMETRIC, BitMiracle.LibTiff.Classic.Photometric.MINISBLACK);
+            tiff.SetField(BitMiracle.LibTiff.Classic.TiffTag.PLANARCONFIG, BitMiracle.LibTiff.Classic.PlanarConfig.CONTIG);
+            tiff.SetField(BitMiracle.LibTiff.Classic.TiffTag.ROWSPERSTRIP, height);
+            tiff.SetField(BitMiracle.LibTiff.Classic.TiffTag.COMPRESSION, BitMiracle.LibTiff.Classic.Compression.NONE);
+            ushort[][] samples = { new ushort[] { 0, 10000, 20000 }, new ushort[] { 30000, 40000, 50000 }, new ushort[] { 60000, 65000, 65535 } };
+            for (int y = 0; y < height; y++)
+            {
+                byte[] row = new byte[width * 2];
+                for (int x = 0; x < width; x++)
+                    System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(row.AsSpan(x * 2, 2), samples[y][x]);
+                Assert.True(tiff.WriteScanline(row, y));
+            }
+            tiff.WriteDirectory();
+        }
+
+        var hm = new TerrainHeightmap(9, 80f, 80f, 0f, 100f);
+        hm.ImportTiff(path, 0f, 100f, normalize: true);
+
+        Assert.Equal(0f, hm.Heights[0], 3);
+        Assert.Equal(100f, hm.Heights[^1], 3);
+        Assert.All(hm.Heights, value => Assert.InRange(value, 0f, 100f));
+    }
+
+    [Fact]
     public void Generator_Supports4097ChunkedResolution_PreservingLegacyDefault()
     {
         var legacy2049 = new TerrainCreationRequest("Legacy", 2000f, 2000f, 2049, 200f, "Mat");

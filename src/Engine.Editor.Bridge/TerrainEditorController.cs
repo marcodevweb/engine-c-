@@ -194,6 +194,9 @@ public sealed class TerrainEditorController
             }
         }
 
+        if (entity.Terrain.HeightmapRelativePath is { Length: > 0 } relative && string.IsNullOrWhiteSpace(projectDirectory))
+            throw new InvalidOperationException("Não é possível importar heightmap para uma cena sem diretório de projeto persistente.");
+
         var data = new TerrainData(entity.Id, hm, chunkQuads);
         _terrains[entity.Id] = data;
         GetOrCreateHistory(entity.Id);
@@ -218,6 +221,15 @@ public sealed class TerrainEditorController
         }
     }
 
+    public void ReplaceTerrainHeightmap(string entityId, TerrainHeightmap heightmap)
+    {
+        if (!_terrains.TryGetValue(entityId, out var terrain))
+            throw new InvalidOperationException("Os dados do terreno não foram inicializados para substituir o heightmap.");
+        heightmap.WorldOffset = terrain.Heightmap.WorldOffset;
+        terrain.ReplaceHeightmap(heightmap);
+        _heightfieldDirtyForFog = true;
+    }
+
     public void SaveAllTerrains(SceneDocument scene, string projectDirectory)
     {
         foreach (var entity in scene.Entities)
@@ -225,7 +237,9 @@ public sealed class TerrainEditorController
             if (entity.Kind != EntityKind.Terrain || entity.Terrain is null) continue;
             if (!_terrains.TryGetValue(entity.Id, out var data)) continue;
 
-            var relH = Path.Combine("Heightmaps", $"{entity.Id}.heightmap");
+            var relH = string.IsNullOrWhiteSpace(entity.Terrain.HeightmapRelativePath)
+                ? Path.Combine("Heightmaps", $"{entity.Id}.heightmap")
+                : entity.Terrain.HeightmapRelativePath;
             var fullH = Path.Combine(projectDirectory, relH);
 
             data.Heightmap.SaveBinary(fullH, includeOriginal: true);

@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Numerics;
 using System.Text;
+using BitMiracle.LibTiff.Classic;
+using TinyEXR;
 
 namespace Engine.Terrain;
 
@@ -301,22 +303,54 @@ public sealed class TerrainHeightmap : ITerrainCollisionQuery
 
     public void ImportRaw16(string filePath, float minRangeMeters, float maxRangeMeters, bool flipY = false, bool invert = false)
     {
-        var bytes = File.ReadAllBytes(filePath);
-        int pixelCount = bytes.Length / 2;
-        int srcSize = (int)MathF.Round(MathF.Sqrt(pixelCount));
+        var info = new FileInfo(filePath);
+        if (!info.Exists) throw new FileNotFoundException("RAW/R16 não encontrado.", filePath);
+        long byteLength = info.Length;
+        if (byteLength == 0 || (byteLength & 1) != 0 || byteLength > 128L * 1024 * 1024)
+            throw new InvalidDataException("RAW/R16 precisa conter uma quantidade par de bytes e não exceder 64 megapixels.");
+        int pixelCount = checked((int)(byteLength / 2));
+        int srcSize = (int)Math.Sqrt(pixelCount);
         if (srcSize * srcSize != pixelCount || srcSize < 9)
-            throw new InvalidDataException("Arquivo RAW/R16 precisa ser uma grade quadrada de amostras de 16 bits.");
+            throw new InvalidDataException("Arquivo RAW/R16 quadrado inválido. Use a importação com dimensões explícitas para grades retangulares.");
+
+        var bytes = File.ReadAllBytes(filePath);
+        var src = new float[pixelCount];
+        float span = maxRangeMeters - minRangeMeters;
+        for (int i = 0; i < pixelCount; i++)
+        {
+            float norm = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(i * 2, 2)) / 65535f;
+            if (invert) norm = 1f - norm;
+            src[i] = minRangeMeters + norm * span;
+        }
+        ApplyResampledSource(src, srcSize, srcSize, flipY);
+    }
+
+    /// <summary>Imports a row-major unsigned 16-bit RAW/R16 raster with explicit dimensions and byte order.</summary>
+    public void ImportRaw16(string filePath, int sourceWidth, int sourceHeight, float minRangeMeters, float maxRangeMeters,
+        bool flipY = false, bool invert = false, bool bigEndian = false)
+    {
+        if (sourceWidth < 2 || sourceHeight < 2 || (long)sourceWidth * sourceHeight > 64_000_000)
+            throw new InvalidDataException("Dimensões RAW inválidas ou acima do limite seguro de 64 megapixels.");
+        var info = new FileInfo(filePath);
+        long expectedBytes = checked((long)sourceWidth * sourceHeight * 2);
+        if (!info.Exists || info.Length != expectedBytes)
+            throw new InvalidDataException($"RAW/R16 deve conter exatamente {expectedBytes:N0} bytes para {sourceWidth}×{sourceHeight} amostras.");
+
+        var bytes = File.ReadAllBytes(filePath);
+        int pixelCount = checked(sourceWidth * sourceHeight);
 
         var src = new float[pixelCount];
         float span = maxRangeMeters - minRangeMeters;
         for (int i = 0; i < pixelCount; i++)
         {
-            ushort v = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(i * 2, 2));
+            ushort v = bigEndian
+                ? BinaryPrimitives.ReadUInt16BigEndian(bytes.AsSpan(i * 2, 2))
+                : BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(i * 2, 2));
             float norm = v / 65535f;
             if (invert) norm = 1f - norm;
             src[i] = minRangeMeters + norm * span;
         }
-        ApplyResampledSource(src, srcSize, srcSize, flipY);
+        ApplyResampledSource(src, sourceWidth, sourceHeight, flipY);
     }
 
     public void ExportPng16(string filePath, float minRangeMeters, float maxRangeMeters)
@@ -355,6 +389,86 @@ public sealed class TerrainHeightmap : ITerrainCollisionQuery
             normPixels[i] = minRangeMeters + n * span;
         }
         ApplyResampledSource(normPixels, w, h, flipY);
+    }
+
+    public void ImportTiff(string filePath, float minRangeMeters, float maxRangeMeters, bool flipY = false, bool invert = false, bool normalize = true)
+    {
+        using var tiff = Tiff.Open(filePath, "r") ?? throw new InvalidDataException("Não foi possível abrir o TIFF.");
+        int width = tiff.GetField(TiffTag.IMAGEWIDTH)?[0].ToInt() ?? 0;
+        int height = tiff.GetField(TiffTag.IMAGELENGTH)?[0].ToInt() ?? 0;
+        int bits = tiff.GetFieldDefaulted(TiffTag.BITSPERSAMPLE)[0].ToInt();
+        int samplesPerPixel = tiff.GetFieldDefaulted(TiffTag.SAMPLESPERPIXEL)[0].ToInt();
+        var sampleFormat = (SampleFormat)tiff.GetFieldDefaulted(TiffTag.SAMPLEFORMAT)[0].ToInt();
+        var photometric = (Photometric)tiff.GetFieldDefaulted(TiffTag.PHOTOMETRIC)[0].ToInt();
+        if (width < 2 || height < 2 || (long)width * height > 64_000_000)
+            throw new InvalidDataException("Dimensões TIFF inválidas ou acima do limite seguro de 64 megapixels.");
+        if (samplesPerPixel < 1 || samplesPerPixel > 4 || bits is not (16 or 32) || (bits == 16 && sampleFormat != SampleFormat.UINT) || (bits == 32 && sampleFormat != SampleFormat.IEEEFP))
+            throw new NotSupportedException("TIFF suportado: 16-bit unsigned ou float32 IEEE, com até quatro canais.");
+        if (photometric is not (Photometric.MINISBLACK or Photometric.MINISWHITE or Photometric.RGB))
+            throw new NotSupportedException("TIFF precisa ser grayscale ou RGB.");
+
+        int bytesPerSample = bits / 8;
+        int expectedRowBytes = checked(width * samplesPerPixel * bytesPerSample);
+        int scanlineBytes = checked((int)tiff.ScanlineSize());
+        if (scanlineBytes < expectedRowBytes) throw new InvalidDataException("Scanline TIFF menor que os dados declarados no cabeçalho.");
+        var row = new byte[scanlineBytes];
+        var values = new float[checked(width * height)];
+        for (int y = 0; y < height; y++)
+        {
+            if (!tiff.ReadScanline(row, y)) throw new InvalidDataException($"Falha ao decodificar a linha TIFF {y}.");
+            for (int x = 0; x < width; x++)
+            {
+                int offset = checked(x * samplesPerPixel * bytesPerSample);
+                values[y * width + x] = bits == 16
+                    ? BitConverter.ToUInt16(row, offset) / 65535f
+                    : BitConverter.ToSingle(row, offset);
+            }
+        }
+        if (photometric == Photometric.MINISWHITE && bits == 16)
+            for (int i = 0; i < values.Length; i++) values[i] = 1f - values[i];
+        ImportFloatRaster(values, width, height, minRangeMeters, maxRangeMeters, flipY, invert, normalize);
+    }
+
+    public void ImportExr(string filePath, float minRangeMeters, float maxRangeMeters, string channel = "R", bool flipY = false, bool invert = false, bool normalize = true)
+    {
+        ExrResult result = Exr.LoadEXR(filePath, out float[] rgba, out int width, out int height);
+        if (result != ExrResult.Success) throw new InvalidDataException($"OpenEXR falhou ao decodificar o arquivo: {result}.");
+        if (width < 2 || height < 2 || (long)width * height > 64_000_000 || rgba.Length != checked(width * height * 4))
+            throw new InvalidDataException("Dimensões ou layout OpenEXR inválidos (limite: 64 megapixels).");
+        int component = channel.Trim().ToUpperInvariant() switch { "R" => 0, "G" => 1, "B" => 2, "A" => 3, _ => throw new ArgumentException("Canal OpenEXR deve ser R, G, B ou A.", nameof(channel)) };
+        var values = new float[checked(width * height)];
+        for (int i = 0; i < values.Length; i++) values[i] = rgba[i * 4 + component];
+        ImportFloatRaster(values, width, height, minRangeMeters, maxRangeMeters, flipY, invert, normalize);
+    }
+
+    private void ImportFloatRaster(float[] values, int width, int height, float minRangeMeters, float maxRangeMeters, bool flipY, bool invert, bool normalize)
+    {
+        if (values.Length != checked(width * height)) throw new InvalidDataException("Quantidade de samples não corresponde às dimensões da imagem.");
+        if (!float.IsFinite(minRangeMeters) || !float.IsFinite(maxRangeMeters) || maxRangeMeters <= minRangeMeters)
+            throw new InvalidDataException("Faixa de altitude inválida.");
+        float sourceMin = float.PositiveInfinity, sourceMax = float.NegativeInfinity;
+        foreach (float value in values)
+        {
+            if (!float.IsFinite(value)) continue;
+            sourceMin = Math.Min(sourceMin, value);
+            sourceMax = Math.Max(sourceMax, value);
+        }
+        if (!float.IsFinite(sourceMin) || !float.IsFinite(sourceMax))
+            throw new InvalidDataException("O mapa contém apenas NaN ou infinito; nenhum valor de elevação utilizável foi encontrado.");
+        float sourceSpan = sourceMax - sourceMin;
+        if (!float.IsFinite(sourceSpan)) throw new InvalidDataException("A faixa dinâmica do mapa excede o intervalo float32 suportado.");
+        float targetSpan = maxRangeMeters - minRangeMeters;
+        for (int i = 0; i < values.Length; i++)
+        {
+            float value = values[i];
+            if (!float.IsFinite(value)) value = sourceMin;
+            float mapped = normalize
+                ? minRangeMeters + (sourceSpan > 1e-20f ? Math.Clamp((value - sourceMin) / sourceSpan, 0f, 1f) : 0f) * targetSpan
+                : Math.Clamp(value, minRangeMeters, maxRangeMeters);
+            if (invert) mapped = minRangeMeters + maxRangeMeters - mapped;
+            values[i] = Math.Clamp(mapped, minRangeMeters, maxRangeMeters);
+        }
+        ApplyResampledSource(values, width, height, flipY);
     }
 
     private void ApplyResampledSource(float[] src, int srcW, int srcH, bool flipY)
@@ -435,6 +549,10 @@ public static class Png16Codec
 
     public static (int Width, int Height, float[] NormalizedGray) ReadGrayNormalizedPng(string filePath)
     {
+        var fileInfo = new FileInfo(filePath);
+        if (!fileInfo.Exists) throw new FileNotFoundException("PNG não encontrado.", filePath);
+        if (fileInfo.Length > 512L * 1024 * 1024)
+            throw new InvalidDataException("PNG excede o limite seguro de 512 MiB para importação não segmentada.");
         var bytes = File.ReadAllBytes(filePath);
         if (bytes.Length < 33 || !bytes.AsSpan(0, 8).SequenceEqual(Signature))
             throw new InvalidDataException("Arquivo não é um PNG válido.");
@@ -472,6 +590,8 @@ public static class Png16Codec
 
         if (width <= 0 || height <= 0 || (bitDepth != 8 && bitDepth != 16))
             throw new NotSupportedException($"PNG não suportado ({width}x{height}, {bitDepth} bits).");
+        if ((long)width * height > 64_000_000)
+            throw new InvalidDataException("PNG excede o limite de 64 megapixels deste importador.");
 
         int channels = colorType switch
         {
@@ -483,10 +603,10 @@ public static class Png16Codec
         };
 
         int bpp = (bitDepth / 8) * channels;
-        int stride = width * bpp;
+        int stride = checked(width * bpp);
         idat.Position = 0;
         using var zlib = new ZLibStream(idat, CompressionMode.Decompress);
-        var raw = new byte[height * (1 + stride)];
+        var raw = new byte[checked(height * (1 + stride))];
         int totalRead = 0;
         while (totalRead < raw.Length)
         {
@@ -494,6 +614,7 @@ public static class Png16Codec
             if (n <= 0) break;
             totalRead += n;
         }
+        if (totalRead != raw.Length) throw new InvalidDataException("Dados PNG truncados ou inválidos.");
 
         var prev = new byte[stride];
         var curr = new byte[stride];

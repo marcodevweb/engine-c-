@@ -18,6 +18,7 @@ public sealed class AssetStoreService
     public const string Ground079sId = "material.ground079s";
     private const long MaxExtractEntryBytes = 256L * 1024L * 1024L;
     private const long MaxTotalExtractBytes = 1024L * 1024L * 1024L;
+    private static readonly object PreviewGenerationLock = new();
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -376,6 +377,23 @@ public sealed class AssetStoreService
     /// Renders a real PBR-lit sphere thumbnail + 8 gallery previews directly from the package's real texture maps.
     /// </summary>
     private List<AssetPreviewItem> GenerateGalleryAndSphereThumbnail(
+        byte[]? colorBytes,
+        byte[]? normalBytes,
+        byte[]? roughBytes,
+        byte[]? aoBytes,
+        byte[]? heightBytes,
+        string thumbOutPath,
+        string prevDir)
+    {
+        // Controllers created by parallel tests can share the process-wide AssetStore root.
+        // Protect the fixed preview filenames from concurrent writers in this process.
+        lock (PreviewGenerationLock)
+        {
+            return GenerateGalleryAndSphereThumbnailCore(colorBytes, normalBytes, roughBytes, aoBytes, heightBytes, thumbOutPath, prevDir);
+        }
+    }
+
+    private List<AssetPreviewItem> GenerateGalleryAndSphereThumbnailCore(
         byte[]? colorBytes,
         byte[]? normalBytes,
         byte[]? roughBytes,

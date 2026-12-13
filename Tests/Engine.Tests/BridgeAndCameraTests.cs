@@ -4,6 +4,7 @@ using Engine.Editor.Bridge;
 using Engine.Graphics;
 using Engine.Input;
 using Engine.ProjectSystem;
+using Engine.Terrain;
 using Xunit;
 
 namespace Engine.Tests;
@@ -140,6 +141,45 @@ public sealed class BridgeAndCameraTests : IDisposable
         Assert.Equal(4, renderer2.UploadedMeshes.Count);
         Assert.Equal(4, renderer2.Renderables.Count);
         Assert.Equal(new Vector3(123f, 45f, 678f), controller2.Camera.Position);
+    }
+
+    [Fact]
+    public async Task ImportCreate_Png16_CreatesTerrainAndPersistsHeightfieldAcrossProjectReload()
+    {
+        string source = Path.Combine(_tempRoot, "source-height.png");
+        ushort[] pixels = [0, 16384, 32768, 65535, 8192, 24576, 40960, 57344, 65535, 49152, 32768, 0];
+        Png16Codec.WriteGray16Png(source, 4, 3, pixels);
+        string catalogPath = Path.Combine(_tempRoot, "catalog-import.json");
+        string projectFile = Path.Combine(_tempRoot, "Imported", "Imported.engineproject");
+
+        using (var controller = new EditorEngineController(new FakeViewportRenderer(), new FakeHostServices(), new InputState(), new EditorCameraController(), new ProjectManager(new ProjectCatalog(catalogPath))))
+        {
+            var created = await controller.HandleRequestJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = "p", type = "projects.create", payload = new { name = "Imported", location = _tempRoot }
+            }));
+            Assert.True(created.Ok, created.Error);
+
+            var imported = await controller.HandleRequestJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = "i", type = "terrain.importCreate", payload = new
+                {
+                    path = source, format = "png", name = "Imported Heightfield", widthMeters = 300f, lengthMeters = 200f,
+                    resolution = 9, minHeightMeters = 0f, maxHeightMeters = 600f, materialName = "Quadriculado Procedural"
+                }
+            }));
+            Assert.True(imported.Ok, imported.Error);
+            await controller.HandleRequestJsonAsync(JsonSerializer.Serialize(new { id = "s", type = "scene.save" }));
+        }
+
+        var renderer = new FakeViewportRenderer();
+        using var reopened = new EditorEngineController(renderer, new FakeHostServices(), new InputState(), new EditorCameraController(), new ProjectManager(new ProjectCatalog(catalogPath)));
+        var opened = await reopened.HandleRequestJsonAsync(JsonSerializer.Serialize(new { id = "o", type = "projects.open", payload = new { projectFilePath = projectFile } }));
+        Assert.True(opened.Ok, opened.Error);
+        Assert.Single(renderer.UploadedMeshes);
+        var mesh = renderer.UploadedMeshes.Values.Single();
+        Assert.Equal(81, mesh.Vertices.Length);
+        Assert.Contains(mesh.Vertices, vertex => vertex.Position.Y > 590f);
     }
 
     [Fact]

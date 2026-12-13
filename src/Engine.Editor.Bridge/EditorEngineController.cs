@@ -43,6 +43,8 @@ public sealed class EditorEngineController : IDisposable
     private readonly ViewportGizmoController _gizmos = new();
     private readonly TerrainEditorController _terrainEditor = new();
     private readonly AssetStoreService _assetStore = new(AppDomain.CurrentDomain.BaseDirectory);
+    private readonly TerrainLibraryService _terrainLibrary = new(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "TerrainLibrary"));
+    private CancellationTokenSource? _terrainLibraryDownloadCts;
     private readonly Dictionary<string, PbrMaterialTuning> _customMaterialPresets = new(StringComparer.OrdinalIgnoreCase);
     private DateTime _lastLandscapeEmitUtc = DateTime.MinValue;
     private FogVolumeComponentData? _copiedFogClipboard;
@@ -147,6 +149,11 @@ public sealed class EditorEngineController : IDisposable
 
                 "terrain.estimate" => EstimateTerrain(req.Payload),
                 "terrain.create" => CreateTerrain(req.Payload),
+                "terrain.importCreate" => ImportCreateTerrain(req.Payload),
+                "terrain.pickHeightmap" => PickTerrainHeightmap(),
+                "terrainLibrary.list" => _terrainLibrary.List(),
+                "terrainLibrary.download" => await DownloadTerrainLibraryAsync(req.Payload).ConfigureAwait(false),
+                "terrainLibrary.cancel" => CancelTerrainLibraryDownload(),
                 "primitive.create" => CreatePrimitive(req.Payload),
 
                 "landscape.getState" => GetLandscapeState(),
@@ -737,6 +744,125 @@ public sealed class EditorEngineController : IDisposable
 
         if (_activeProject is not null) SaveNow(captureThumbnail: true);
         return BuildSceneDto(scene);
+    }
+
+    private object ImportCreateTerrain(JsonElement? payload)
+    {
+        string? path = GetOptionalStringProp(payload, "path");
+        string format = GetStringProp(payload, "format", "auto").ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            const string filter = "Heightmaps suportados (*.png;*.raw;*.r16;*.tif;*.tiff;*.exr)|*.png;*.raw;*.r16;*.tif;*.tiff;*.exr|Todos os suportados|*.png;*.raw;*.r16;*.tif;*.tiff;*.exr";
+            path = _host.PickFile(filter, "Importar heightmap", _activeProject?.ProjectDirectory);
+        }
+        if (string.IsNullOrWhiteSpace(path)) return new { cancelled = true };
+        if (!File.Exists(path)) throw new FileNotFoundException("Heightmap não encontrado.", path);
+
+        string extension = Path.GetExtension(path).ToLowerInvariant();
+        if (format == "auto") format = extension.TrimStart('.');
+        if (format is not ("png" or "raw" or "r16" or "tif" or "tiff" or "exr"))
+            throw new NotSupportedException("Formatos de heightmap não suportados.");
+        if ((extension == ".png" && format != "png") || ((extension is ".raw" or ".r16") && format is not ("raw" or "r16")) || ((extension is ".tif" or ".tiff") && format is not ("tif" or "tiff")) || (extension == ".exr" && format != "exr"))
+            throw new InvalidDataException("O formato escolhido não corresponde à extensão do arquivo.");
+
+        int sourceWidth = GetIntProp(payload, "sourceWidth", 0);
+        int sourceHeight = GetIntProp(payload, "sourceHeight", 0);
+        int resolution = GetIntProp(payload, "resolution", 1025);
+        float width = GetFloatProp(payload, "widthMeters", 2000f);
+        float length = GetFloatProp(payload, "lengthMeters", 2000f);
+        float minHeight = GetFloatProp(payload, "minHeightMeters", -100f);
+        float maxHeight = GetFloatProp(payload, "maxHeightMeters", 400f);
+        bool flipY = GetBoolProp(payload, "flipY", false);
+        bool invert = GetBoolProp(payload, "invert", false);
+        bool bigEndian = GetStringProp(payload, "byteOrder", "little").Equals("big", StringComparison.OrdinalIgnoreCase);
+        if (!float.IsFinite(minHeight) || !float.IsFinite(maxHeight) || maxHeight <= minHeight || minHeight < -500f || maxHeight > TerrainGenerator.MaxAllowedHeightMeters)
+            throw new InvalidDataException($"A faixa de altura deve ser finita, crescente e estar entre -500 m e {TerrainGenerator.MaxAllowedHeightMeters} m.");
+        if (format is "raw" or "r16" && (sourceWidth < 2 || sourceHeight < 2))
+            throw new InvalidDataException("Para RAW/R16 informe largura e altura em amostras; o arquivo não possui cabeçalho.");
+
+        var req = new TerrainCreationRequest(
+            GetStringProp(payload, "name", Path.GetFileNameWithoutExtension(path)), width, length,
+            resolution, Math.Clamp(maxHeight, 1f, TerrainGenerator.MaxAllowedHeightMeters),
+            GetStringProp(payload, "materialName", "Quadriculado Procedural"),
+            GetFloatProp(payload, "tileSizeMeters", 8f), AllowChunkedHighResolution: true);
+        var estimate = TerrainGenerator.ValidateAndEstimate(req);
+        if (!estimate.IsValid) throw new InvalidOperationException(estimate.ValidationError ?? "Parâmetros de terreno inválidos.");
+
+        var heightmap = new TerrainHeightmap(resolution, width, length, minHeight, maxHeight);
+        if (format == "png") heightmap.ImportPng(path, minHeight, maxHeight, flipY, invert);
+        else if (format is "raw" or "r16") heightmap.ImportRaw16(path, sourceWidth, sourceHeight, minHeight, maxHeight, flipY, invert, bigEndian);
+        else if (format is "tif" or "tiff") heightmap.ImportTiff(path, minHeight, maxHeight, flipY, invert, GetBoolProp(payload, "normalize", true));
+        else heightmap.ImportExr(path, minHeight, maxHeight, GetStringProp(payload, "exrChannel", "R"), flipY, invert, GetBoolProp(payload, "normalize", true));
+        heightmap.CaptureAsOriginal();
+
+        SceneDocument scene;
+        lock (_sceneLock)
+        {
+            scene = CurrentSceneLocked ?? throw new InvalidOperationException("Nenhuma cena aberta.");
+            PushUndoSnapshotLocked(coalesce: false);
+            var terrain = new TerrainComponentData
+            {
+                WidthMeters = width, LengthMeters = length, Resolution = resolution,
+                MinHeightMeters = minHeight, MaxHeightMeters = maxHeight, ChunkSizeQuads = 64,
+                MaterialName = req.MaterialName, TileSizeMeters = Math.Clamp(req.TileSizeMeters, 0.25f, 256f)
+            };
+            terrain.HeightmapRelativePath = Path.Combine("Heightmaps", $"{Guid.NewGuid():N}.heightmap").Replace('\\', '/');
+            terrain.OriginalHeightmapRelativePath = terrain.HeightmapRelativePath;
+            var entity = new SceneEntity
+            {
+                Id = Guid.NewGuid().ToString("N"), Name = req.Name, Kind = EntityKind.Terrain,
+                Visible = true, Transform = new TransformData(), Terrain = terrain
+            };
+            scene.Entities.Add(entity);
+            scene.SelectedEntityId = entity.Id;
+            var data = _terrainEditor.EnsureTerrainData(entity, _activeProject?.ProjectDirectory);
+            _terrainEditor.ReplaceTerrainHeightmap(entity.Id, heightmap);
+            data.MarkAllDirty();
+            _terrainEditor.NotifyHeightmapEdited();
+            float radius = MathF.Sqrt(width * width + length * length) * 0.32f;
+            _camera.FrameTarget(entity.Transform.Position, Math.Clamp(radius, 40f, 1200f));
+            SyncCameraToSceneLocked();
+            SyncRenderablesLocked();
+            EmitLandscapeState();
+        }
+        if (_activeProject is not null) SaveNow(captureThumbnail: true);
+        return BuildSceneDto(scene);
+    }
+
+    private object PickTerrainHeightmap()
+    {
+        var path = _host.PickFile(
+            "Heightmaps suportados (*.png;*.raw;*.r16;*.tif;*.tiff;*.exr)|*.png;*.raw;*.r16;*.tif;*.tiff;*.exr|Todos os suportados|*.png;*.raw;*.r16;*.tif;*.tiff;*.exr",
+            "Selecionar heightmap", _activeProject?.ProjectDirectory);
+        return new { path };
+    }
+
+    private async Task<object> DownloadTerrainLibraryAsync(JsonElement? payload)
+    {
+        string id = GetStringProp(payload, "assetId");
+        if (string.IsNullOrWhiteSpace(id)) throw new InvalidDataException("Selecione um terreno do catálogo.");
+        _terrainLibraryDownloadCts?.Cancel();
+        _terrainLibraryDownloadCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _terrainLibraryDownloadCts = cts;
+        var progress = new Progress<TerrainDownloadProgress>(p => EmitEvent("terrainLibrary.downloadProgress", p));
+        try
+        {
+            var result = await _terrainLibrary.DownloadAsync(id, progress, cts.Token).ConfigureAwait(false);
+            EmitEvent("terrainLibrary.downloadFinished", result);
+            return result;
+        }
+        finally
+        {
+            if (ReferenceEquals(_terrainLibraryDownloadCts, cts)) _terrainLibraryDownloadCts = null;
+            cts.Dispose();
+        }
+    }
+
+    private object CancelTerrainLibraryDownload()
+    {
+        _terrainLibraryDownloadCts?.Cancel();
+        return new { success = true };
     }
 
     private object CreatePrimitive(JsonElement? payload)
