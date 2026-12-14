@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Text;
 using BitMiracle.LibTiff.Classic;
 using TinyEXR;
+using TinyEXR.IO;
 
 namespace Engine.Terrain;
 
@@ -431,6 +432,24 @@ public sealed class TerrainHeightmap : ITerrainCollisionQuery
 
     public void ImportExr(string filePath, float minRangeMeters, float maxRangeMeters, string channel = "R", bool flipY = false, bool invert = false, bool normalize = true)
     {
+        using var stream = File.OpenRead(filePath);
+        using var source = new StreamDataSource(stream, leaveOpen: true);
+        using var reader = ExrReader.OpenSource(source, new ReaderOptions());
+        var headerResult = reader.ParseHeader();
+        if (!headerResult.IsSuccess || reader.NumParts == 0)
+            throw new InvalidDataException($"OpenEXR não contém um cabeçalho válido: {headerResult.Status}.", headerResult.Error);
+
+        var header = reader.GetHeader(0);
+        long sourceWidth = header.DataWindow.Width;
+        long sourceHeight = header.DataWindow.Height;
+        if (sourceWidth < 2 || sourceHeight < 2 || sourceWidth > int.MaxValue || sourceHeight > int.MaxValue)
+            throw new InvalidDataException("Dimensões OpenEXR inválidas ou fora do intervalo suportado.");
+        if (sourceWidth * sourceHeight > 70_000_000)
+        {
+            ImportLargeScanlineExr(reader, header, minRangeMeters, maxRangeMeters, channel, flipY, invert, normalize);
+            return;
+        }
+
         ExrResult result = Exr.LoadEXR(filePath, out float[] rgba, out int width, out int height);
         if (result != ExrResult.Success) throw new InvalidDataException($"OpenEXR falhou ao decodificar o arquivo: {result}.");
         if (width < 2 || height < 2 || (long)width * height > 70_000_000 || rgba.Length != checked(width * height * 4))
@@ -439,6 +458,130 @@ public sealed class TerrainHeightmap : ITerrainCollisionQuery
         var values = new float[checked(width * height)];
         for (int i = 0; i < values.Length; i++) values[i] = rgba[i * 4 + component];
         ImportFloatRaster(values, width, height, minRangeMeters, maxRangeMeters, flipY, invert, normalize);
+    }
+
+    private void ImportLargeScanlineExr(ExrReader reader, Header header, float minRangeMeters, float maxRangeMeters, string requestedChannel, bool flipY, bool invert, bool normalize)
+    {
+        if (header.PartType != PartType.Scanline || header.IsDeep)
+            throw new NotSupportedException("Heightmaps OpenEXR acima de 70 megapixels precisam usar scanlines planas; este arquivo usa tiled/deep data.");
+        if (!float.IsFinite(minRangeMeters) || !float.IsFinite(maxRangeMeters) || maxRangeMeters <= minRangeMeters)
+            throw new InvalidDataException("Faixa de altitude inválida.");
+
+        var window = header.DataWindow;
+        int sourceWidth = checked((int)window.Width);
+        int sourceHeight = checked((int)window.Height);
+        Channel selected = header.Channels.FirstOrDefault(c => string.Equals(c.Name, requestedChannel, StringComparison.OrdinalIgnoreCase))
+            ?? (header.Channels.Count == 1 ? header.Channels[0] : throw new InvalidDataException($"Canal '{requestedChannel}' não existe no OpenEXR."));
+        if (selected.XSampling != 1 || selected.YSampling != 1)
+            throw new NotSupportedException("Heightmaps OpenEXR grandes precisam ter amostragem de canal 1×1.");
+
+        int bytesPerSample = selected.PixelType switch
+        {
+            PixelType.Half => 2,
+            PixelType.Float or PixelType.UInt => 4,
+            _ => throw new NotSupportedException($"Tipo de canal OpenEXR não suportado: {selected.PixelType}.")
+        };
+        float sourceMin = float.PositiveInfinity;
+        float sourceMax = float.NegativeInfinity;
+        var sampledRows = new bool[Resolution];
+        int nextY = window.MinY;
+        const int scanlineBatch = 32;
+
+        while (nextY <= window.MaxY)
+        {
+            int lineCount = Math.Min(scanlineBatch + 1, window.MaxY - nextY + 1);
+            var decoded = reader.ReadScanlines(0, nextY, lineCount);
+            if (!decoded.IsSuccess)
+                throw new InvalidDataException($"OpenEXR falhou ao decodificar scanlines em Y={nextY}: {decoded.Status}.", decoded.Error);
+
+            Part part = decoded.Value ?? throw new InvalidDataException("OpenEXR retornou sucesso sem um bloco de dados.");
+            PartLevel level = part.GetLevel(0, 0);
+            Box2i region = level.Region;
+            int rows = checked((int)region.Height);
+            int width = checked((int)region.Width);
+            if (width != sourceWidth || rows < 1 || region.MinY > nextY || region.MaxY < nextY)
+                throw new InvalidDataException("OpenEXR retornou um bloco de scanlines com dimensões inesperadas.");
+
+            ReadOnlySpan<byte> data = level.GetChannel(selected.Name).Data;
+            int expectedSamples = checked(width * rows);
+            if (data.Length != checked(expectedSamples * bytesPerSample))
+                throw new InvalidDataException("Os bytes do canal OpenEXR não correspondem à região de scanlines.");
+
+            for (int i = 0; i < expectedSamples; i++)
+            {
+                float value = ReadExrSample(data, selected.PixelType, i);
+                if (!float.IsFinite(value)) continue;
+                sourceMin = Math.Min(sourceMin, value);
+                sourceMax = Math.Max(sourceMax, value);
+            }
+
+            for (int outputY = 0; outputY < Resolution; outputY++)
+            {
+                int sampleY = flipY ? Resolution - 1 - outputY : outputY;
+                float sourceY = sampleY * (sourceHeight - 1f) / (Resolution - 1f);
+                int y0 = window.MinY + (int)MathF.Floor(sourceY);
+                int y1 = Math.Min(y0 + 1, window.MaxY);
+                if (y0 < region.MinY || y1 > region.MaxY) continue;
+                int row0 = y0 - region.MinY;
+                int row1 = y1 - region.MinY;
+                float fy = sourceY - MathF.Floor(sourceY);
+
+                for (int outputX = 0; outputX < Resolution; outputX++)
+                {
+                    float sourceX = outputX * (sourceWidth - 1f) / (Resolution - 1f);
+                    int x0 = (int)MathF.Floor(sourceX);
+                    int x1 = Math.Min(x0 + 1, sourceWidth - 1);
+                    float fx = sourceX - x0;
+                    float a = ReadExrSample(data, selected.PixelType, row0 * width + x0);
+                    float b = ReadExrSample(data, selected.PixelType, row0 * width + x1);
+                    float c = ReadExrSample(data, selected.PixelType, row1 * width + x0);
+                    float d = ReadExrSample(data, selected.PixelType, row1 * width + x1);
+                    if (!float.IsFinite(a)) a = 0f;
+                    if (!float.IsFinite(b)) b = 0f;
+                    if (!float.IsFinite(c)) c = 0f;
+                    if (!float.IsFinite(d)) d = 0f;
+                    float top = a + (b - a) * fx;
+                    float bottom = c + (d - c) * fx;
+                    Heights[outputY * Resolution + outputX] = top + (bottom - top) * fy;
+                }
+                sampledRows[outputY] = true;
+            }
+
+            if (region.MaxY >= window.MaxY) break;
+            int advancedY = region.MaxY;
+            if (advancedY <= nextY) throw new InvalidDataException("Leitura OpenEXR não avançou para o próximo bloco de scanlines.");
+            nextY = advancedY;
+        }
+
+        if (!float.IsFinite(sourceMin) || !float.IsFinite(sourceMax))
+            throw new InvalidDataException("OpenEXR não contém amostras de altura finitas.");
+        if (sampledRows.Any(sampled => !sampled))
+            throw new InvalidDataException("OpenEXR não forneceu scanlines suficientes para reamostrar o heightmap.");
+
+        float sourceSpan = sourceMax - sourceMin;
+        if (!float.IsFinite(sourceSpan)) throw new InvalidDataException("A faixa dinâmica OpenEXR excede o intervalo float32.");
+        float targetSpan = maxRangeMeters - minRangeMeters;
+        for (int i = 0; i < Heights.Length; i++)
+        {
+            float value = Heights[i];
+            if (!float.IsFinite(value)) value = sourceMin;
+            float mapped = normalize
+                ? minRangeMeters + (sourceSpan > 1e-20f ? Math.Clamp((value - sourceMin) / sourceSpan, 0f, 1f) : 0f) * targetSpan
+                : Math.Clamp(value, minRangeMeters, maxRangeMeters);
+            if (invert) mapped = minRangeMeters + maxRangeMeters - mapped;
+            Heights[i] = Math.Clamp(mapped, minRangeMeters, maxRangeMeters);
+        }
+    }
+
+    private static float ReadExrSample(ReadOnlySpan<byte> data, PixelType type, int sampleIndex)
+    {
+        return type switch
+        {
+            PixelType.Half => (float)BitConverter.UInt16BitsToHalf(BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(checked(sampleIndex * 2), 2))),
+            PixelType.Float => BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(data.Slice(checked(sampleIndex * 4), 4))),
+            PixelType.UInt => BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(checked(sampleIndex * 4), 4)),
+            _ => throw new NotSupportedException($"Tipo de canal OpenEXR não suportado: {type}.")
+        };
     }
 
     private void ImportFloatRaster(float[] values, int width, int height, float minRangeMeters, float maxRangeMeters, bool flipY, bool invert, bool normalize)

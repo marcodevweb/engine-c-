@@ -872,8 +872,8 @@ public sealed class EditorEngineController : IDisposable
         var raster = root.GetProperty("raster");
         int sourceWidth = raster.GetProperty("width").GetInt32();
         int sourceHeight = raster.GetProperty("height").GetInt32();
-        if (sourceWidth < 2 || sourceHeight < 2 || (long)sourceWidth * sourceHeight > 70_000_000)
-            throw new NotSupportedException($"A prévia não consegue decodificar {sourceWidth}×{sourceHeight} amostras neste limite de memória.");
+        if (sourceWidth < 2 || sourceHeight < 2 || (long)sourceWidth * sourceHeight > 268_435_456)
+            throw new NotSupportedException($"A prévia aceita até 268 megapixels; este mapa tem {sourceWidth}×{sourceHeight} amostras.");
         string relative = root.GetProperty("heightmap").GetString() ?? throw new InvalidDataException("Manifest sem heightmap.");
         string source = Path.GetFullPath(Path.Combine(install, relative));
         (float width, float maxHeight) = entry.Id switch

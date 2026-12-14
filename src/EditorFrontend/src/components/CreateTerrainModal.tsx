@@ -15,6 +15,7 @@ const SIZE_PRESETS = [
   { id: 'custom', label: 'Personalizado', w: 0, l: 0 },
 ]
 const RESOLUTIONS = [33, 65, 129, 257, 513, 1025, 2049, 4097]
+const HEIGHTMAP_EXTENSIONS = new Set(['png', 'raw', 'r16', 'tif', 'tiff', 'exr'])
 type Mode = 'empty' | 'import' | 'library'
 type TerrainLibraryItem = { id: string; name: string; description: string; category: string; resolution: number; formats: string[]; sourceUrl: string; downloadUrl: string; thumbnailUrl: string; downloadBytes: number | null; complementaryMaps: string[]; recommendedPresets: string[]; isInstalled: boolean; installedPath: string | null }
 
@@ -82,6 +83,7 @@ export function CreateTerrainModal() {
 
   const extension = useMemo(() => path.split('.').pop()?.toLowerCase() ?? '', [path])
   const isRaw = extension === 'raw' || extension === 'r16'
+  const hasSupportedHeightmapFile = HEIGHTMAP_EXTENSIONS.has(extension)
   const maxDim = Math.max(widthMeters, lengthMeters, 1)
   const previewW = Math.max(70, Math.round((widthMeters / maxDim) * 220))
   const previewH = Math.max(56, Math.round((lengthMeters / maxDim) * 150))
@@ -95,8 +97,10 @@ export function CreateTerrainModal() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (estimate && !estimate.isValid) return
-    if (mode === 'import' && !path.trim()) { setError('Selecione um arquivo de elevação suportado.'); return }
-    if (mode === 'library' && !path.trim()) { setError('Baixe um heightmap antes de importar.'); return }
+    if ((mode === 'import' || mode === 'library') && !hasSupportedHeightmapFile) {
+      setError('Selecione o arquivo heightmap (.png, .exr, .tif, .tiff, .raw ou .r16), não a pasta Installed.')
+      return
+    }
     setSubmitting(true); setError(null)
     try {
       if (mode === 'empty') {
@@ -112,7 +116,7 @@ export function CreateTerrainModal() {
   }
 
   const downloadSelected = async (item: TerrainLibraryItem) => {
-    setSelectedLibrary(item); setError(null); setDownloadId(item.id); setDownloadProgress({ received: 0, total: null })
+    setSelectedLibrary(item); setPath(''); setError(null); setDownloadId(item.id); setDownloadProgress({ received: 0, total: null })
     try {
       const result = await engineBridge.sendRequest<{ installed: boolean; heightmapPath: string }>('terrainLibrary.download', { assetId: item.id })
       if (!result.installed || !result.heightmapPath) throw new Error('Download terminou sem um heightmap válido.')
@@ -225,7 +229,7 @@ export function CreateTerrainModal() {
                   <div className="grid grid-cols-2 gap-2.5"><div><label className={label}>Resolução alvo</label><select value={resolution} onChange={(e) => setResolution(Number(e.target.value))} className={input}>{RESOLUTIONS.map((r) => <option key={r} value={r}>{r} × {r} · {(r * r).toLocaleString('pt-BR')} amostras</option>)}</select></div><div><label className={label}>Material base</label><select value={materialName} onChange={(e) => setMaterialName(e.target.value)} className={input}><option value="Quadriculado Procedural">Quadriculado Procedural</option></select></div></div>
                   <div className="grid grid-cols-2 gap-2.5"><div><label className={label}>Altura máxima (m)</label><input type="number" min={1} max={4000} value={maxHeightMeters} onChange={(e) => setMaxHeightMeters(Number(e.target.value) || 1)} className={input} /></div><div><label className={label}>Escala do material (m)</label><input type="number" min={0.5} max={128} step={0.5} value={tileSizeMeters} onChange={(e) => setTileSizeMeters(Number(e.target.value) || 1)} className={input} /></div></div>
                   {(error || (estimate && !estimate.isValid)) && <div className="flex items-start gap-2 rounded-md border border-red-400/20 bg-red-500/10 px-3 py-2 text-[11px] text-red-200"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{error || estimate?.validationError}</span></div>}
-                  <footer className="flex justify-end gap-2 border-t border-white/[0.08] pt-3"><button type="button" onClick={() => setModal('none')} className="h-8 rounded-md border border-white/[0.1] px-3 text-[11px] text-[#AAB3B8] hover:bg-white/[0.05]">Cancelar</button><button type="submit" disabled={submitting || Boolean(estimate && !estimate.isValid)} className="h-8 rounded-md bg-[#6EB39F] px-4 text-[11px] font-semibold text-[#10201B] hover:bg-[#82C8B1] disabled:opacity-45">{submitting ? 'Processando…' : mode === 'empty' ? 'Criar terreno' : 'Importar e criar'}</button></footer>
+                  <footer className="flex justify-end gap-2 border-t border-white/[0.08] pt-3"><button type="button" onClick={() => setModal('none')} className="h-8 rounded-md border border-white/[0.1] px-3 text-[11px] text-[#AAB3B8] hover:bg-white/[0.05]">Cancelar</button><button type="submit" disabled={submitting || Boolean(estimate && !estimate.isValid) || ((mode === 'import' || mode === 'library') && !hasSupportedHeightmapFile)} className="h-8 rounded-md bg-[#6EB39F] px-4 text-[11px] font-semibold text-[#10201B] hover:bg-[#82C8B1] disabled:opacity-45">{submitting ? 'Processando…' : mode === 'empty' ? 'Criar terreno' : 'Importar e criar'}</button></footer>
                 </form>
 
                 <aside className="border-t border-white/[0.08] bg-[#14191D] p-5 lg:border-l lg:border-t-0">

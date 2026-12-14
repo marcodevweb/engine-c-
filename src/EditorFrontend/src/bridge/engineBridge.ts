@@ -101,7 +101,7 @@ class EngineBridgeClient {
     }
   }
 
-  public sendRequest<T = unknown>(type: string, payload?: unknown): Promise<T> {
+  public sendRequest<T = unknown>(type: string, payload?: unknown, timeoutMs?: number): Promise<T> {
     this.init()
 
     if (!window.chrome?.webview) {
@@ -110,10 +110,11 @@ class EngineBridgeClient {
 
     const id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
     return new Promise<T>((resolve, reject) => {
+      const timeout = timeoutMs ?? (type === 'terrainLibrary.download' || type === 'terrain.importCreate' ? 30 * 60_000 : type === 'terrainLibrary.preview' ? 90_000 : 15_000)
       const timer = window.setTimeout(() => {
         this.pending.delete(id)
         reject(new Error(`Timeout aguardando resposta para '${type}'.`))
-      }, 15000)
+      }, timeout)
 
       this.pending.set(id, {
         resolve: resolve as (v: unknown) => void,
