@@ -433,8 +433,8 @@ public sealed class TerrainHeightmap : ITerrainCollisionQuery
     {
         ExrResult result = Exr.LoadEXR(filePath, out float[] rgba, out int width, out int height);
         if (result != ExrResult.Success) throw new InvalidDataException($"OpenEXR falhou ao decodificar o arquivo: {result}.");
-        if (width < 2 || height < 2 || (long)width * height > 64_000_000 || rgba.Length != checked(width * height * 4))
-            throw new InvalidDataException("Dimensões ou layout OpenEXR inválidos (limite: 64 megapixels).");
+        if (width < 2 || height < 2 || (long)width * height > 70_000_000 || rgba.Length != checked(width * height * 4))
+            throw new InvalidDataException("Dimensões ou layout OpenEXR inválidos (limite: 70 megapixels).");
         int component = channel.Trim().ToUpperInvariant() switch { "R" => 0, "G" => 1, "B" => 2, "A" => 3, _ => throw new ArgumentException("Canal OpenEXR deve ser R, G, B ou A.", nameof(channel)) };
         var values = new float[checked(width * height)];
         for (int i = 0; i < values.Length; i++) values[i] = rgba[i * 4 + component];

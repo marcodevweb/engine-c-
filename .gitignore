@@ -40,6 +40,7 @@ src/EditorFrontend/tsconfig.tsbuildinfo
 # Keep directory structure markers if needed, ignore generated projects/screenshots only if temporary
 # Note: Validation screenshots and Documentation are tracked.
 Projects/*
+Assets/TerrainLibrary/Installed/**
 !Projects/.gitkeep
 Logs/*
 !Logs/.gitkeep

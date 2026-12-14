@@ -1,0 +1,108 @@
+{
+  "generatedUtc": "2026-12-14T00:43:18.6406977Z",
+  "gpu": "NVIDIA GeForce GTX 1650",
+  "width": 1920,
+  "height": 1080,
+  "results": [
+    {
+      "id": "mountain-range-8k",
+      "success": true,
+      "source": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Assets\\TerrainLibrary\\Installed\\mountain-range-8k\\Mountain Range 8k Height Map\\Mountain Range Height Map EXR.exr",
+      "sourceWidth": 8192,
+      "sourceHeight": 8192,
+      "targetResolution": 1025,
+      "maxHeight": 1400,
+      "gpu": "NVIDIA GeForce GTX 1650"
+    },
+    {
+      "id": "rocky-peaks-4k",
+      "success": true,
+      "source": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Assets\\TerrainLibrary\\Installed\\rocky-peaks-4k\\Rugged Terrain with Rocky Peaks\\Rugged Terrain with Rocky Peaks Height Map EXR.exr",
+      "sourceWidth": 4097,
+      "sourceHeight": 4097,
+      "targetResolution": 1025,
+      "maxHeight": 900,
+      "gpu": "NVIDIA GeForce GTX 1650"
+    },
+    {
+      "id": "rugged-rivers-4k",
+      "success": true,
+      "source": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Assets\\TerrainLibrary\\Installed\\rugged-rivers-4k\\Rugged Terrain with Rivers\\Rugged Terrain Height Map EXR.exr",
+      "sourceWidth": 4096,
+      "sourceHeight": 4096,
+      "targetResolution": 1025,
+      "maxHeight": 650,
+      "gpu": "NVIDIA GeForce GTX 1650"
+    },
+    {
+      "id": "grand-mountain-4k",
+      "success": true,
+      "source": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Assets\\TerrainLibrary\\Installed\\grand-mountain-4k\\Grand Mountain Height Map Shared\\Height Map EXR.exr",
+      "sourceWidth": 4096,
+      "sourceHeight": 4096,
+      "targetResolution": 1025,
+      "maxHeight": 800,
+      "gpu": "NVIDIA GeForce GTX 1650"
+    },
+    {
+      "id": "canyon-river-4k",
+      "success": true,
+      "source": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Assets\\TerrainLibrary\\Installed\\canyon-river-4k\\Canyon Height Maps\\Canyon Height Map EXR.exr",
+      "sourceWidth": 4096,
+      "sourceHeight": 4096,
+      "targetResolution": 1025,
+      "maxHeight": 500,
+      "gpu": "NVIDIA GeForce GTX 1650"
+    },
+    {
+      "id": "rocky-land-rivers-2k",
+      "success": true,
+      "source": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Assets\\TerrainLibrary\\Installed\\rocky-land-rivers-2k\\Rocky Land and Rivers\\Height Map EXR.exr",
+      "sourceWidth": 2048,
+      "sourceHeight": 2048,
+      "targetResolution": 1025,
+      "maxHeight": 400,
+      "gpu": "NVIDIA GeForce GTX 1650"
+    },
+    {
+      "id": "dark-alien-2k",
+      "success": true,
+      "source": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Assets\\TerrainLibrary\\Installed\\dark-alien-2k\\Height Map.exr",
+      "sourceWidth": 2048,
+      "sourceHeight": 2048,
+      "targetResolution": 1025,
+      "maxHeight": 600,
+      "gpu": "NVIDIA GeForce GTX 1650"
+    },
+    {
+      "id": "great-lakes-2k",
+      "success": true,
+      "source": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Assets\\TerrainLibrary\\Installed\\great-lakes-2k\\Height Map.exr",
+      "sourceWidth": 2048,
+      "sourceHeight": 2048,
+      "targetResolution": 1025,
+      "maxHeight": 200,
+      "gpu": "NVIDIA GeForce GTX 1650"
+    },
+    {
+      "id": "ridge-1025",
+      "success": true,
+      "source": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Assets\\TerrainLibrary\\Installed\\ridge-1025\\Ridge Through Terrain Height Map.png",
+      "sourceWidth": 1025,
+      "sourceHeight": 1025,
+      "targetResolution": 1025,
+      "maxHeight": 250,
+      "gpu": "NVIDIA GeForce GTX 1650"
+    },
+    {
+      "id": "rolling-hills-1025",
+      "success": true,
+      "source": "C:\\Users\\Cliente Xpert\\Downloads\\engine c#\\Assets\\TerrainLibrary\\Installed\\rolling-hills-1025\\Rolling Hills Height Map 1k\\Rolling Hills Height Map.png",
+      "sourceWidth": 1025,
+      "sourceHeight": 1025,
+      "targetResolution": 1025,
+      "maxHeight": 150,
+      "gpu": "NVIDIA GeForce GTX 1650"
+    }
+  ]
+}

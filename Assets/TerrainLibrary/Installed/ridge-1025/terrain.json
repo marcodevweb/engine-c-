@@ -1,6 +1,38 @@
 {
+  "schemaVersion": 2,
   "id": "ridge-1025",
   "source": "https://www.motionforgepictures.com/height-maps/",
-  "downloadedUtc": "2026-12-13T22:15:48.0970869Z",
-  "heightmap": "Ridge Through Terrain.png"
+  "downloadedUtc": "2026-12-14T00:53:36.8349233Z",
+  "heightmap": "Ridge Through Terrain Height Map.png",
+  "raster": {
+    "width": 1025,
+    "height": 1025,
+    "bitsPerChannel": 16,
+    "format": "PNG",
+    "channelType": "grayscale"
+  },
+  "maps": [
+    {
+      "path": "Ridge Through Terrain Height Map.png",
+      "role": "height",
+      "metadata": {
+        "width": 1025,
+        "height": 1025,
+        "bitsPerChannel": 16,
+        "format": "PNG",
+        "channelType": "grayscale"
+      }
+    },
+    {
+      "path": "Small Ridge Featured Image.jpg",
+      "role": "thumbnail",
+      "metadata": {
+        "width": 847,
+        "height": 554,
+        "bitsPerChannel": 8,
+        "format": "JPEG",
+        "channelType": "color"
+      }
+    }
+  ]
 }

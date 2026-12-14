@@ -10,6 +10,25 @@ internal static class Program
         EnginePaths.EnsureBaseDirectories();
         EngineLogger.Initialize();
 
+        int terrainCaptureIndex = Array.FindIndex(args, a => string.Equals(a, "--capture-terrain-library", StringComparison.OrdinalIgnoreCase));
+        if (terrainCaptureIndex >= 0)
+        {
+            string libraryRoot = terrainCaptureIndex + 1 < args.Length
+                ? Path.GetFullPath(args[terrainCaptureIndex + 1])
+                : Path.Combine(EnginePaths.RootDirectory, "Assets", "TerrainLibrary");
+            string outputRoot = terrainCaptureIndex + 2 < args.Length
+                ? Path.GetFullPath(args[terrainCaptureIndex + 2])
+                : Path.Combine(EnginePaths.RootDirectory, "Screenshots", "TerrainCreator", "V1", "Viewport3D");
+            int width = 1920, height = 1080;
+            int terrainResolutionIndex = Array.FindIndex(args, a => string.Equals(a, "--resolution", StringComparison.OrdinalIgnoreCase));
+            if (terrainResolutionIndex >= 0 && terrainResolutionIndex + 1 < args.Length)
+            {
+                var parts = args[terrainResolutionIndex + 1].Split('x', 'X');
+                if (parts.Length == 2 && int.TryParse(parts[0], out int w) && int.TryParse(parts[1], out int h)) { width = w; height = h; }
+            }
+            return PbrV34ValidationRunner.RunTerrainLibraryCaptures(libraryRoot, outputRoot, width, height);
+        }
+
         if (args.Contains("--benchmark", StringComparer.OrdinalIgnoreCase))
         {
             return BenchmarkRunner.Run();

@@ -153,6 +153,7 @@ public sealed class EditorEngineController : IDisposable
                 "terrain.pickHeightmap" => PickTerrainHeightmap(),
                 "terrainLibrary.list" => _terrainLibrary.List(),
                 "terrainLibrary.download" => await DownloadTerrainLibraryAsync(req.Payload).ConfigureAwait(false),
+                "terrainLibrary.preview" => await PreviewTerrainLibraryAsync(req.Payload).ConfigureAwait(false),
                 "terrainLibrary.cancel" => CancelTerrainLibraryDownload(),
                 "primitive.create" => CreatePrimitive(req.Payload),
 
@@ -856,6 +857,109 @@ public sealed class EditorEngineController : IDisposable
         {
             if (ReferenceEquals(_terrainLibraryDownloadCts, cts)) _terrainLibraryDownloadCts = null;
             cts.Dispose();
+        }
+    }
+
+    private async Task<object> PreviewTerrainLibraryAsync(JsonElement? payload)
+    {
+        string id = GetStringProp(payload, "assetId");
+        var entry = _terrainLibrary.List().FirstOrDefault(x => x.Id == id && x.IsInstalled)
+            ?? throw new InvalidOperationException("Baixe o heightmap antes de pedir a prévia 3D.");
+        string install = Path.Combine(_terrainLibrary.RootDirectory, "Installed", entry.Id);
+        string manifestPath = Path.Combine(install, "terrain.json");
+        using var manifest = JsonDocument.Parse(await File.ReadAllTextAsync(manifestPath).ConfigureAwait(false));
+        var root = manifest.RootElement;
+        var raster = root.GetProperty("raster");
+        int sourceWidth = raster.GetProperty("width").GetInt32();
+        int sourceHeight = raster.GetProperty("height").GetInt32();
+        if (sourceWidth < 2 || sourceHeight < 2 || (long)sourceWidth * sourceHeight > 70_000_000)
+            throw new NotSupportedException($"A prévia não consegue decodificar {sourceWidth}×{sourceHeight} amostras neste limite de memória.");
+        string relative = root.GetProperty("heightmap").GetString() ?? throw new InvalidDataException("Manifest sem heightmap.");
+        string source = Path.GetFullPath(Path.Combine(install, relative));
+        (float width, float maxHeight) = entry.Id switch
+        {
+            "mountain-range-8k" => (8000f, 1400f), "rocky-peaks-4k" => (4000f, 900f), "rugged-rivers-4k" => (4000f, 650f),
+            "grand-mountain-4k" => (4000f, 800f), "canyon-river-4k" => (4000f, 500f), "rocky-land-rivers-2k" => (3000f, 400f),
+            "dark-alien-2k" => (3000f, 600f), "great-lakes-2k" => (4000f, 200f), "ridge-1025" => (2000f, 250f),
+            "rolling-hills-1025" => (2000f, 150f), _ => (2000f, 400f)
+        };
+        var heightmap = new TerrainHeightmap(513, width, width, 0f, maxHeight);
+        switch (Path.GetExtension(source).ToLowerInvariant())
+        {
+            case ".png": heightmap.ImportPng(source, 0f, maxHeight, normalize: true); break;
+            case ".exr": heightmap.ImportExr(source, 0f, maxHeight, "R", normalize: true); break;
+            case ".tif": case ".tiff": heightmap.ImportTiff(source, 0f, maxHeight, normalize: true); break;
+            default: throw new NotSupportedException("O heightmap instalado usa um formato não suportado para preview.");
+        }
+        var terrain = new TerrainData("terrain-preview-" + Guid.NewGuid().ToString("N"), heightmap, 64);
+        var meshes = terrain.CollectChunkUpdates(Vector3.Zero, forceAll: true).ToArray();
+        string capturePath = Path.Combine(Path.GetTempPath(), $"engine-terrain-preview-{Guid.NewGuid():N}.png");
+        var captured = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Vector3 oldCameraPosition;
+        float oldYaw, oldPitch;
+        SceneDocument scene;
+        lock (_sceneLock)
+        {
+            scene = CurrentSceneLocked ?? throw new InvalidOperationException("Abra um projeto ou cena antes de visualizar um terreno.");
+            oldCameraPosition = _camera.Position; oldYaw = _camera.YawDegrees; oldPitch = _camera.PitchDegrees;
+            foreach (var mesh in meshes) _renderer.UploadOrUpdateMesh(mesh.Id, mesh);
+            _renderer.UploadTerrainCurvatureMap(TerrainMaterialDistribution.BuildGpuCurvatureTexture(heightmap, 128), 128);
+            float extent = width * 0.5f;
+            var cameraPosition = new Vector3(0f, maxHeight + Math.Max(100f, extent * 0.15f), extent * 0.25f);
+            var target = new Vector3(0f, heightmap.SampleHeight(0f, 0f), 0f);
+            var forward = Vector3.Normalize(target - cameraPosition);
+            _camera.Position = cameraPosition;
+            _camera.YawDegrees = Engine.Mathematics.CoordinateSystem.RadiansToDegrees(MathF.Atan2(forward.Z, forward.X));
+            _camera.PitchDegrees = Engine.Mathematics.CoordinateSystem.RadiansToDegrees(MathF.Asin(Math.Clamp(forward.Y, -1f, 1f)));
+            var view = Engine.Mathematics.CoordinateSystem.CreateLookAtRH(cameraPosition, target, Vector3.UnitY);
+            var projection = _camera.GetProjectionMatrix(_lastViewportW / (float)Math.Max(_lastViewportH, 1));
+            _renderer.SetCamera(view, projection, cameraPosition);
+            var planes = TerrainData.ExtractFrustumPlanes(view * projection);
+            var renderables = terrain.EnumerateChunks().Where(chunk => chunk.IntersectsFrustum(planes)).Select(chunk => new SceneRenderable
+            {
+                EntityId = terrain.EntityId, MeshId = chunk.MeshId, Visible = true, WorldMatrix = Matrix4x4.Identity,
+                Material = new TerrainMaterialParams { IsCheckerboard = false, IsTerrainChunk = true, TerrainChunkX = chunk.ChunkX, TerrainChunkZ = chunk.ChunkZ, TerrainChunkLod = chunk.CurrentLod }
+            }).ToArray();
+            _renderer.SetSceneRenderables(renderables);
+            _renderer.UpdateRenderSettings(new RenderSettings
+            {
+                Preset = scene.Environment.Preset, ShowGrid = false, ShowEditorOverlays = false, DebugView = DebugViewMode.Lit,
+                Atmosphere = scene.Environment.Atmosphere, Sun = scene.Environment.Sun,
+                GlobalIllumination = scene.Environment.GlobalIllumination, AmbientOcclusion = scene.Environment.AmbientOcclusion,
+                PostProcessing = scene.Environment.PostProcessing, VolumetricClouds = scene.Environment.VolumetricClouds,
+                VolumetricLighting = scene.Environment.VolumetricLighting,
+                TerrainWorldRectXZ = new Vector4(-extent, -extent, extent, extent), TerrainHeightRange = new Vector2(0f, maxHeight),
+                HasPaintedPbrLayer = true, Layer1PhysicalSizeMeters = 4f, Layer1AnisotropicLevel = 8,
+                Layer1AntiTilingEnabled = true, Layer1AntiTilingQuality = 2, TerrainMultiLayerIndependentEnabled = true,
+                TerrainHeightBlendWidth = 0.18f, TerrainHeightInfluence = 0.72f, TerrainManualPaintPriority = 0.85f,
+                TerrainDistanceCullingMeters = width * 2f, TerrainCurvatureMapEnabled = true
+            });
+            Directory.CreateDirectory(Path.GetDirectoryName(capturePath)!);
+            _renderer.RequestNativeCapture(capturePath, 640, 360, (success, _) => captured.TrySetResult(success));
+        }
+
+        try
+        {
+            bool success = await captured.Task.WaitAsync(TimeSpan.FromSeconds(15)).ConfigureAwait(false);
+            if (!success || !File.Exists(capturePath)) throw new IOException("O renderer DirectX 12 não concluiu a captura da prévia.");
+            byte[] png = await File.ReadAllBytesAsync(capturePath).ConfigureAwait(false);
+            return new { assetId = id, dataUrl = "data:image/png;base64," + Convert.ToBase64String(png), width = 640, height = 360, sourceWidth, sourceHeight, renderer = _renderer.GpuName };
+        }
+        finally
+        {
+            lock (_sceneLock)
+            {
+                foreach (var mesh in meshes) _renderer.RemoveMesh(mesh.Id);
+                _camera.Position = oldCameraPosition; _camera.YawDegrees = oldYaw; _camera.PitchDegrees = oldPitch;
+                if (CurrentSceneLocked is { } current)
+                {
+                    _renderer.SetCamera(_camera.GetViewMatrix(), _camera.GetProjectionMatrix(_lastViewportW / (float)Math.Max(_lastViewportH, 1)), _camera.Position);
+                    SyncRendererSettingsLocked(current, _activeProject?.EditorLayout ?? new EditorLayoutSettings());
+                    SyncRenderablesLocked();
+                }
+                _overlaysDirty = true;
+            }
+            if (File.Exists(capturePath)) File.Delete(capturePath);
         }
     }
 

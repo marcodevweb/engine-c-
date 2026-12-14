@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
@@ -20,6 +21,150 @@ namespace Engine.Editor;
 /// </summary>
 public static class PbrV34ValidationRunner
 {
+    public static int RunTerrainLibraryCaptures(string libraryRoot, string outputRoot, int width = 1920, int height = 1080)
+    {
+        try
+        {
+            EnginePaths.EnsureBaseDirectories();
+            Directory.CreateDirectory(outputRoot);
+            string validationProj = Path.Combine(EnginePaths.RootDirectory, "Cache", "ValidationProject");
+            Directory.CreateDirectory(validationProj);
+            var (terraDir, terraDoc, layerSets, layerDescs) = EnsureV34TerrainMaterials(validationProj);
+            using var renderer = new D3D12Renderer();
+            renderer.InitializeForComposition(width, height);
+            UploadBaseTerra4K(renderer, terraDir, terraDoc);
+            for (int i = 0; i < 4; i++) renderer.UploadTerrainSecondaryLayerTextures(i + 1, layerSets[i]);
+            const int weightSize = 512;
+            var weights = new byte[weightSize * weightSize * 4];
+            for (int i = 0; i < weightSize * weightSize; i++) { weights[i * 4 + 1] = 255; weights[i * 4 + 3] = 255; }
+            renderer.UploadTerrainWeightMap(weights, weightSize);
+
+            var presets = new Dictionary<string, (float Width, float Height)>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["mountain-range-8k"] = (8000, 1400), ["rocky-peaks-4k"] = (4000, 900), ["rugged-rivers-4k"] = (4000, 650),
+                ["grand-mountain-4k"] = (4000, 800), ["canyon-river-4k"] = (4000, 500), ["rocky-land-rivers-2k"] = (3000, 400),
+                ["dark-alien-2k"] = (3000, 600), ["great-lakes-2k"] = (4000, 200), ["ridge-1025"] = (2000, 250), ["rolling-hills-1025"] = (2000, 150)
+            };
+            var entries = new TerrainLibraryService(libraryRoot).List().Where(x => x.IsInstalled && presets.ContainsKey(x.Id)).ToArray();
+            var report = new List<object>();
+            var environment = ValidationSceneBuilder.CreateValidationScene().Environment;
+            var projectionFov = CoordinateSystem.DegreesToRadians(55f);
+
+            foreach (var entry in entries)
+            {
+                try
+                {
+                    string installedRoot = Path.Combine(libraryRoot, "Installed", entry.Id);
+                    string manifestPath = Path.Combine(installedRoot, "terrain.json");
+                    using var manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
+                    var root = manifest.RootElement;
+                    string relative = root.GetProperty("heightmap").GetString() ?? throw new InvalidDataException("Manifest sem heightmap.");
+                    string source = Path.GetFullPath(Path.Combine(installedRoot, relative));
+                    var raster = root.GetProperty("raster");
+                    int sourceWidth = raster.GetProperty("width").GetInt32(), sourceHeight = raster.GetProperty("height").GetInt32();
+                    if ((long)sourceWidth * sourceHeight > 70_000_000) throw new NotSupportedException($"{sourceWidth}×{sourceHeight} excede o limite de importação validado.");
+                    var (terrainWidth, maxHeight) = presets[entry.Id];
+                    int targetResolution = entry.Resolution >= 8192 ? 1025 : entry.Resolution >= 4096 ? 1025 : 1025;
+                    var hm = new TerrainHeightmap(targetResolution, terrainWidth, terrainWidth, 0f, maxHeight);
+                    switch (Path.GetExtension(source).ToLowerInvariant())
+                    {
+                        case ".png": hm.ImportPng(source, 0f, maxHeight, normalize: true); break;
+                        case ".exr": hm.ImportExr(source, 0f, maxHeight, "R", normalize: true); break;
+                        case ".tif": case ".tiff": hm.ImportTiff(source, 0f, maxHeight, normalize: true); break;
+                        default: throw new NotSupportedException("Extensão de heightmap sem importador.");
+                    }
+                    var terrain = new TerrainData("terrain-library-" + entry.Id, hm, 64);
+                    renderer.ClearMeshes();
+                    foreach (var mesh in terrain.CollectChunkUpdates(Vector3.Zero, forceAll: true)) renderer.UploadOrUpdateMesh(mesh.Id, mesh);
+                    renderer.UploadTerrainCurvatureMap(TerrainMaterialDistribution.BuildGpuCurvatureTexture(hm, 256), 256);
+
+                    var dims = presets[entry.Id];
+                    var settings = new RenderSettings
+                    {
+                        Preset = GraphicsPreset.Gtx1650Optimized,
+                        ShowGrid = false,
+                        ShowEditorOverlays = false,
+                        DebugView = DebugViewMode.Lit,
+                        Atmosphere = environment.Atmosphere,
+                        Sun = new SunSettings { Enabled = true, ElevationDegrees = 44f, AzimuthDegrees = 132f, IntensityLux = 90000f, TemperatureKelvin = 5600f, CastShadows = true, ShadowResolution = 2048, ShadowDistance = Math.Max(450f, dims.Width), CascadeCount = 4 },
+                        GlobalIllumination = environment.GlobalIllumination,
+                        AmbientOcclusion = environment.AmbientOcclusion,
+                        PostProcessing = environment.PostProcessing,
+                        TerrainWorldRectXZ = new Vector4(-dims.Width * 0.5f, -dims.Width * 0.5f, dims.Width * 0.5f, dims.Width * 0.5f),
+                        TerrainHeightRange = new Vector2(0f, maxHeight),
+                        HasPaintedPbrLayer = true,
+                        Layer1PhysicalSizeMeters = 4f,
+                        Layer1AnisotropicLevel = 8,
+                        Layer1AntiTilingEnabled = true,
+                        Layer1AntiTilingQuality = 2,
+                        TerrainMultiLayerIndependentEnabled = true,
+                        TerrainHeightBlendWidth = 0.18f,
+                        TerrainHeightInfluence = 0.72f,
+                        TerrainManualPaintPriority = 0.85f,
+                        TerrainDistanceCullingMeters = dims.Width * 2f,
+                        TerrainMinLayerContribution = 0.005f,
+                        TerrainCurvatureMapEnabled = true,
+                        TerrainLayers = layerDescs
+                    };
+                    renderer.UpdateRenderSettings(settings);
+                    var extent = dims.Width * 0.5f;
+                    var overviewPosition = new Vector3(0f, maxHeight * 1.15f + extent * 0.42f, extent * 0.92f);
+                    var overviewTarget = new Vector3(0f, maxHeight * 0.24f, 0f);
+                    var shots = new[]
+                    {
+                        ("Aerial", overviewPosition, overviewTarget, 0.1f, dims.Width * 4f),
+                        ("Near", new Vector3(0f, maxHeight + extent * 0.25f, extent * 0.6f), new Vector3(0f, hm.SampleHeight(0f, 0f), 0f), 0.1f, dims.Width * 2f)
+                    };
+                    foreach (var shot in shots)
+                    {
+                        var view = CoordinateSystem.CreateLookAtRH(shot.Item2, shot.Item3, Vector3.UnitY);
+                        var projection = CoordinateSystem.CreatePerspectiveFieldOfViewRH(projectionFov, width / (float)height, shot.Item4, shot.Item5);
+                        renderer.SetCamera(view, projection, shot.Item2);
+                        var planes = TerrainData.ExtractFrustumPlanes(view * projection);
+                        var renderables = terrain.EnumerateChunks().Where(ch => ch.IntersectsFrustum(planes)).Select(ch => new SceneRenderable
+                        {
+                            EntityId = terrain.EntityId, MeshId = ch.MeshId, Visible = true, WorldMatrix = Matrix4x4.Identity,
+                            Material = new TerrainMaterialParams { IsCheckerboard = false, IsTerrainChunk = true, TerrainChunkX = ch.ChunkX, TerrainChunkZ = ch.ChunkZ, TerrainChunkLod = ch.CurrentLod }
+                        }).ToArray();
+                        renderer.SetSceneRenderables(renderables);
+                        for (int i = 0; i < 3; i++) renderer.RenderFrame();
+                        string output = Path.Combine(outputRoot, $"{entry.Id}-{shot.Item1}-{width}x{height}.png");
+                        bool captured = false;
+                        renderer.RequestNativeCapture(output, width, height, (success, _) => captured = success);
+                        renderer.RenderFrame();
+                        renderer.WaitForGpu();
+                        if (!captured || !File.Exists(output)) throw new IOException("A captura nativa do DirectX 12 não foi concluída.");
+                    }
+                    report.Add(new { id = entry.Id, success = true, source, sourceWidth, sourceHeight, targetResolution, maxHeight, gpu = renderer.GpuName });
+                }
+                catch (Exception ex) { report.Add(new { id = entry.Id, success = false, error = ex.GetType().Name + ": " + ex.Message }); }
+            }
+            File.WriteAllText(Path.Combine(outputRoot, "TerrainLibraryCaptureResults.json"), JsonSerializer.Serialize(new { generatedUtc = DateTime.UtcNow, gpu = renderer.GpuName, width, height, results = report }, EngineJsonOptions.Default));
+            WriteTerrainLibraryGallery(outputRoot, entries, width, height);
+            return report.All(x => (bool)x.GetType().GetProperty("success")!.GetValue(x)!) ? 0 : 2;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(ex);
+            return 1;
+        }
+    }
+
+    private static void WriteTerrainLibraryGallery(string outputRoot, IReadOnlyList<TerrainLibraryEntry> entries, int width, int height)
+    {
+        var html = new StringBuilder();
+        html.AppendLine("<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Terrain Creator — capturas DX12</title>");
+        html.AppendLine("<style>body{margin:24px;background:#101419;color:#e6ecef;font:14px system-ui}h1{font-size:22px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px}.card{padding:14px;background:#1b2228;border:1px solid #303a42;border-radius:10px}.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px}img{width:100%;border-radius:6px}.label{color:#a8c6b7;font-size:12px;margin:8px 0}</style>");
+        html.AppendLine($"<h1>Terrain Creator V1 — viewport DirectX 12 · {width}×{height} · GTX 1650</h1><div class=\"grid\">");
+        foreach (var entry in entries)
+        {
+            string id = WebUtility.HtmlEncode(entry.Id), title = WebUtility.HtmlEncode(entry.Name);
+            html.AppendLine($"<article class=\"card\"><h2>{title}</h2><div class=\"shots\"><div><div class=\"label\">Vista aérea</div><img loading=\"lazy\" src=\"{id}-Aerial-{width}x{height}.png\"></div><div><div class=\"label\">Vista próxima</div><img loading=\"lazy\" src=\"{id}-Near-{width}x{height}.png\"></div></div></article>");
+        }
+        html.AppendLine("</div><p>Capturas nativas sem overlays feitas pelo renderer D3D12 da engine. Landscape 16K não foi renderizado por exceder o limite validado de importação.</p></html>");
+        File.WriteAllText(Path.Combine(outputRoot, "index.html"), html.ToString());
+    }
+
     public static int RunCaptureSuite(string outputRoot, int width = 1920, int height = 1080)
     {
         try

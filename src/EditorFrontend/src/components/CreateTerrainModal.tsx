@@ -49,13 +49,15 @@ export function CreateTerrainModal() {
   const [selectedLibrary, setSelectedLibrary] = useState<TerrainLibraryItem | null>(null)
   const [downloadId, setDownloadId] = useState<string | null>(null)
   const [downloadProgress, setDownloadProgress] = useState<{ received: number; total: number | null } | null>(null)
+  const [previewingId, setPreviewingId] = useState<string | null>(null)
+  const [previewImage, setPreviewImage] = useState<{ assetId: string; dataUrl: string; sourceWidth: number; sourceHeight: number; renderer: string } | null>(null)
 
   useEffect(() => {
     if (!isOpen) return
     setMode('empty'); setName('Terreno'); setPreset('2000'); setWidthMeters(2000); setLengthMeters(2000)
     setResolution(257); setMaxHeightMeters(400); setMinHeightMeters(-100); setTileSizeMeters(8)
     setMaterialName('Quadriculado Procedural'); setPath(''); setSourceWidth(4097); setSourceHeight(4097)
-    setByteOrder('little'); setFlipY(false); setInvert(false); setExrChannel('R'); setNormalize(true); setError(null)
+    setByteOrder('little'); setFlipY(false); setInvert(false); setExrChannel('R'); setNormalize(true); setError(null); setPreviewImage(null); setPreviewingId(null)
   }, [isOpen])
 
   useEffect(() => {
@@ -126,13 +128,33 @@ export function CreateTerrainModal() {
 
   const cancelDownload = async () => { await engineBridge.sendRequest('terrainLibrary.cancel').catch(() => {}); setDownloadId(null); setDownloadProgress(null) }
 
+  const previewTerrain = async (item: TerrainLibraryItem) => {
+    setSelectedLibrary(item); setPreviewImage(null); setPreviewingId(item.id); setError(null)
+    try {
+      const result = await engineBridge.sendRequest<{ dataUrl: string; sourceWidth: number; sourceHeight: number; renderer: string }>('terrainLibrary.preview', { assetId: item.id })
+      setPreviewImage({ assetId: item.id, ...result })
+    } catch (err) { setError((err as Error).message) }
+    finally { setPreviewingId(null) }
+  }
+
   const applyArtPreset = (item: TerrainLibraryItem) => {
-    const [w, l, height] = item.id === 'grand-mountain-4k' ? [4000, 4000, 800]
-      : item.id === 'canyon-river-4k' ? [4000, 4000, 500]
-        : item.id === 'rolling-hills-1025' ? [2000, 2000, 150]
-          : item.id === 'great-lakes-2k' ? [4000, 4000, 200] : [2000, 2000, 250]
-    setWidthMeters(w); setLengthMeters(l); setPreset('custom'); setMinHeightMeters(0); setMaxHeightMeters(height)
-    setResolution(item.resolution <= 1025 ? item.resolution : 2049)
+    const profiles: Record<string, { width: number; length: number; height: number; targetResolution: number; materialScale: number }> = {
+      'landscape-16k': { width: 8000, length: 8000, height: 1200, targetResolution: 2049, materialScale: 12 },
+      'mountain-range-8k': { width: 8000, length: 8000, height: 1400, targetResolution: 2049, materialScale: 10 },
+      'rocky-peaks-4k': { width: 4000, length: 4000, height: 900, targetResolution: 2049, materialScale: 6 },
+      'rugged-rivers-4k': { width: 4000, length: 4000, height: 650, targetResolution: 2049, materialScale: 8 },
+      'grand-mountain-4k': { width: 4000, length: 4000, height: 800, targetResolution: 2049, materialScale: 8 },
+      'canyon-river-4k': { width: 4000, length: 4000, height: 500, targetResolution: 2049, materialScale: 7 },
+      'rocky-land-rivers-2k': { width: 3000, length: 3000, height: 400, targetResolution: 1025, materialScale: 7 },
+      'dark-alien-2k': { width: 3000, length: 3000, height: 600, targetResolution: 1025, materialScale: 6 },
+      'great-lakes-2k': { width: 4000, length: 4000, height: 200, targetResolution: 2049, materialScale: 8 },
+      'ridge-1025': { width: 2000, length: 2000, height: 250, targetResolution: 1025, materialScale: 8 },
+      'rolling-hills-1025': { width: 2000, length: 2000, height: 150, targetResolution: 1025, materialScale: 8 },
+    }
+    const profile = profiles[item.id] ?? { width: 2000, length: 2000, height: 400, targetResolution: 1025, materialScale: 8 }
+    setWidthMeters(profile.width); setLengthMeters(profile.length); setPreset('custom'); setMinHeightMeters(0); setMaxHeightMeters(profile.height)
+    setResolution(profile.targetResolution)
+    setTileSizeMeters(profile.materialScale)
     setName(item.name.replace(/ Height Map$/i, ''))
   }
 
@@ -146,6 +168,8 @@ export function CreateTerrainModal() {
       if (result.path) setPath(result.path)
     } catch (err) { setError((err as Error).message) }
   }
+
+  const activePreview = previewImage && selectedLibrary && previewImage.assetId === selectedLibrary.id ? previewImage : null
 
   const label = 'mb-1 block text-[11px] font-medium text-[#AAB3C2]'
   const input = 'h-8 w-full rounded border border-white/[0.1] bg-[#0D0F13] px-2.5 text-[12px] text-[#E6EAF2] focus:border-[#77C8B2] focus:outline-none'
@@ -177,9 +201,9 @@ export function CreateTerrainModal() {
                     <div className="grid grid-cols-[1fr_110px_120px] gap-2"><input value={libraryQuery} onChange={(e) => setLibraryQuery(e.target.value)} placeholder="Buscar terrenos…" className={input} /><select value={libraryResolution} onChange={(e) => setLibraryResolution(e.target.value)} className={input}><option value="all">Todas</option><option value="1025">1K</option><option value="2048">2K</option><option value="4096">4K</option><option value="8192">8K</option><option value="16384">16K</option></select><select aria-label="Filtrar categoria" value={libraryCategory} onChange={(e) => setLibraryCategory(e.target.value)} className={input}><option value="all">Categorias</option>{categories.map((category) => <option key={category}>{category}</option>)}</select></div>
                     {downloadId && <div className="rounded-lg border border-[#78BFAE]/20 bg-[#1A2422] p-3"><div className="mb-2 flex items-center justify-between text-[11px]"><span>Baixando {selectedLibrary?.name}</span><button type="button" onClick={cancelDownload} className="text-[#E7B2A5]">Cancelar</button></div><div className="h-1.5 overflow-hidden rounded bg-black/30"><div className="h-full bg-[#78BFAE] transition-all" style={{ width: `${downloadProgress?.total ? Math.min(100, downloadProgress.received / downloadProgress.total * 100) : 12}%` }}/></div><p className="mt-1.5 text-[9px] text-[#91A19B]">{downloadProgress?.received.toLocaleString('pt-BR') ?? 0} bytes{downloadProgress?.total ? ` / ${downloadProgress.total.toLocaleString('pt-BR')}` : ''}</p></div>}
                     <div className="grid max-h-[420px] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
-                      {filteredLibrary.map((item) => <article key={item.id} onClick={() => setSelectedLibrary(item)} className={`overflow-hidden rounded-lg border ${selectedLibrary?.id === item.id ? 'border-[#78BFAE]/60 bg-[#1C2823]' : 'border-white/[0.08] bg-[#12171A]'}`}>
+                      {filteredLibrary.map((item) => <article key={item.id} onClick={() => { setSelectedLibrary(item); setPreviewImage(null) }} className={`overflow-hidden rounded-lg border ${selectedLibrary?.id === item.id ? 'border-[#78BFAE]/60 bg-[#1C2823]' : 'border-white/[0.08] bg-[#12171A]'}`}>
                         <button type="button" className="block w-full text-left" onClick={() => setSelectedLibrary(item)}><img src={item.thumbnailUrl} alt={`Miniatura oficial: ${item.name}`} loading="lazy" className="h-28 w-full object-cover"/><div className="p-2.5"><div className="truncate text-[11px] font-semibold">{item.name}</div><div className="mt-1 flex justify-between text-[9px] text-[#8C999E]"><span>{item.resolution.toLocaleString('pt-BR')}² · {item.formats.join(', ').toUpperCase()}</span><span>{item.isInstalled ? 'Instalado' : 'Motion Forge'}</span></div></div></button>
-                        <div className="flex gap-1.5 px-2.5 pb-2.5"><button type="button" disabled={Boolean(downloadId)} onClick={() => void downloadSelected(item)} className="h-7 flex-1 rounded bg-[#263932] text-[10px] font-medium text-[#B7E5D7] disabled:opacity-50">{item.isInstalled ? 'Baixar novamente' : 'Baixar'}</button>{item.isInstalled && selectedLibrary?.id === item.id && <button type="button" onClick={() => { setPath(item.installedPath ?? ''); applyArtPreset(item); setMode('import') }} className="h-7 rounded border border-[#78BFAE]/30 px-2 text-[10px] text-[#B7E5D7]">Importar</button>}</div>
+                        <div className="flex gap-1.5 px-2.5 pb-2.5"><button type="button" disabled={Boolean(downloadId)} onClick={() => void downloadSelected(item)} className="h-7 flex-1 rounded bg-[#263932] text-[10px] font-medium text-[#B7E5D7] disabled:opacity-50">{item.isInstalled ? 'Baixar novamente' : 'Baixar'}</button><button type="button" disabled={!item.isInstalled || Boolean(previewingId)} onClick={() => void previewTerrain(item)} className="h-7 rounded border border-white/[0.1] px-2 text-[10px] text-[#B7E5D7] disabled:opacity-40">{previewingId === item.id ? 'Renderizando…' : 'Prévia 3D'}</button>{item.isInstalled && selectedLibrary?.id === item.id && <button type="button" onClick={() => { setPath(item.installedPath ?? ''); applyArtPreset(item); setMode('import') }} className="h-7 rounded border border-[#78BFAE]/30 px-2 text-[10px] text-[#B7E5D7]">Importar</button>}</div>
                       </article>)}
                     </div>
                     {selectedLibrary && <div className="rounded-lg border border-white/[0.08] bg-[#111619] p-3 text-[10px] text-[#9AA6AA]"><div className="font-semibold text-[#D7E0DC]">{selectedLibrary.name}</div><p className="mt-1">{selectedLibrary.resolution.toLocaleString('pt-BR')} × {selectedLibrary.resolution.toLocaleString('pt-BR')} · {selectedLibrary.downloadBytes ? `${(selectedLibrary.downloadBytes / 1048576).toFixed(1)} MB` : 'tamanho não informado'} · CC0 conforme página fonte</p><p className="mt-1">Mapas: {selectedLibrary.complementaryMaps.join(' · ') || 'heightmap'}</p><a href={selectedLibrary.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[#8BC7B2] underline">Abrir fonte e licença</a>{selectedLibrary.resolution >= 8192 && <p className="mt-2 text-[#E5C58D]">Fonte de alta resolução: consumo alto de RAM e armazenamento. Landscape 16K é reportado pela fonte com ~1 GB height e ~3 GB diffuse.</p>}</div>}
@@ -207,12 +231,14 @@ export function CreateTerrainModal() {
                 <aside className="border-t border-white/[0.08] bg-[#14191D] p-5 lg:border-l lg:border-t-0">
                   <div className="mb-3 flex items-center justify-between"><div><div className="text-[11px] font-semibold">Vista de cima</div><div className="mt-0.5 text-[10px] text-[#849097]">Proporção e área do terreno</div></div><span className="rounded border border-white/[0.08] px-1.5 py-1 text-[9px] text-[#8F9CA1]">{(widthMeters * lengthMeters / 1_000_000).toFixed(2)} km²</span></div>
                   <div className="relative grid h-[230px] place-items-center overflow-hidden rounded-lg border border-white/[0.08] bg-[#0E1315]" style={{ backgroundImage: 'radial-gradient(circle at center, rgba(130,175,158,.06), transparent 65%), repeating-linear-gradient(0deg, transparent 0px, transparent 23px, rgba(255,255,255,.025) 24px), repeating-linear-gradient(90deg, transparent 0px, transparent 23px, rgba(255,255,255,.025) 24px)' }}>
-                    <svg width="260" height="190" viewBox="0 0 260 190" className="max-w-full"><defs><linearGradient id="terrainFill" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#6D9A83" stopOpacity=".4"/><stop offset="1" stopColor="#385A4F" stopOpacity=".24"/></linearGradient><clipPath id="terrainClip"><rect x={(260-previewW)/2} y={(190-previewH)/2} width={previewW} height={previewH} rx="7"/></clipPath></defs><rect x={(260-previewW)/2} y={(190-previewH)/2} width={previewW} height={previewH} rx="7" fill="url(#terrainFill)" stroke="#8BC2A9" strokeWidth="1.3"/><g clipPath="url(#terrainClip)" fill="none" stroke="#A1D4B8" strokeOpacity=".38" strokeWidth=".8"><path d="M30 100 C60 50 88 57 113 82 S161 131 207 75"/><path d="M27 109 C56 59 88 67 110 91 S163 142 213 84"/><path d="M28 118 C57 69 91 77 107 101 S164 153 219 93"/><path d="M38 127 C66 83 89 87 103 111 S167 163 225 104"/><path d="M45 67 C72 38 98 43 127 60 S179 81 214 49"/><path d="M45 76 C74 47 101 52 128 69 S181 91 218 59"/></g><circle cx="130" cy="95" r="3" fill="#D5E8DA"/><circle cx="130" cy="95" r="8" fill="none" stroke="#D5E8DA" strokeOpacity=".35"/></svg>
+                    {activePreview
+                      ? <img src={activePreview.dataUrl} alt={`Prévia 3D de ${selectedLibrary?.name ?? 'terreno'} renderizada na ${activePreview.renderer}`} className="h-full w-full object-cover" />
+                      : <svg width="260" height="190" viewBox="0 0 260 190" className="max-w-full"><defs><linearGradient id="terrainFill" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#6D9A83" stopOpacity=".4"/><stop offset="1" stopColor="#385A4F" stopOpacity=".24"/></linearGradient><clipPath id="terrainClip"><rect x={(260-previewW)/2} y={(190-previewH)/2} width={previewW} height={previewH} rx="7"/></clipPath></defs><rect x={(260-previewW)/2} y={(190-previewH)/2} width={previewW} height={previewH} rx="7" fill="url(#terrainFill)" stroke="#8BC2A9" strokeWidth="1.3"/><g clipPath="url(#terrainClip)" fill="none" stroke="#A1D4B8" strokeOpacity=".38" strokeWidth=".8"><path d="M30 100 C60 50 88 57 113 82 S161 131 207 75"/><path d="M27 109 C56 59 88 67 110 91 S163 142 213 84"/><path d="M28 118 C57 69 91 77 107 101 S164 153 219 93"/><path d="M38 127 C66 83 89 87 103 111 S167 163 225 104"/><path d="M45 67 C72 38 98 43 127 60 S179 81 214 49"/><path d="M45 76 C74 47 101 52 128 69 S181 91 218 59"/></g><circle cx="130" cy="95" r="3" fill="#D5E8DA"/><circle cx="130" cy="95" r="8" fill="none" stroke="#D5E8DA" strokeOpacity=".35"/></svg>}
                     <span className="absolute bottom-2 left-2 rounded bg-black/40 px-1.5 py-1 text-[9px] text-[#AAB7B1]">{widthMeters.toLocaleString('pt-BR')} × {lengthMeters.toLocaleString('pt-BR')} m</span>
                   </div>
                   <div className="mt-4 space-y-2 border-b border-white/[0.07] pb-4 text-[10px]"><Metric label="Vértices" value={estimate?.vertexCount.toLocaleString('pt-BR') ?? '—'} /><Metric label="Triângulos" value={estimate?.triangleCount.toLocaleString('pt-BR') ?? '—'} /><Metric label="Chunks" value={estimate?.chunkCount?.toLocaleString('pt-BR') ?? '—'} /><Metric label="RAM estimada" value={estimate ? `${(estimate.estimatedRamBytes! / 1048576).toFixed(1)} MB` : '—'} /></div>
                   <div className="mt-4 rounded-lg border border-[#C59A5A]/20 bg-[#2B261D] p-3 text-[10px] leading-relaxed text-[#B9AD97]">A malha final é quadrada. Um heightmap com proporção diferente será reamostrado para a resolução selecionada e ajustado à escala física informada.</div>
-                  <div className="mt-4 text-[9px] leading-relaxed text-[#738087]">PNG de 8/16 bits preserva a precisão disponível na fonte. RAW/R16 exige dimensões informadas; largura e altura em amostras determinam os bytes esperados.</div>
+                  <div className="mt-4 text-[9px] leading-relaxed text-[#738087]">{activePreview ? `Prévia real: ${activePreview.sourceWidth} × ${activePreview.sourceHeight} amostras, capturada pelo renderer ${activePreview.renderer}.` : 'PNG de 8/16 bits preserva a precisão disponível na fonte. RAW/R16 exige dimensões informadas; largura e altura em amostras determinam os bytes esperados.'}</div>
                 </aside>
               </div>
             </motion.div>

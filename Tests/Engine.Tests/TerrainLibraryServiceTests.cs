@@ -21,7 +21,9 @@ public sealed class TerrainLibraryServiceTests : IDisposable
             Assert.StartsWith("https://www.motionforgepictures.com/wp-content/uploads/", item.ThumbnailUrl);
             Assert.Null(item.DownloadBytes);
             Assert.Equal("CC0 1.0 Universal (as stated by source)", item.License);
+            Assert.False(string.IsNullOrWhiteSpace(item.DriveFileId), $"Google Drive file ID missing for {item.Id}.");
         });
+        Assert.Equal(entries.Count, entries.Select(item => item.DriveFileId).Distinct(StringComparer.Ordinal).Count());
         Assert.Contains(entries, item => item.Id == "grand-mountain-4k" && item.Resolution == 4096);
         Assert.Contains(entries, item => item.Id == "canyon-river-4k" && item.ComplementaryMaps.Any(m => m.Contains("River masks")));
     }

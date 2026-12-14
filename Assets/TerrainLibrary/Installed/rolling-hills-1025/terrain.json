@@ -1,6 +1,38 @@
 {
+  "schemaVersion": 2,
   "id": "rolling-hills-1025",
   "source": "https://www.motionforgepictures.com/height-maps/",
-  "downloadedUtc": "2026-12-13T22:15:50.9236069Z",
-  "heightmap": "Rolling Hills Height Map 1k\\Rolling Hills Bitmap 1025.png"
+  "downloadedUtc": "2026-12-14T00:53:43.8923101Z",
+  "heightmap": "Rolling Hills Height Map 1k\\Rolling Hills Height Map.png",
+  "raster": {
+    "width": 1025,
+    "height": 1025,
+    "bitsPerChannel": 16,
+    "format": "PNG",
+    "channelType": "grayscale"
+  },
+  "maps": [
+    {
+      "path": "Rolling Hills Height Map 1k\\Rolling Hills Height Map Featured Image.png",
+      "role": "thumbnail",
+      "metadata": {
+        "width": 847,
+        "height": 554,
+        "bitsPerChannel": 8,
+        "format": "PNG",
+        "channelType": "color"
+      }
+    },
+    {
+      "path": "Rolling Hills Height Map 1k\\Rolling Hills Height Map.png",
+      "role": "height",
+      "metadata": {
+        "width": 1025,
+        "height": 1025,
+        "bitsPerChannel": 16,
+        "format": "PNG",
+        "channelType": "grayscale"
+      }
+    }
+  ]
 }
