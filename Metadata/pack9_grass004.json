@@ -1,0 +1,131 @@
+{
+  "id": "material.pack9_grass004",
+  "name": "Grama verde densa",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Superfícies / Grama",
+  "categoryKey": "grass",
+  "description": "Gramado baixo de folhas verdes entrelaçadas.",
+  "version": "1.0.0",
+  "resolution": "4K",
+  "widthPx": 4096,
+  "heightPx": 4096,
+  "packageSizeBytes": 108725904,
+  "installedSizeBytes": 108725212,
+  "license": "CC0 1.0 Universal",
+  "source": "https://ambientcg.com/view?id=Grass004",
+  "importedUtc": "2026-12-14T13:04:16.581906+00:00",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/pack9_grass004/package.zip",
+  "metadataRelativePath": "Metadata/pack9_grass004.json",
+  "thumbnailRelativePath": "Thumbnails/pack9_grass004.png",
+  "thumbnailDataUrl": null,
+  "previews": [
+    {
+      "id": "0",
+      "kind": "pbr",
+      "title": "Plano · 0,5 m",
+      "relativePath": "Previews/pack9_grass004/0.png"
+    },
+    {
+      "id": "1",
+      "kind": "pbr",
+      "title": "Colinas · 5 m",
+      "relativePath": "Previews/pack9_grass004/1.png"
+    },
+    {
+      "id": "2",
+      "kind": "pbr",
+      "title": "Montanhas · 50 m",
+      "relativePath": "Previews/pack9_grass004/2.png"
+    },
+    {
+      "id": "3",
+      "kind": "pbr",
+      "title": "Colinas · 250 m",
+      "relativePath": "Previews/pack9_grass004/3.png"
+    },
+    {
+      "id": "4",
+      "kind": "pbr",
+      "title": "Montanhas · 1 km",
+      "relativePath": "Previews/pack9_grass004/4.png"
+    }
+  ],
+  "maps": {
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "pack9_grass004_Color.jpg",
+      "format": "JPG",
+      "colorSpace": "sRGB",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 28149083,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "pack9_grass004_NormalDX.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 41466094,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "pack9_grass004_Roughness.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 12315232,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "pack9_grass004_Displacement.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 12619851,
+      "isDerived": false
+    },
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "pack9_grass004_AmbientOcclusion.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 14174952,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "JPG"
+  ],
+  "tags": [
+    "Grass004",
+    "grass",
+    "PBR",
+    "Terrain",
+    "4K"
+  ],
+  "availableResolutions": [
+    "1K",
+    "2K",
+    "4K"
+  ],
+  "defaultPhysicalValues": {
+    "PhysicalSizeMeters": "1.4",
+    "Metallic": "0",
+    "Sampling": "FullStochastic",
+    "SHA256": "fc925e1540f8eca9eaa7016bfcad80fb320597db16864347261be33eb32c8404"
+  }
+}

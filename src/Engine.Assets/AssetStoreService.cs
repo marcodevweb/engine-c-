@@ -682,6 +682,7 @@ public sealed class AssetStoreService
         var materialCategory = PbrMaterialClassifier.Classify(entry.Name, entry.Description, entry.CategoryKey);
         var materialProfile = PbrMaterialClassifier.GetProfile(materialCategory);
         var materialCategoryDirectory = materialProfile.AssetFolder;
+        bool fullSampling = entry.DefaultPhysicalValues.GetValueOrDefault("Sampling") == "FullStochastic";
         var materialRoot = Path.Combine(projectDirectory, "Assets", "Materials", materialCategoryDirectory);
         var destDir = Path.Combine(materialRoot, entry.Name);
         var tempDir = Path.Combine(materialRoot, $".tmp_{entry.Name}_{Guid.NewGuid():N}");
@@ -857,7 +858,9 @@ public sealed class AssetStoreService
                     Specular = materialProfile.Specular,
                     NormalStrength = materialProfile.NormalStrength,
                     HeightStrength = materialProfile.HeightStrength,
-                    PhysicalSizeMeters = materialProfile.PhysicalScaleMeters,
+                    PhysicalSizeMeters = entry.DefaultPhysicalValues.TryGetValue("PhysicalSizeMeters", out var sizeText)
+                        && float.TryParse(sizeText, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var meters)
+                        && meters > 0 && float.IsFinite(meters) ? meters : materialProfile.PhysicalScaleMeters,
                     MediumScaleMeters = materialProfile.MesoScaleMeters,
                     MacroScaleMeters = materialProfile.MacroScaleMeters,
                     MappingMode = materialProfile.MappingMode,
@@ -866,7 +869,7 @@ public sealed class AssetStoreService
                     AntiTilingPreset = materialProfile.AntiTilingEnabled ? "Equilibrado" : "Desligado",
                     AntiTilingQuality = materialProfile.AntiTilingQuality,
                     AntiTilingIntensity = materialProfile.AntiTilingEnabled ? 0.85f : 0f,
-                    StochasticBlend = materialProfile.StochasticBlend,
+                    StochasticBlend = fullSampling ? 1f : materialProfile.StochasticBlend,
                     RandomRotation = !materialProfile.PreserveUvOrientation,
                     RandomOffset = materialProfile.Tileable && !materialProfile.PreserveUvOrientation,
                     MacroVariationEnabled = materialProfile.MacroVariationStrength > 0f,
@@ -875,7 +878,7 @@ public sealed class AssetStoreService
                     MicroVariationEnabled = materialProfile.MicroVariationStrength > 0f,
                     MicroVariationStrength = materialProfile.MicroVariationStrength,
                     MediumDetailStrength = materialProfile.MicroVariationStrength,
-                    MultiLayerStrength = materialProfile.MultiLayerDefaultStrength,
+                    MultiLayerStrength = fullSampling ? 0f : materialProfile.MultiLayerDefaultStrength,
                     HeightBlendStrength = materialProfile.HeightBlendDefaultStrength,
                     SlopeDistributionStrength = materialProfile.IsGeological ? 0.52f : 0f,
                     AltitudeDistributionStrength = materialProfile.IsGeological ? 0.38f : 0f,

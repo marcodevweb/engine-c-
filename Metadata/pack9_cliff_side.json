@@ -1,0 +1,131 @@
+{
+  "id": "material.pack9_cliff_side",
+  "name": "Rocha sedimentar",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Superfícies / Rocha",
+  "categoryKey": "rock",
+  "description": "Estratos ocres erodidos de uma escarpa sedimentar.",
+  "version": "1.0.0",
+  "resolution": "4K",
+  "widthPx": 4096,
+  "heightPx": 4096,
+  "packageSizeBytes": 38411646,
+  "installedSizeBytes": 38410934,
+  "license": "CC0 1.0 Universal",
+  "source": "https://polyhaven.com/a/cliff_side",
+  "importedUtc": "2026-12-14T13:04:37.615264+00:00",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/pack9_cliff_side/package.zip",
+  "metadataRelativePath": "Metadata/pack9_cliff_side.json",
+  "thumbnailRelativePath": "Thumbnails/pack9_cliff_side.png",
+  "thumbnailDataUrl": null,
+  "previews": [
+    {
+      "id": "0",
+      "kind": "pbr",
+      "title": "Plano · 0,5 m",
+      "relativePath": "Previews/pack9_cliff_side/0.png"
+    },
+    {
+      "id": "1",
+      "kind": "pbr",
+      "title": "Colinas · 5 m",
+      "relativePath": "Previews/pack9_cliff_side/1.png"
+    },
+    {
+      "id": "2",
+      "kind": "pbr",
+      "title": "Montanhas · 50 m",
+      "relativePath": "Previews/pack9_cliff_side/2.png"
+    },
+    {
+      "id": "3",
+      "kind": "pbr",
+      "title": "Colinas · 250 m",
+      "relativePath": "Previews/pack9_cliff_side/3.png"
+    },
+    {
+      "id": "4",
+      "kind": "pbr",
+      "title": "Montanhas · 1 km",
+      "relativePath": "Previews/pack9_cliff_side/4.png"
+    }
+  ],
+  "maps": {
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "pack9_cliff_side_Color.jpg",
+      "format": "JPG",
+      "colorSpace": "sRGB",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 12787052,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "pack9_cliff_side_NormalDX.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 12875134,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "pack9_cliff_side_Roughness.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 7228817,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "pack9_cliff_side_Displacement.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 1832955,
+      "isDerived": false
+    },
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "pack9_cliff_side_AmbientOcclusion.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 3686976,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "JPG"
+  ],
+  "tags": [
+    "cliff_side",
+    "rock",
+    "PBR",
+    "Terrain",
+    "4K"
+  ],
+  "availableResolutions": [
+    "1K",
+    "2K",
+    "4K"
+  ],
+  "defaultPhysicalValues": {
+    "PhysicalSizeMeters": "1.83",
+    "Metallic": "0",
+    "Sampling": "FullStochastic",
+    "SHA256": "b7e8f99d8b78546278cde6f06edc121ae594633b67c9ddefdb08b296e9390769"
+  }
+}

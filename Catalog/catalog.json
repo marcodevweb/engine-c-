@@ -6,9 +6,9 @@
       "id": "material.ground079s",
       "name": "Terra",
       "type": "PBRMaterial",
-      "category": "Materiais PBR / Superf\u00EDcies / Solo",
+      "category": "Materiais PBR / Superfícies / Solo",
       "categoryKey": "soil",
-      "description": "Material PBR de solo natural (Ground079S) com terra compactada, gr\u00E2nulos org\u00E2nicos e micro-relevo. Ideal para terrenos, trilhas, estradas de terra e superf\u00EDcies externas com ilumina\u00E7\u00E3o fisicamente baseada.",
+      "description": "Material PBR de solo natural (Ground079S) com terra compactada, grânulos orgânicos e micro-relevo. Ideal para terrenos, trilhas, estradas de terra e superfícies externas com iluminação fisicamente baseada.",
       "version": "1.0.0",
       "resolution": "4K",
       "widthPx": 4096,
@@ -51,7 +51,7 @@
         },
         {
           "id": "terrain",
-          "title": "Superf\u00EDcie de Terreno",
+          "title": "Superfície de Terreno",
           "kind": "pbr",
           "relativePath": "Previews/ground079s/04_superficie_terreno.png",
           "dataUrl": null
@@ -167,8 +167,1188 @@
         "4K"
       ],
       "defaultPhysicalValues": {
-        "Metallic": "0.0 (n\u00E3o met\u00E1lico \u2014 padr\u00E3o f\u00EDsico de solo)",
+        "Metallic": "0.0 (não metálico — padrão físico de solo)",
         "Opacity": "1.0 (opaco)"
+      }
+    },
+    {
+      "id": "material.pack9_grass004",
+      "name": "Grama verde densa",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / SuperfÃ­cies / Grama",
+      "categoryKey": "grass",
+      "description": "Gramado baixo de folhas verdes entrelaÃ§adas.",
+      "version": "1.0.0",
+      "resolution": "4K",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "packageSizeBytes": 108725904,
+      "installedSizeBytes": 108725212,
+      "license": "CC0 1.0 Universal",
+      "source": "https://ambientcg.com/view?id=Grass004",
+      "importedUtc": "2026-12-14T13:04:16.581906+00:00",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/pack9_grass004/package.zip",
+      "metadataRelativePath": "Metadata/pack9_grass004.json",
+      "thumbnailRelativePath": "Thumbnails/pack9_grass004.png",
+      "thumbnailDataUrl": null,
+      "previews": [
+        {
+          "id": "0",
+          "kind": "pbr",
+          "title": "Plano Â· 0,5 m",
+          "relativePath": "Previews/pack9_grass004/0.png"
+        },
+        {
+          "id": "1",
+          "kind": "pbr",
+          "title": "Colinas Â· 5 m",
+          "relativePath": "Previews/pack9_grass004/1.png"
+        },
+        {
+          "id": "2",
+          "kind": "pbr",
+          "title": "Montanhas Â· 50 m",
+          "relativePath": "Previews/pack9_grass004/2.png"
+        },
+        {
+          "id": "3",
+          "kind": "pbr",
+          "title": "Colinas Â· 250 m",
+          "relativePath": "Previews/pack9_grass004/3.png"
+        },
+        {
+          "id": "4",
+          "kind": "pbr",
+          "title": "Montanhas Â· 1 km",
+          "relativePath": "Previews/pack9_grass004/4.png"
+        }
+      ],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "pack9_grass004_Color.jpg",
+          "format": "JPG",
+          "colorSpace": "sRGB",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 28149083,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "pack9_grass004_NormalDX.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 41466094,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "pack9_grass004_Roughness.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 12315232,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "pack9_grass004_Displacement.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 12619851,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "pack9_grass004_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 14174952,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "JPG"
+      ],
+      "tags": [
+        "Grass004",
+        "grass",
+        "PBR",
+        "Terrain",
+        "4K"
+      ],
+      "availableResolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "1.4",
+        "Metallic": "0",
+        "Sampling": "FullStochastic",
+        "SHA256": "fc925e1540f8eca9eaa7016bfcad80fb320597db16864347261be33eb32c8404"
+      }
+    },
+    {
+      "id": "material.pack9_grass_ground",
+      "name": "Grama campestre natural",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / SuperfÃ­cies / Grama",
+      "categoryKey": "grass",
+      "description": "VegetaÃ§Ã£o irregular com solo aparente entre as touceiras.",
+      "version": "1.0.0",
+      "resolution": "4K",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "packageSizeBytes": 71315670,
+      "installedSizeBytes": 71314938,
+      "license": "CC0 1.0 Universal",
+      "source": "https://polyhaven.com/a/grass_ground",
+      "importedUtc": "2026-12-14T13:04:17.809039+00:00",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/pack9_grass_ground/package.zip",
+      "metadataRelativePath": "Metadata/pack9_grass_ground.json",
+      "thumbnailRelativePath": "Thumbnails/pack9_grass_ground.png",
+      "thumbnailDataUrl": null,
+      "previews": [
+        {
+          "id": "0",
+          "kind": "pbr",
+          "title": "Plano Â· 0,5 m",
+          "relativePath": "Previews/pack9_grass_ground/0.png"
+        },
+        {
+          "id": "1",
+          "kind": "pbr",
+          "title": "Colinas Â· 5 m",
+          "relativePath": "Previews/pack9_grass_ground/1.png"
+        },
+        {
+          "id": "2",
+          "kind": "pbr",
+          "title": "Montanhas Â· 50 m",
+          "relativePath": "Previews/pack9_grass_ground/2.png"
+        },
+        {
+          "id": "3",
+          "kind": "pbr",
+          "title": "Colinas Â· 250 m",
+          "relativePath": "Previews/pack9_grass_ground/3.png"
+        },
+        {
+          "id": "4",
+          "kind": "pbr",
+          "title": "Montanhas Â· 1 km",
+          "relativePath": "Previews/pack9_grass_ground/4.png"
+        }
+      ],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "pack9_grass_ground_Color.jpg",
+          "format": "JPG",
+          "colorSpace": "sRGB",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 15545899,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "pack9_grass_ground_NormalDX.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 24524834,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "pack9_grass_ground_Roughness.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 6828480,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "pack9_grass_ground_Displacement.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 8743494,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "pack9_grass_ground_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 15672231,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "JPG"
+      ],
+      "tags": [
+        "grass_ground",
+        "grass",
+        "PBR",
+        "Terrain",
+        "4K"
+      ],
+      "availableResolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "2.51",
+        "Metallic": "0",
+        "Sampling": "FullStochastic",
+        "SHA256": "6a359f659c4d5ecdfb17d0fa5bceb937cdf04dba1e7a9ba7eb01bd71d2bfe1a3"
+      }
+    },
+    {
+      "id": "material.pack9_withered_grass",
+      "name": "Grama seca",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / SuperfÃ­cies / Grama",
+      "categoryKey": "grass",
+      "description": "Fibras quebradiÃ§as e palha desbotada pelo sol.",
+      "version": "1.0.0",
+      "resolution": "4K",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "packageSizeBytes": 78163124,
+      "installedSizeBytes": 78162372,
+      "license": "CC0 1.0 Universal",
+      "source": "https://polyhaven.com/a/withered_grass",
+      "importedUtc": "2026-12-14T13:04:19.195263+00:00",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/pack9_withered_grass/package.zip",
+      "metadataRelativePath": "Metadata/pack9_withered_grass.json",
+      "thumbnailRelativePath": "Thumbnails/pack9_withered_grass.png",
+      "thumbnailDataUrl": null,
+      "previews": [
+        {
+          "id": "0",
+          "kind": "pbr",
+          "title": "Plano Â· 0,5 m",
+          "relativePath": "Previews/pack9_withered_grass/0.png"
+        },
+        {
+          "id": "1",
+          "kind": "pbr",
+          "title": "Colinas Â· 5 m",
+          "relativePath": "Previews/pack9_withered_grass/1.png"
+        },
+        {
+          "id": "2",
+          "kind": "pbr",
+          "title": "Montanhas Â· 50 m",
+          "relativePath": "Previews/pack9_withered_grass/2.png"
+        },
+        {
+          "id": "3",
+          "kind": "pbr",
+          "title": "Colinas Â· 250 m",
+          "relativePath": "Previews/pack9_withered_grass/3.png"
+        },
+        {
+          "id": "4",
+          "kind": "pbr",
+          "title": "Montanhas Â· 1 km",
+          "relativePath": "Previews/pack9_withered_grass/4.png"
+        }
+      ],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "pack9_withered_grass_Color.jpg",
+          "format": "JPG",
+          "colorSpace": "sRGB",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 17491189,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "pack9_withered_grass_NormalDX.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 23709364,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "pack9_withered_grass_Roughness.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 14408710,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "pack9_withered_grass_Displacement.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 7612502,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "pack9_withered_grass_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 14940607,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "JPG"
+      ],
+      "tags": [
+        "withered_grass",
+        "grass",
+        "PBR",
+        "Terrain",
+        "4K"
+      ],
+      "availableResolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "2",
+        "Metallic": "0",
+        "Sampling": "FullStochastic",
+        "SHA256": "e0016030f13286744e8b1c730d1fd16538f0f0c0a649bb6f747317b285aedef4"
+      }
+    },
+    {
+      "id": "material.pack9_ground094c",
+      "name": "Terra escura Ãºmida",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / SuperfÃ­cies / Terra",
+      "categoryKey": "soil",
+      "description": "Solo arenoso escuro e Ãºmido com sulcos de erosÃ£o.",
+      "version": "1.0.0",
+      "resolution": "4K",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "packageSizeBytes": 38076024,
+      "installedSizeBytes": 38075312,
+      "license": "CC0 1.0 Universal",
+      "source": "https://ambientcg.com/view?id=Ground094C",
+      "importedUtc": "2026-12-14T13:04:20.096463+00:00",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/pack9_ground094c/package.zip",
+      "metadataRelativePath": "Metadata/pack9_ground094c.json",
+      "thumbnailRelativePath": "Thumbnails/pack9_ground094c.png",
+      "thumbnailDataUrl": null,
+      "previews": [
+        {
+          "id": "0",
+          "kind": "pbr",
+          "title": "Plano Â· 0,5 m",
+          "relativePath": "Previews/pack9_ground094c/0.png"
+        },
+        {
+          "id": "1",
+          "kind": "pbr",
+          "title": "Colinas Â· 5 m",
+          "relativePath": "Previews/pack9_ground094c/1.png"
+        },
+        {
+          "id": "2",
+          "kind": "pbr",
+          "title": "Montanhas Â· 50 m",
+          "relativePath": "Previews/pack9_ground094c/2.png"
+        },
+        {
+          "id": "3",
+          "kind": "pbr",
+          "title": "Colinas Â· 250 m",
+          "relativePath": "Previews/pack9_ground094c/3.png"
+        },
+        {
+          "id": "4",
+          "kind": "pbr",
+          "title": "Montanhas Â· 1 km",
+          "relativePath": "Previews/pack9_ground094c/4.png"
+        }
+      ],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "pack9_ground094c_Color.jpg",
+          "format": "JPG",
+          "colorSpace": "sRGB",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 6834993,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "pack9_ground094c_NormalDX.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 16926736,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "pack9_ground094c_Roughness.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 7888203,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "pack9_ground094c_Displacement.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 2647597,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "pack9_ground094c_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 3777783,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "JPG"
+      ],
+      "tags": [
+        "Ground094C",
+        "soil",
+        "PBR",
+        "Terrain",
+        "4K"
+      ],
+      "availableResolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "2.4",
+        "Metallic": "0",
+        "Sampling": "FullStochastic",
+        "SHA256": "7171c6d095bc299dabd6295feb5b6fdcc233f2c6b8663cd4575524d55e6ca2f1"
+      }
+    },
+    {
+      "id": "material.pack9_cracked_red_ground",
+      "name": "Terra seca avermelhada",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / SuperfÃ­cies / Terra",
+      "categoryKey": "soil",
+      "description": "Argila vermelha compactada com fissuras de ressecamento.",
+      "version": "1.0.0",
+      "resolution": "4K",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "packageSizeBytes": 49090682,
+      "installedSizeBytes": 49089890,
+      "license": "CC0 1.0 Universal",
+      "source": "https://polyhaven.com/a/cracked_red_ground",
+      "importedUtc": "2026-12-14T13:04:21.535078+00:00",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/pack9_cracked_red_ground/package.zip",
+      "metadataRelativePath": "Metadata/pack9_cracked_red_ground.json",
+      "thumbnailRelativePath": "Thumbnails/pack9_cracked_red_ground.png",
+      "thumbnailDataUrl": null,
+      "previews": [
+        {
+          "id": "0",
+          "kind": "pbr",
+          "title": "Plano Â· 0,5 m",
+          "relativePath": "Previews/pack9_cracked_red_ground/0.png"
+        },
+        {
+          "id": "1",
+          "kind": "pbr",
+          "title": "Colinas Â· 5 m",
+          "relativePath": "Previews/pack9_cracked_red_ground/1.png"
+        },
+        {
+          "id": "2",
+          "kind": "pbr",
+          "title": "Montanhas Â· 50 m",
+          "relativePath": "Previews/pack9_cracked_red_ground/2.png"
+        },
+        {
+          "id": "3",
+          "kind": "pbr",
+          "title": "Colinas Â· 250 m",
+          "relativePath": "Previews/pack9_cracked_red_ground/3.png"
+        },
+        {
+          "id": "4",
+          "kind": "pbr",
+          "title": "Montanhas Â· 1 km",
+          "relativePath": "Previews/pack9_cracked_red_ground/4.png"
+        }
+      ],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "pack9_cracked_red_ground_Color.jpg",
+          "format": "JPG",
+          "colorSpace": "sRGB",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 10740544,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "pack9_cracked_red_ground_NormalDX.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 16762595,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "pack9_cracked_red_ground_Roughness.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 7910468,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "pack9_cracked_red_ground_Displacement.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 3665118,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "pack9_cracked_red_ground_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 10011165,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "JPG"
+      ],
+      "tags": [
+        "cracked_red_ground",
+        "soil",
+        "PBR",
+        "Terrain",
+        "4K"
+      ],
+      "availableResolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "2",
+        "Metallic": "0",
+        "Sampling": "FullStochastic",
+        "SHA256": "de0f97bdf45cf6507c3f0a6260f3c590cd0af1974d0e8bb32e92011ec0a150d2"
+      }
+    },
+    {
+      "id": "material.pack9_ground108",
+      "name": "Terra com cascalho",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / SuperfÃ­cies / Terra",
+      "categoryKey": "soil",
+      "description": "Terra de leito de rio com seixos cinzentos e cascalho.",
+      "version": "1.0.0",
+      "resolution": "4K",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "packageSizeBytes": 81361858,
+      "installedSizeBytes": 81361156,
+      "license": "CC0 1.0 Universal",
+      "source": "https://ambientcg.com/view?id=Ground108",
+      "importedUtc": "2026-12-14T13:04:23.965636+00:00",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/pack9_ground108/package.zip",
+      "metadataRelativePath": "Metadata/pack9_ground108.json",
+      "thumbnailRelativePath": "Thumbnails/pack9_ground108.png",
+      "thumbnailDataUrl": null,
+      "previews": [
+        {
+          "id": "0",
+          "kind": "pbr",
+          "title": "Plano Â· 0,5 m",
+          "relativePath": "Previews/pack9_ground108/0.png"
+        },
+        {
+          "id": "1",
+          "kind": "pbr",
+          "title": "Colinas Â· 5 m",
+          "relativePath": "Previews/pack9_ground108/1.png"
+        },
+        {
+          "id": "2",
+          "kind": "pbr",
+          "title": "Montanhas Â· 50 m",
+          "relativePath": "Previews/pack9_ground108/2.png"
+        },
+        {
+          "id": "3",
+          "kind": "pbr",
+          "title": "Colinas Â· 250 m",
+          "relativePath": "Previews/pack9_ground108/3.png"
+        },
+        {
+          "id": "4",
+          "kind": "pbr",
+          "title": "Montanhas Â· 1 km",
+          "relativePath": "Previews/pack9_ground108/4.png"
+        }
+      ],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "pack9_ground108_Color.jpg",
+          "format": "JPG",
+          "colorSpace": "sRGB",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 23110449,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "pack9_ground108_NormalDX.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 30700211,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "pack9_ground108_Roughness.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 11891000,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "pack9_ground108_Displacement.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 4262648,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "pack9_ground108_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 11396848,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "JPG"
+      ],
+      "tags": [
+        "Ground108",
+        "soil",
+        "PBR",
+        "Terrain",
+        "4K"
+      ],
+      "availableResolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "1.5",
+        "Metallic": "0",
+        "Sampling": "FullStochastic",
+        "SHA256": "6dff51633d791d6712cd2d92f5d33c60d716652f54213a0c09c57990b3647d84"
+      }
+    },
+    {
+      "id": "material.pack9_granite002a",
+      "name": "Rocha granÃ­tica",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / SuperfÃ­cies / Rocha",
+      "categoryKey": "rock",
+      "description": "Granito em placa com inclusÃµes minerais e relevo discreto.",
+      "version": "1.0.0",
+      "resolution": "4K",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "packageSizeBytes": 36054186,
+      "installedSizeBytes": 36053464,
+      "license": "CC0 1.0 Universal",
+      "source": "https://ambientcg.com/view?id=Granite002A",
+      "importedUtc": "2026-12-14T13:04:37.392516+00:00",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/pack9_granite002a/package.zip",
+      "metadataRelativePath": "Metadata/pack9_granite002a.json",
+      "thumbnailRelativePath": "Thumbnails/pack9_granite002a.png",
+      "thumbnailDataUrl": null,
+      "previews": [
+        {
+          "id": "0",
+          "kind": "pbr",
+          "title": "Plano Â· 0,5 m",
+          "relativePath": "Previews/pack9_granite002a/0.png"
+        },
+        {
+          "id": "1",
+          "kind": "pbr",
+          "title": "Colinas Â· 5 m",
+          "relativePath": "Previews/pack9_granite002a/1.png"
+        },
+        {
+          "id": "2",
+          "kind": "pbr",
+          "title": "Montanhas Â· 50 m",
+          "relativePath": "Previews/pack9_granite002a/2.png"
+        },
+        {
+          "id": "3",
+          "kind": "pbr",
+          "title": "Colinas Â· 250 m",
+          "relativePath": "Previews/pack9_granite002a/3.png"
+        },
+        {
+          "id": "4",
+          "kind": "pbr",
+          "title": "Montanhas Â· 1 km",
+          "relativePath": "Previews/pack9_granite002a/4.png"
+        }
+      ],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "pack9_granite002a_Color.jpg",
+          "format": "JPG",
+          "colorSpace": "sRGB",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 17885966,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "pack9_granite002a_NormalDX.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 7214870,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "pack9_granite002a_Roughness.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 5820735,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "pack9_granite002a_Displacement.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 1835757,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "pack9_granite002a_AmbientOcclusion.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 3296136,
+          "isDerived": true
+        }
+      },
+      "formats": [
+        "JPG",
+        "PNG"
+      ],
+      "tags": [
+        "Granite002A",
+        "rock",
+        "PBR",
+        "Terrain",
+        "4K"
+      ],
+      "availableResolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "1.8",
+        "Metallic": "0",
+        "Sampling": "FullStochastic",
+        "SHA256": "0e07e3e38ec387835c31546fb035d5a06c278f615ab72ca6acbb8bb3b63943fc"
+      }
+    },
+    {
+      "id": "material.pack9_cliff_side",
+      "name": "Rocha sedimentar",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / SuperfÃ­cies / Rocha",
+      "categoryKey": "rock",
+      "description": "Estratos ocres erodidos de uma escarpa sedimentar.",
+      "version": "1.0.0",
+      "resolution": "4K",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "packageSizeBytes": 38411646,
+      "installedSizeBytes": 38410934,
+      "license": "CC0 1.0 Universal",
+      "source": "https://polyhaven.com/a/cliff_side",
+      "importedUtc": "2026-12-14T13:04:37.615264+00:00",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/pack9_cliff_side/package.zip",
+      "metadataRelativePath": "Metadata/pack9_cliff_side.json",
+      "thumbnailRelativePath": "Thumbnails/pack9_cliff_side.png",
+      "thumbnailDataUrl": null,
+      "previews": [
+        {
+          "id": "0",
+          "kind": "pbr",
+          "title": "Plano Â· 0,5 m",
+          "relativePath": "Previews/pack9_cliff_side/0.png"
+        },
+        {
+          "id": "1",
+          "kind": "pbr",
+          "title": "Colinas Â· 5 m",
+          "relativePath": "Previews/pack9_cliff_side/1.png"
+        },
+        {
+          "id": "2",
+          "kind": "pbr",
+          "title": "Montanhas Â· 50 m",
+          "relativePath": "Previews/pack9_cliff_side/2.png"
+        },
+        {
+          "id": "3",
+          "kind": "pbr",
+          "title": "Colinas Â· 250 m",
+          "relativePath": "Previews/pack9_cliff_side/3.png"
+        },
+        {
+          "id": "4",
+          "kind": "pbr",
+          "title": "Montanhas Â· 1 km",
+          "relativePath": "Previews/pack9_cliff_side/4.png"
+        }
+      ],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "pack9_cliff_side_Color.jpg",
+          "format": "JPG",
+          "colorSpace": "sRGB",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 12787052,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "pack9_cliff_side_NormalDX.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 12875134,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "pack9_cliff_side_Roughness.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 7228817,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "pack9_cliff_side_Displacement.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 1832955,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "pack9_cliff_side_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 3686976,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "JPG"
+      ],
+      "tags": [
+        "cliff_side",
+        "rock",
+        "PBR",
+        "Terrain",
+        "4K"
+      ],
+      "availableResolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "1.83",
+        "Metallic": "0",
+        "Sampling": "FullStochastic",
+        "SHA256": "b7e8f99d8b78546278cde6f06edc121ae594633b67c9ddefdb08b296e9390769"
+      }
+    },
+    {
+      "id": "material.pack9_rock064",
+      "name": "Rocha envelhecida com musgo",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / SuperfÃ­cies / Rocha",
+      "categoryKey": "rock",
+      "description": "Blocos de pedra irregular com musgo entre as fraturas.",
+      "version": "1.0.0",
+      "resolution": "4K",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "packageSizeBytes": 77218593,
+      "installedSizeBytes": 77217911,
+      "license": "CC0 1.0 Universal",
+      "source": "https://ambientcg.com/view?id=Rock064",
+      "importedUtc": "2026-12-14T13:04:38.060263+00:00",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/pack9_rock064/package.zip",
+      "metadataRelativePath": "Metadata/pack9_rock064.json",
+      "thumbnailRelativePath": "Thumbnails/pack9_rock064.png",
+      "thumbnailDataUrl": null,
+      "previews": [
+        {
+          "id": "0",
+          "kind": "pbr",
+          "title": "Plano Â· 0,5 m",
+          "relativePath": "Previews/pack9_rock064/0.png"
+        },
+        {
+          "id": "1",
+          "kind": "pbr",
+          "title": "Colinas Â· 5 m",
+          "relativePath": "Previews/pack9_rock064/1.png"
+        },
+        {
+          "id": "2",
+          "kind": "pbr",
+          "title": "Montanhas Â· 50 m",
+          "relativePath": "Previews/pack9_rock064/2.png"
+        },
+        {
+          "id": "3",
+          "kind": "pbr",
+          "title": "Colinas Â· 250 m",
+          "relativePath": "Previews/pack9_rock064/3.png"
+        },
+        {
+          "id": "4",
+          "kind": "pbr",
+          "title": "Montanhas Â· 1 km",
+          "relativePath": "Previews/pack9_rock064/4.png"
+        }
+      ],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "pack9_rock064_Color.jpg",
+          "format": "JPG",
+          "colorSpace": "sRGB",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 26513638,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "pack9_rock064_NormalDX.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 28783361,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "pack9_rock064_Roughness.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 10964744,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "pack9_rock064_Displacement.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 2614766,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "pack9_rock064_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 8341402,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "JPG"
+      ],
+      "tags": [
+        "Rock064",
+        "rock",
+        "PBR",
+        "Terrain",
+        "4K"
+      ],
+      "availableResolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "3",
+        "Metallic": "0",
+        "Sampling": "FullStochastic",
+        "SHA256": "f21700860e96575749b9aeccdb4a5dd5b99be5d3733d817939107815e2d1b4af"
       }
     }
   ]

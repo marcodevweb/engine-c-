@@ -325,7 +325,7 @@ export function EditorShell() {
   const [localLeft, setLocalLeft] = useState(layout.leftPanelWidth)
   const [localRight, setLocalRight] = useState(layout.rightPanelWidth)
   const [localBottom, setLocalBottom] = useState(layout.bottomPanelHeight)
-  const [assetStoreTab, setAssetStoreTab] = useState<null | 'descobrir' | 'biblioteca' | 'instalados' | 'instalacoes'>(null)
+  const [assetStoreTab, setAssetStoreTab] = useState<null | 'descobrir' | 'biblioteca' | 'instalados' | 'instalacoes'>(new URLSearchParams(location.search).has('store') ? 'descobrir' : null)
   const [captureOpen, setCaptureOpen] = useState(false)
   const [captureResolution, setCaptureResolution] = useState('1920x1080')
   const [captureStatus, setCaptureStatus] = useState('')

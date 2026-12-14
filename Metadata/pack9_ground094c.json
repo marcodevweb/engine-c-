@@ -1,0 +1,131 @@
+{
+  "id": "material.pack9_ground094c",
+  "name": "Terra escura úmida",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Superfícies / Terra",
+  "categoryKey": "soil",
+  "description": "Solo arenoso escuro e úmido com sulcos de erosão.",
+  "version": "1.0.0",
+  "resolution": "4K",
+  "widthPx": 4096,
+  "heightPx": 4096,
+  "packageSizeBytes": 38076024,
+  "installedSizeBytes": 38075312,
+  "license": "CC0 1.0 Universal",
+  "source": "https://ambientcg.com/view?id=Ground094C",
+  "importedUtc": "2026-12-14T13:04:20.096463+00:00",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/pack9_ground094c/package.zip",
+  "metadataRelativePath": "Metadata/pack9_ground094c.json",
+  "thumbnailRelativePath": "Thumbnails/pack9_ground094c.png",
+  "thumbnailDataUrl": null,
+  "previews": [
+    {
+      "id": "0",
+      "kind": "pbr",
+      "title": "Plano · 0,5 m",
+      "relativePath": "Previews/pack9_ground094c/0.png"
+    },
+    {
+      "id": "1",
+      "kind": "pbr",
+      "title": "Colinas · 5 m",
+      "relativePath": "Previews/pack9_ground094c/1.png"
+    },
+    {
+      "id": "2",
+      "kind": "pbr",
+      "title": "Montanhas · 50 m",
+      "relativePath": "Previews/pack9_ground094c/2.png"
+    },
+    {
+      "id": "3",
+      "kind": "pbr",
+      "title": "Colinas · 250 m",
+      "relativePath": "Previews/pack9_ground094c/3.png"
+    },
+    {
+      "id": "4",
+      "kind": "pbr",
+      "title": "Montanhas · 1 km",
+      "relativePath": "Previews/pack9_ground094c/4.png"
+    }
+  ],
+  "maps": {
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "pack9_ground094c_Color.jpg",
+      "format": "JPG",
+      "colorSpace": "sRGB",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 6834993,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "pack9_ground094c_NormalDX.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 16926736,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "pack9_ground094c_Roughness.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 7888203,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "pack9_ground094c_Displacement.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 2647597,
+      "isDerived": false
+    },
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "pack9_ground094c_AmbientOcclusion.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 3777783,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "JPG"
+  ],
+  "tags": [
+    "Ground094C",
+    "soil",
+    "PBR",
+    "Terrain",
+    "4K"
+  ],
+  "availableResolutions": [
+    "1K",
+    "2K",
+    "4K"
+  ],
+  "defaultPhysicalValues": {
+    "PhysicalSizeMeters": "2.4",
+    "Metallic": "0",
+    "Sampling": "FullStochastic",
+    "SHA256": "7171c6d095bc299dabd6295feb5b6fdcc233f2c6b8663cd4575524d55e6ca2f1"
+  }
+}

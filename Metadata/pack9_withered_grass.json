@@ -1,0 +1,131 @@
+{
+  "id": "material.pack9_withered_grass",
+  "name": "Grama seca",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Superfícies / Grama",
+  "categoryKey": "grass",
+  "description": "Fibras quebradiças e palha desbotada pelo sol.",
+  "version": "1.0.0",
+  "resolution": "4K",
+  "widthPx": 4096,
+  "heightPx": 4096,
+  "packageSizeBytes": 78163124,
+  "installedSizeBytes": 78162372,
+  "license": "CC0 1.0 Universal",
+  "source": "https://polyhaven.com/a/withered_grass",
+  "importedUtc": "2026-12-14T13:04:19.195263+00:00",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/pack9_withered_grass/package.zip",
+  "metadataRelativePath": "Metadata/pack9_withered_grass.json",
+  "thumbnailRelativePath": "Thumbnails/pack9_withered_grass.png",
+  "thumbnailDataUrl": null,
+  "previews": [
+    {
+      "id": "0",
+      "kind": "pbr",
+      "title": "Plano · 0,5 m",
+      "relativePath": "Previews/pack9_withered_grass/0.png"
+    },
+    {
+      "id": "1",
+      "kind": "pbr",
+      "title": "Colinas · 5 m",
+      "relativePath": "Previews/pack9_withered_grass/1.png"
+    },
+    {
+      "id": "2",
+      "kind": "pbr",
+      "title": "Montanhas · 50 m",
+      "relativePath": "Previews/pack9_withered_grass/2.png"
+    },
+    {
+      "id": "3",
+      "kind": "pbr",
+      "title": "Colinas · 250 m",
+      "relativePath": "Previews/pack9_withered_grass/3.png"
+    },
+    {
+      "id": "4",
+      "kind": "pbr",
+      "title": "Montanhas · 1 km",
+      "relativePath": "Previews/pack9_withered_grass/4.png"
+    }
+  ],
+  "maps": {
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "pack9_withered_grass_Color.jpg",
+      "format": "JPG",
+      "colorSpace": "sRGB",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 17491189,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "pack9_withered_grass_NormalDX.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 23709364,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "pack9_withered_grass_Roughness.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 14408710,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "pack9_withered_grass_Displacement.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 7612502,
+      "isDerived": false
+    },
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "pack9_withered_grass_AmbientOcclusion.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 14940607,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "JPG"
+  ],
+  "tags": [
+    "withered_grass",
+    "grass",
+    "PBR",
+    "Terrain",
+    "4K"
+  ],
+  "availableResolutions": [
+    "1K",
+    "2K",
+    "4K"
+  ],
+  "defaultPhysicalValues": {
+    "PhysicalSizeMeters": "2",
+    "Metallic": "0",
+    "Sampling": "FullStochastic",
+    "SHA256": "e0016030f13286744e8b1c730d1fd16538f0f0c0a649bb6f747317b285aedef4"
+  }
+}

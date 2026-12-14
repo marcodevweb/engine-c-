@@ -1,0 +1,131 @@
+{
+  "id": "material.pack9_grass_ground",
+  "name": "Grama campestre natural",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Superfícies / Grama",
+  "categoryKey": "grass",
+  "description": "Vegetação irregular com solo aparente entre as touceiras.",
+  "version": "1.0.0",
+  "resolution": "4K",
+  "widthPx": 4096,
+  "heightPx": 4096,
+  "packageSizeBytes": 71315670,
+  "installedSizeBytes": 71314938,
+  "license": "CC0 1.0 Universal",
+  "source": "https://polyhaven.com/a/grass_ground",
+  "importedUtc": "2026-12-14T13:04:17.809039+00:00",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/pack9_grass_ground/package.zip",
+  "metadataRelativePath": "Metadata/pack9_grass_ground.json",
+  "thumbnailRelativePath": "Thumbnails/pack9_grass_ground.png",
+  "thumbnailDataUrl": null,
+  "previews": [
+    {
+      "id": "0",
+      "kind": "pbr",
+      "title": "Plano · 0,5 m",
+      "relativePath": "Previews/pack9_grass_ground/0.png"
+    },
+    {
+      "id": "1",
+      "kind": "pbr",
+      "title": "Colinas · 5 m",
+      "relativePath": "Previews/pack9_grass_ground/1.png"
+    },
+    {
+      "id": "2",
+      "kind": "pbr",
+      "title": "Montanhas · 50 m",
+      "relativePath": "Previews/pack9_grass_ground/2.png"
+    },
+    {
+      "id": "3",
+      "kind": "pbr",
+      "title": "Colinas · 250 m",
+      "relativePath": "Previews/pack9_grass_ground/3.png"
+    },
+    {
+      "id": "4",
+      "kind": "pbr",
+      "title": "Montanhas · 1 km",
+      "relativePath": "Previews/pack9_grass_ground/4.png"
+    }
+  ],
+  "maps": {
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "pack9_grass_ground_Color.jpg",
+      "format": "JPG",
+      "colorSpace": "sRGB",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 15545899,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "pack9_grass_ground_NormalDX.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 24524834,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "pack9_grass_ground_Roughness.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 6828480,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "pack9_grass_ground_Displacement.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 8743494,
+      "isDerived": false
+    },
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "pack9_grass_ground_AmbientOcclusion.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 15672231,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "JPG"
+  ],
+  "tags": [
+    "grass_ground",
+    "grass",
+    "PBR",
+    "Terrain",
+    "4K"
+  ],
+  "availableResolutions": [
+    "1K",
+    "2K",
+    "4K"
+  ],
+  "defaultPhysicalValues": {
+    "PhysicalSizeMeters": "2.51",
+    "Metallic": "0",
+    "Sampling": "FullStochastic",
+    "SHA256": "6a359f659c4d5ecdfb17d0fa5bceb937cdf04dba1e7a9ba7eb01bd71d2bfe1a3"
+  }
+}

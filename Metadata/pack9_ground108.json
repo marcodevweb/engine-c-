@@ -1,0 +1,131 @@
+{
+  "id": "material.pack9_ground108",
+  "name": "Terra com cascalho",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / SuperfÃ­cies / Terra",
+  "categoryKey": "soil",
+  "description": "Terra de leito de rio com seixos cinzentos e cascalho.",
+  "version": "1.0.0",
+  "resolution": "4K",
+  "widthPx": 4096,
+  "heightPx": 4096,
+  "packageSizeBytes": 81361858,
+  "installedSizeBytes": 81361156,
+  "license": "CC0 1.0 Universal",
+  "source": "https://ambientcg.com/view?id=Ground108",
+  "importedUtc": "2026-12-14T13:04:23.965636+00:00",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/pack9_ground108/package.zip",
+  "metadataRelativePath": "Metadata/pack9_ground108.json",
+  "thumbnailRelativePath": "Thumbnails/pack9_ground108.png",
+  "thumbnailDataUrl": null,
+  "previews": [
+    {
+      "id": "0",
+      "kind": "pbr",
+      "title": "Plano Â· 0,5 m",
+      "relativePath": "Previews/pack9_ground108/0.png"
+    },
+    {
+      "id": "1",
+      "kind": "pbr",
+      "title": "Colinas Â· 5 m",
+      "relativePath": "Previews/pack9_ground108/1.png"
+    },
+    {
+      "id": "2",
+      "kind": "pbr",
+      "title": "Montanhas Â· 50 m",
+      "relativePath": "Previews/pack9_ground108/2.png"
+    },
+    {
+      "id": "3",
+      "kind": "pbr",
+      "title": "Colinas Â· 250 m",
+      "relativePath": "Previews/pack9_ground108/3.png"
+    },
+    {
+      "id": "4",
+      "kind": "pbr",
+      "title": "Montanhas Â· 1 km",
+      "relativePath": "Previews/pack9_ground108/4.png"
+    }
+  ],
+  "maps": {
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "pack9_ground108_Color.jpg",
+      "format": "JPG",
+      "colorSpace": "sRGB",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 23110449,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "pack9_ground108_NormalDX.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 30700211,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "pack9_ground108_Roughness.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 11891000,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "pack9_ground108_Displacement.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 4262648,
+      "isDerived": false
+    },
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "pack9_ground108_AmbientOcclusion.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 11396848,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "JPG"
+  ],
+  "tags": [
+    "Ground108",
+    "soil",
+    "PBR",
+    "Terrain",
+    "4K"
+  ],
+  "availableResolutions": [
+    "1K",
+    "2K",
+    "4K"
+  ],
+  "defaultPhysicalValues": {
+    "PhysicalSizeMeters": "1.5",
+    "Metallic": "0",
+    "Sampling": "FullStochastic",
+    "SHA256": "6dff51633d791d6712cd2d92f5d33c60d716652f54213a0c09c57990b3647d84"
+  }
+}

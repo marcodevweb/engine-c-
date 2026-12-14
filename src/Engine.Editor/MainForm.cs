@@ -194,7 +194,7 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
                 }
             };
 
-            _webView.Navigate("https://engine.local/index.html");
+            _webView.Navigate("https://engine.local/index.html" + (Environment.GetCommandLineArgs().Contains("--asset-store") ? "?store=1" : ""));
             _dcomp.Commit();
 
             StartRenderLoop();
