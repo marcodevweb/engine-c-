@@ -36,6 +36,14 @@ internal static class Pack9
                 Sun=new(){Enabled=true,ElevationDegrees=48,AzimuthDegrees=135,IntensityLux=95000},
                 GlobalIllumination=new(){Mode=GlobalIlluminationMode.SkyIrradiance}
             };
+            using var stats=System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir!,"Textures","Derived","MaterialStatistics.json")));
+            Vector3 ReadRgb(string key)
+            {
+                var rgb=stats.RootElement.GetProperty(key);
+                return new(rgb[0].GetSingle(),rgb[1].GetSingle(),rgb[2].GetSingle());
+            }
+            settings.Layer1MaterialMeanBaseColor=ReadRgb("meanBaseColorLinear");
+            settings.Layer1MaterialBaseColorStdDev=ReadRgb("baseColorStdDevLinear");
             gpu.UpdateRenderSettings(settings);
             var mask=new TerrainPaintMask(257);
             mask.AddLayer(new TerrainMaterialLayer{Id=slug,AssetId=entry.Id});
