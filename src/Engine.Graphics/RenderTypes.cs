@@ -330,7 +330,8 @@ public sealed record ObjectPbrTextureSet(
     string? EmissivePath = null,
     string? ClearCoatPath = null,
     string? ClearCoatRoughnessPath = null,
-    bool NormalIsOpenGL = false);
+    bool NormalIsOpenGL = false,
+    int TextureResolution = 0);
 
 public sealed class TerrainMaterialParams
 {
@@ -1052,6 +1053,7 @@ public struct EditorOverlayLineVertex
 
 public sealed class RenderSettings
 {
+    public Vector4 CarLightLeft,CarLightRight,CarBeam;
     public bool ShowGrid { get; set; } = true;
     public bool ShowEditorOverlays { get; set; } = true;
     public bool ShowFogBounds { get; set; } = true;
@@ -1142,6 +1144,7 @@ public sealed class RenderSettings
     public Vector3 Layer1MaterialMeanBaseColor { get; set; } = new(0.35f, 0.30f, 0.23f);
     public Vector3 Layer1MaterialBaseColorStdDev { get; set; } = new(0.15f, 0.15f, 0.14f);
     public Vector2 Layer1MaterialTextureResolution { get; set; } = new(4096f, 4096f);
+    public int Layer1MaterialCategory {get;set;}
     public int Layer1MaterialSeed { get; set; } = 1337;
 
     // V3.4 Independent Terrain Material Layers & Global Blending
@@ -1151,6 +1154,8 @@ public sealed class RenderSettings
     public float TerrainManualPaintPriority { get; set; } = 0.85f;
     public float TerrainDistanceCullingMeters { get; set; } = 420.0f;
     public float TerrainMinLayerContribution { get; set; } = 0.005f;
+    public float TerrainAutoTransitionWidthDegrees { get; set; } = 8.0f;
+    public float TerrainAutoNoiseScale { get; set; } = 0.012f;
     public bool TerrainCurvatureMapEnabled { get; set; } = true;
     public TerrainLayerGpuDescriptor[] TerrainLayers { get; set; } = Array.Empty<TerrainLayerGpuDescriptor>();
 }
@@ -1204,7 +1209,9 @@ public sealed record TerrainMaterialDiagnostics(
     int WeightMapSize,
     long EstimatedVramBytes,
     int AnisotropicLevel,
-    float MipBias);
+    float MipBias,
+    int[]? SecondaryAlbedoWidths = null,
+    int[]? SecondaryAlbedoHeights = null);
 
 public sealed record RenderPassTiming(string Name, double GpuMs);
 

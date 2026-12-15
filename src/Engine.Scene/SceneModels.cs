@@ -523,8 +523,17 @@ public sealed class SceneCameraState
     public float FarPlane { get; set; } = 15000f;
 }
 
+public sealed class CarPose {
+    public string TerrainId {get;set;}="";
+    public float X{get;set;}
+    public float Z{get;set;}
+    public float Yaw{get;set;}
+}
 public sealed class SceneDocument
 {
+    public bool SerraRoad {get;set;}
+    public CarPose? Porsche911 {get;set;}
+    public Grove Grove {get;set;}=new();
     public int FormatVersion { get; set; } = 2;
     public string Name { get; set; } = "Cena Principal";
     public string? SelectedEntityId { get; set; }

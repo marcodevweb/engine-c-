@@ -1,0 +1,326 @@
+[
+  {
+    "slug": "pack9_grass004",
+    "Name": "Grama verde densa",
+    "Gpu": "NVIDIA GeForce GTX 1650",
+    "paintedSamples": 965,
+    "maxPaintWeight": 1,
+    "averageGpuFrameMs": 39.871013333333345,
+    "averageFps": 25.08087746954679,
+    "material": {
+      "AlbedoWidth": 4096,
+      "AlbedoHeight": 4096,
+      "AlbedoMipLevels": 13,
+      "NormalWidth": 4096,
+      "NormalHeight": 4096,
+      "NormalMipLevels": 13,
+      "PackedWidth": 4096,
+      "PackedHeight": 4096,
+      "PackedMipLevels": 13,
+      "WeightMapSize": 512,
+      "EstimatedVramBytes": 386924560,
+      "AnisotropicLevel": 16,
+      "MipBias": 0,
+      "SecondaryAlbedoWidths": [
+        4096,
+        0,
+        0,
+        0
+      ],
+      "SecondaryAlbedoHeights": [
+        4096,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "slug": "pack9_grass_ground",
+    "Name": "Grama campestre natural",
+    "Gpu": "NVIDIA GeForce GTX 1650",
+    "paintedSamples": 965,
+    "maxPaintWeight": 1,
+    "averageGpuFrameMs": 42.338375,
+    "averageFps": 23.619234323471318,
+    "material": {
+      "AlbedoWidth": 4096,
+      "AlbedoHeight": 4096,
+      "AlbedoMipLevels": 13,
+      "NormalWidth": 4096,
+      "NormalHeight": 4096,
+      "NormalMipLevels": 13,
+      "PackedWidth": 4096,
+      "PackedHeight": 4096,
+      "PackedMipLevels": 13,
+      "WeightMapSize": 512,
+      "EstimatedVramBytes": 386924560,
+      "AnisotropicLevel": 16,
+      "MipBias": 0,
+      "SecondaryAlbedoWidths": [
+        4096,
+        0,
+        0,
+        0
+      ],
+      "SecondaryAlbedoHeights": [
+        4096,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "slug": "pack9_withered_grass",
+    "Name": "Grama seca",
+    "Gpu": "NVIDIA GeForce GTX 1650",
+    "paintedSamples": 965,
+    "maxPaintWeight": 1,
+    "averageGpuFrameMs": 42.95033166666667,
+    "averageFps": 23.28270728526388,
+    "material": {
+      "AlbedoWidth": 4096,
+      "AlbedoHeight": 4096,
+      "AlbedoMipLevels": 13,
+      "NormalWidth": 4096,
+      "NormalHeight": 4096,
+      "NormalMipLevels": 13,
+      "PackedWidth": 4096,
+      "PackedHeight": 4096,
+      "PackedMipLevels": 13,
+      "WeightMapSize": 512,
+      "EstimatedVramBytes": 386924560,
+      "AnisotropicLevel": 16,
+      "MipBias": 0,
+      "SecondaryAlbedoWidths": [
+        4096,
+        0,
+        0,
+        0
+      ],
+      "SecondaryAlbedoHeights": [
+        4096,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "slug": "pack9_ground094c",
+    "Name": "Terra escura \u00C3\u00BAmida",
+    "Gpu": "NVIDIA GeForce GTX 1650",
+    "paintedSamples": 965,
+    "maxPaintWeight": 1,
+    "averageGpuFrameMs": 34.800165,
+    "averageFps": 28.735495938022133,
+    "material": {
+      "AlbedoWidth": 4096,
+      "AlbedoHeight": 4096,
+      "AlbedoMipLevels": 13,
+      "NormalWidth": 4096,
+      "NormalHeight": 4096,
+      "NormalMipLevels": 13,
+      "PackedWidth": 4096,
+      "PackedHeight": 4096,
+      "PackedMipLevels": 13,
+      "WeightMapSize": 512,
+      "EstimatedVramBytes": 386924560,
+      "AnisotropicLevel": 16,
+      "MipBias": 0,
+      "SecondaryAlbedoWidths": [
+        4096,
+        0,
+        0,
+        0
+      ],
+      "SecondaryAlbedoHeights": [
+        4096,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "slug": "pack9_cracked_red_ground",
+    "Name": "Terra seca avermelhada",
+    "Gpu": "NVIDIA GeForce GTX 1650",
+    "paintedSamples": 965,
+    "maxPaintWeight": 1,
+    "averageGpuFrameMs": 35.24678000000001,
+    "averageFps": 28.37138598192515,
+    "material": {
+      "AlbedoWidth": 4096,
+      "AlbedoHeight": 4096,
+      "AlbedoMipLevels": 13,
+      "NormalWidth": 4096,
+      "NormalHeight": 4096,
+      "NormalMipLevels": 13,
+      "PackedWidth": 4096,
+      "PackedHeight": 4096,
+      "PackedMipLevels": 13,
+      "WeightMapSize": 512,
+      "EstimatedVramBytes": 386924560,
+      "AnisotropicLevel": 16,
+      "MipBias": 0,
+      "SecondaryAlbedoWidths": [
+        4096,
+        0,
+        0,
+        0
+      ],
+      "SecondaryAlbedoHeights": [
+        4096,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "slug": "pack9_ground108",
+    "Name": "Terra com cascalho",
+    "Gpu": "NVIDIA GeForce GTX 1650",
+    "paintedSamples": 965,
+    "maxPaintWeight": 1,
+    "averageGpuFrameMs": 34.324571666666664,
+    "averageFps": 29.133648329576147,
+    "material": {
+      "AlbedoWidth": 4096,
+      "AlbedoHeight": 4096,
+      "AlbedoMipLevels": 13,
+      "NormalWidth": 4096,
+      "NormalHeight": 4096,
+      "NormalMipLevels": 13,
+      "PackedWidth": 4096,
+      "PackedHeight": 4096,
+      "PackedMipLevels": 13,
+      "WeightMapSize": 512,
+      "EstimatedVramBytes": 386924560,
+      "AnisotropicLevel": 16,
+      "MipBias": 0,
+      "SecondaryAlbedoWidths": [
+        4096,
+        0,
+        0,
+        0
+      ],
+      "SecondaryAlbedoHeights": [
+        4096,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "slug": "pack9_granite002a",
+    "Name": "Rocha gran\u00C3\u00ADtica",
+    "Gpu": "NVIDIA GeForce GTX 1650",
+    "paintedSamples": 965,
+    "maxPaintWeight": 1,
+    "averageGpuFrameMs": 34.68742333333333,
+    "averageFps": 28.82889254674149,
+    "material": {
+      "AlbedoWidth": 4096,
+      "AlbedoHeight": 4096,
+      "AlbedoMipLevels": 13,
+      "NormalWidth": 4096,
+      "NormalHeight": 4096,
+      "NormalMipLevels": 13,
+      "PackedWidth": 4096,
+      "PackedHeight": 4096,
+      "PackedMipLevels": 13,
+      "WeightMapSize": 512,
+      "EstimatedVramBytes": 386924560,
+      "AnisotropicLevel": 16,
+      "MipBias": 0,
+      "SecondaryAlbedoWidths": [
+        4096,
+        0,
+        0,
+        0
+      ],
+      "SecondaryAlbedoHeights": [
+        4096,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "slug": "pack9_cliff_side",
+    "Name": "Rocha sedimentar",
+    "Gpu": "NVIDIA GeForce GTX 1650",
+    "paintedSamples": 965,
+    "maxPaintWeight": 1,
+    "averageGpuFrameMs": 36.34600833333334,
+    "averageFps": 27.513337663626974,
+    "material": {
+      "AlbedoWidth": 4096,
+      "AlbedoHeight": 4096,
+      "AlbedoMipLevels": 13,
+      "NormalWidth": 4096,
+      "NormalHeight": 4096,
+      "NormalMipLevels": 13,
+      "PackedWidth": 4096,
+      "PackedHeight": 4096,
+      "PackedMipLevels": 13,
+      "WeightMapSize": 512,
+      "EstimatedVramBytes": 386924560,
+      "AnisotropicLevel": 16,
+      "MipBias": 0,
+      "SecondaryAlbedoWidths": [
+        4096,
+        0,
+        0,
+        0
+      ],
+      "SecondaryAlbedoHeights": [
+        4096,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "slug": "pack9_rock064",
+    "Name": "Rocha envelhecida com musgo",
+    "Gpu": "NVIDIA GeForce GTX 1650",
+    "paintedSamples": 965,
+    "maxPaintWeight": 1,
+    "averageGpuFrameMs": 35.77606166666666,
+    "averageFps": 27.95165128339774,
+    "material": {
+      "AlbedoWidth": 4096,
+      "AlbedoHeight": 4096,
+      "AlbedoMipLevels": 13,
+      "NormalWidth": 4096,
+      "NormalHeight": 4096,
+      "NormalMipLevels": 13,
+      "PackedWidth": 4096,
+      "PackedHeight": 4096,
+      "PackedMipLevels": 13,
+      "WeightMapSize": 512,
+      "EstimatedVramBytes": 386924560,
+      "AnisotropicLevel": 16,
+      "MipBias": 0,
+      "SecondaryAlbedoWidths": [
+        4096,
+        0,
+        0,
+        0
+      ],
+      "SecondaryAlbedoHeights": [
+        4096,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+]

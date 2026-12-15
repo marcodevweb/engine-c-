@@ -1,0 +1,42 @@
+start
+plant0 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant0.png
+plant1 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant1.png
+plant2 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant2.png
+plant3 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant3.png
+plant4 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant4.png
+plant5 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant5.png
+plant6 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant6.png
+plant7 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant7.png
+plant8 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant8.png
+plant9 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant9.png
+plant10 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant10.png
+plant11 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant11.png
+plant12 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant12.png
+plant13 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant13.png
+plant14 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant14.png
+plant15 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant15.png
+plant16 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant16.png
+plant17 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant17.png
+plant18 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant18.png
+plant19 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant19.png
+plant20 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant20.png
+plant21 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant21.png
+plant22 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant22.png
+plant23 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant23.png
+plant24 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant24.png
+plant25 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant25.png
+plant26 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant26.png
+plant27 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant27.png
+plant28 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant28.png
+plant29 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant29.png
+plant30 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant30.png
+plant31 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant31.png
+far10000 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\far10000.png
+10000 29,9 fps
+far50000 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\far50000.png
+50000 23,1 fps
+far100000 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\far100000.png
+100000 15,8 fps
+near True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\near.png
+mountain True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\mountain.png
+done

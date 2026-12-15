@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Vortice.Direct3D12;
 using Vortice.DXGI;
@@ -6,6 +7,18 @@ namespace Engine.Graphics.D3D12;
 
 public sealed class D3D12MeshResource : IDisposable
 {
+    internal Vector3 Center, Extent;
+    internal bool Outside(in Matrix4x4 m, float margin)
+    {
+        var p=Vector4.Transform(new Vector4(Center,1),m);
+        var e=Extent+new Vector3(margin);
+        float Radius(float a,float b,float c)=>MathF.Abs(a)*e.X+MathF.Abs(b)*e.Y+MathF.Abs(c)*e.Z;
+        float w=p.W+Radius(m.M14,m.M24,m.M34);
+        return MathF.Abs(p.X)>w+Radius(m.M11,m.M21,m.M31)
+            || MathF.Abs(p.Y)>w+Radius(m.M12,m.M22,m.M32)
+            || p.Z+Radius(m.M13,m.M23,m.M33)<0 || p.Z-Radius(m.M13,m.M23,m.M33)>w;
+    }
+
     public string MeshId { get; }
     public long Revision { get; private set; }
     public int IndexCount { get; private set; }
@@ -28,6 +41,12 @@ public sealed class D3D12MeshResource : IDisposable
         MeshData mesh,
         List<ID3D12Resource> stagingBuffersToRelease)
     {
+        // Include skirts and every actual vertex, independent of terrain LOD.
+        Vector3 lo=new(float.MaxValue), hi=new(float.MinValue);
+        foreach(ref readonly var v in mesh.Vertices.AsSpan()){
+            lo=Vector3.Min(lo,v.Position);hi=Vector3.Max(hi,v.Position);
+        }
+        Center=(lo+hi)*.5f;Extent=(hi-lo)*.5f;
         ulong vbSize = (ulong)(mesh.Vertices.Length * VertexPositionNormalUv.StrideInBytes);
 
         // Fast path: reuse existing Default GPU VertexBuffer & IndexBuffer when topology/counts match (sculpting same LOD)

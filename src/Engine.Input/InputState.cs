@@ -2,7 +2,7 @@ namespace Engine.Input;
 
 public enum EngineKey
 {
-    W, A, S, D, Q, E, F,
+    W, A, S, D, Q, E, F, Space,
     Shift, Control, Alt,
     LeftBracket, RightBracket, Delete, Escape
 }

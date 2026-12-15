@@ -1,0 +1,51 @@
+start
+SharpGen.Runtime.SharpGenException: C:\Users\Cliente Xpert\Downloads\engine c#\Shaders\ShadowDepth.hlsl(12,24-29): error X3530: cannot mix packoffset elements with nonpackoffset elements in a cbuffer
+C:\Users\Cliente Xpert\Downloads\engine c#\Shaders\ShadowDepth.hlsl(13,12-28): error X3530: cannot mix packoffset elements with nonpackoffset elements in a cbuffer
+C:\Users\Cliente Xpert\Downloads\engine c#\Shaders\ShadowDepth.hlsl(14,12-28): error X3530: cannot mix packoffset elements with nonpackoffset elements in a cbuffer
+C:\Users\Cliente Xpert\Downloads\engine c#\Shaders\ShadowDepth.hlsl(15,12-28): error X3530: cannot mix packoffset elements with nonpackoffset elements in a cbuffer
+
+   at Vortice.D3DCompiler.Compiler.CompileFromFile(String fileName, String entryPoint, String profile, ShaderFlags shaderFlags, EffectFlags effectFlags)
+   at Engine.Graphics.D3D12.D3D12Renderer.CreateRootSignaturesAndPsos() in C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Graphics.D3D12\D3D12Renderer.cs:line 337
+   at Engine.Graphics.D3D12.D3D12Renderer.InitializeForComposition(Int32 width, Int32 height) in C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Graphics.D3D12\D3D12Renderer.cs:line 252
+   at Engine.Editor.FloraCheck.Run() in C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Editor\FloraCheck.cs:line 15
+start
+plant0 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\plant0.png
+plant1 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\plant1.png
+plant2 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\plant2.png
+plant3 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\plant3.png
+plant4 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\plant4.png
+plant5 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\plant5.png
+far10000 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\far10000.png
+10000 42,2 fps
+far50000 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\far50000.png
+50000 49,9 fps
+far100000 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\far100000.png
+100000 44,1 fps
+near True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\near.png
+mountain True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\mountain.png
+done
+start
+SharpGen.Runtime.SharpGenException: HRESULT: [0x80070057], Module: [General], ApiCode: [E_INVALIDARG/Invalid arguments], Message: [Parâmetro incorreto.
+]
+   at SharpGen.Runtime.Result.ThrowFailureException()
+   at SharpGen.Runtime.Result.CheckError()
+   at Vortice.Direct3D12.ID3D12Device.CreateGraphicsPipelineState(GraphicsPipelineStateDescription description)
+   at Engine.Graphics.D3D12.D3D12Renderer.CreateRootSignaturesAndPsos() in C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Graphics.D3D12\D3D12Renderer.cs:line 346
+   at Engine.Graphics.D3D12.D3D12Renderer.InitializeForComposition(Int32 width, Int32 height) in C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Graphics.D3D12\D3D12Renderer.cs:line 252
+   at Engine.Editor.FloraCheck.Run() in C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Editor\FloraCheck.cs:line 15
+start
+plant0 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\plant0.png
+plant1 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\plant1.png
+plant2 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\plant2.png
+plant3 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\plant3.png
+plant4 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\plant4.png
+plant5 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\plant5.png
+far10000 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\far10000.png
+10000 40,5 fps
+far50000 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\far50000.png
+50000 48,3 fps
+far100000 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\far100000.png
+100000 40,7 fps
+near True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\near.png
+mountain True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Foliage\mountain.png
+done

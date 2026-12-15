@@ -1,0 +1,95 @@
+{
+  "id": "material.luz9",
+  "name": "Água da baía",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Serra do Vale",
+  "categoryKey": "water",
+  "description": "Água da baía · Ponte Hercílio Luz · Serra do Vale",
+  "version": "1.0.0",
+  "resolution": "2K",
+  "widthPx": 2048,
+  "heightPx": 2048,
+  "packageSizeBytes": 6304740,
+  "installedSizeBytes": 6303184,
+  "license": "Original local",
+  "source": "Engine • Procedural",
+  "importedUtc": "2026-12-14T23:16:08.390Z",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/luz9/package.zip",
+  "metadataRelativePath": "Metadata/luz9.json",
+  "thumbnailRelativePath": "Thumbnails/luz9.png",
+  "thumbnailDataUrl": null,
+  "previews": [],
+  "maps": {
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "luz9_BaseColor.png",
+      "format": "PNG",
+      "colorSpace": "sRGB",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "sizeBytes": 1124540,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "luz9_NormalDX.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "sizeBytes": 1930637,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "luz9_Roughness.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "sizeBytes": 1194797,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "luz9_Height.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "sizeBytes": 1194771,
+      "isDerived": false
+    },
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "luz9_AmbientOcclusion.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "sizeBytes": 858439,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "PNG"
+  ],
+  "tags": [
+    "Serra",
+    "water",
+    "PBR"
+  ],
+  "availableResolutions": [
+    "2K"
+  ],
+  "defaultPhysicalValues": {
+    "PhysicalSizeMeters": "4",
+    "Metallic": "0",
+    "SHA256": "8a9f3bb55e4211d6c1787228244f9f2588aaf96b744e6f605df7edffc7a63baa"
+  }
+}

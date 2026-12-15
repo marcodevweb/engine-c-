@@ -100,6 +100,15 @@ public sealed class TerrainLibraryService
     public async Task<TerrainDownloadResult> DownloadAsync(string id, IProgress<TerrainDownloadProgress>? progress, CancellationToken cancellationToken)
     {
         var entry = List().FirstOrDefault(x => x.Id == id) ?? throw new KeyNotFoundException("Terreno não encontrado no catálogo.");
+        // The catalog is also the source of truth for installed packages. Returning the
+        // installed raster here makes this operation idempotent and prevents the UI from
+        // downloading multi-gigabyte archives again when the asset is already available.
+        if (entry.IsInstalled && !string.IsNullOrWhiteSpace(entry.InstalledPath) && File.Exists(entry.InstalledPath))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new TerrainDownloadProgress(id, 0, 0, "Já instalado"));
+            return new TerrainDownloadResult(id, true, entry.InstalledPath, null);
+        }
         if (!Uri.TryCreate(entry.DownloadUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || uri.Host != "www.motionforgepictures.com")
             throw new InvalidDataException("URL de download não é um link HTTPS oficial validado.");
         var cache = Path.Combine(RootDirectory, "Cache"); Directory.CreateDirectory(cache);

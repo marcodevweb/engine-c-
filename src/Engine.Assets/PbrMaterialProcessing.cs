@@ -232,6 +232,15 @@ public static class PbrMaterialProcessing
             EmissivePath: emissive,
             ClearCoatPath: clearCoat,
             ClearCoatRoughnessPath: clearCoatRough,
-            NormalIsOpenGL: isOpenGl);
+            NormalIsOpenGL: isOpenGl,
+            TextureResolution: ParseResolutionPixels(doc?.Resolution));
     }
+
+    private static int ParseResolutionPixels(string? resolution) => resolution?.Trim().ToUpperInvariant() switch
+    {
+        "1K" => 1024,
+        "2K" => 2048,
+        "4K" => 4096,
+        _ => 0
+    };
 }

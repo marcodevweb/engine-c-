@@ -1,0 +1,11 @@
+<!doctype html><html lang="pt-BR"><meta charset=utf-8><title>Serra do Vale | Hercílio Luz</title><style>
+body{background:#101b22;color:#edf5f7;max-width:1340px;margin:2% auto;padding:0 3%;font:16px system-ui}b{color:#68d7ca;letter-spacing:3px;font-size:12px}h1{margin:6px 0}small,p{color:#bcd2dd}button{background:#203845;border:0;padding:11px 18px;border-radius:5px;color:inherit;margin:3px;cursor:pointer}button.active{background:#81dfcc;color:#10232a}section{position:relative}img{width:100%;display:block}#after{position:absolute;inset:0;clip-path:inset(0 0 0 50%)}input{width:100%;accent-color:#81dfcc}footer{display:flex;justify-content:space-between;margin:12px 0}</style>
+<b>FLORIANÓPOLIS · SERRA DO VALE</b><h1>Ponte Hercílio Luz · Água e vegetação</h1>
+<p>GTX 1650 · DirectX 12 · 1920 × 1080 · Média de 60 quadros em movimento por trecho</p><nav></nav>
+<footer><span id="left"></span><span id="right"></span></footer>
+<section><img id="before"><img id="after"></section><input type="range" value="50" aria-label="Comparar capturas"><small>Arraste a barra para comparar os ajustes na mesma ponte. A água, as nuvens e as folhas se movem entre as tomadas.</small>
+<script>
+const slider=document.querySelector('input');slider.oninput=()=>after.style.clipPath='inset(0 0 0 '+slider.value+'%)';
+const data=[[905,"Água de perto","Primeira tentativa","34,59 fps 28,91 ms","BaiaHD"],[901,"Baía","Versão anterior","31,50 fps 31,75 ms","LuzE"],[904,"Grama de perto","Primeira tentativa","39,74 fps 25,16 ms","BaiaHD"],[680,"Encosta","Versão anterior","31,35 fps 31,90 ms","LuzE"],[430,"Bosque","Versão anterior","25,90 fps 38,61 ms","LuzE"],[902,"Vista aérea","Versão anterior","30,17 fps 33,14 ms","LuzE"],["trees40","40 m","Versão anterior","Escala fixa","LuzE"],["trees90","90 m","Versão anterior","Escala fixa","LuzE"],["trees210","210 m","Versão anterior","Escala fixa","LuzE"]];
+for(const [id,name,a,b,orig] of data){const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>{document.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===btn));before.src=orig+'/'+id+'.png';after.src='BaiaHD3/'+id+'.png';left.textContent=''+a;right.textContent='Atual · '+b;slider.oninput()};document.querySelector('nav').append(btn);if(id===901)btn.click()}
+</script></html>

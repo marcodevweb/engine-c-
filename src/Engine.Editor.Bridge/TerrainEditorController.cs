@@ -50,7 +50,9 @@ public sealed class TerrainEditorController
     private TerrainPaintTool _activePaintTool = TerrainPaintTool.Paint;
     private PbrMaterialTuning _layer1Tuning = new();
     private bool _paintWeightDirty = true;
+    private bool _terrainCurvatureDirty = true;
     private bool _paintTexturesDirty;
+    private bool _materialOriginalMode;
     private string? _layer1AlbedoPath;
     private string? _layer1NormalPath;
     private string? _layer1RoughnessPath;
@@ -116,6 +118,7 @@ public sealed class TerrainEditorController
     public bool IsSculptingActive => (_mode == LandscapeEditorMode.Sculpt || _mode == LandscapeEditorMode.Paint) && _leftDown;
     public bool ShouldSuspendCameraLook => (_mode == LandscapeEditorMode.Sculpt || _mode == LandscapeEditorMode.Paint) && (_leftDown || _twoButtonLowerActive);
     public TerrainPaintSettings PaintSettings => _paintSettings;
+    public bool MaterialOriginalMode => _materialOriginalMode;
     public TerrainPaintTool ActivePaintTool => _activePaintTool;
     public PbrMaterialTuning Layer1Tuning => _layer1Tuning;
     public bool HasHit => _hasHit;
@@ -247,6 +250,8 @@ public sealed class TerrainEditorController
             {
                 var fullW = Path.Combine(projectDirectory, "WeightMaps", $"{entity.Id}.weights");
                 paintMask.SaveBinary(fullW);
+                TerrainPaintMask.SaveAutoLandscapeSidecar(fullW, paintMask.AutoLandscape);
+                TerrainPaintMask.SaveStackSidecar(fullW, paintMask.ExportLayerStack());
             }
             entity.Terrain.HeightmapRelativePath = relH.Replace('\\', '/');
             entity.Terrain.OriginalHeightmapRelativePath = relH.Replace('\\', '/');
@@ -267,6 +272,8 @@ public sealed class TerrainEditorController
         {
             var fullW = Path.Combine(projectDirectory, "WeightMaps", $"{entityId}.weights");
             paintMask.SaveBinary(fullW);
+            TerrainPaintMask.SaveAutoLandscapeSidecar(fullW, paintMask.AutoLandscape);
+            TerrainPaintMask.SaveStackSidecar(fullW, paintMask.ExportLayerStack());
         }
     }
 
@@ -489,6 +496,7 @@ public sealed class TerrainEditorController
             _sculptedThisFrame = true;
             consumedForTerrain = true;
             terrainModified = true;
+            _terrainCurvatureDirty = true;
             _heightfieldDirtyForFog = true;
             return true;
         }
@@ -518,6 +526,7 @@ public sealed class TerrainEditorController
             _sculptedThisFrame = true;
             consumedForTerrain = true;
             terrainModified = true;
+            _terrainCurvatureDirty = true;
             _heightfieldDirtyForFog = true;
             return true;
         }
@@ -596,6 +605,7 @@ public sealed class TerrainEditorController
                 _sculpt.ContinueStroke(terrain, effective, hitPos, deltaSeconds, _brush, hist);
                 _sculptedThisFrame = true;
                 terrainModified = true;
+                _terrainCurvatureDirty = true;
                 _heightfieldDirtyForFog = true;
             }
             return true;
@@ -633,6 +643,7 @@ public sealed class TerrainEditorController
         var hist = GetOrCreateHistory(terrain.EntityId);
         _sculpt.ContinueStroke(terrain, effective, _lastHit.WorldPosition, deltaSeconds, _brush, hist);
         _sculptedThisFrame = true;
+        _terrainCurvatureDirty = true;
 
         float updatedY = terrain.Heightmap.SampleHeight(_lastHit.WorldPosition.X, _lastHit.WorldPosition.Z);
         _lastHit.WorldPosition = new Vector3(_lastHit.WorldPosition.X, updatedY, _lastHit.WorldPosition.Z);
@@ -693,6 +704,7 @@ public sealed class TerrainEditorController
             var hist = GetOrCreateHistory(terrain.EntityId);
             var cmd = _sculpt.EndStroke(terrain, hist);
             committedStroke = cmd is not null;
+            if (committedStroke) _terrainCurvatureDirty = true;
             if (committedStroke && scene.Environment.BakedLighting.HasBakedData)
             {
                 scene.Environment.BakedLighting.IsDirty = true;
@@ -1268,6 +1280,7 @@ public sealed class TerrainEditorController
         if (_paintMasks.TryGetValue(terrain.EntityId, out var existing))
             return existing;
 
+        bool hasLayerMetadata=false;
         TerrainPaintMask? mask = null;
         if (!string.IsNullOrWhiteSpace(projectDirectory))
         {
@@ -1276,9 +1289,37 @@ public sealed class TerrainEditorController
             {
                 try { mask = TerrainPaintMask.LoadBinary(fullW); } catch { mask = null; }
                 if (mask is not null && mask.Resolution != terrain.Heightmap.Resolution) mask = null;
+                if (mask is not null)
+                {
+                    try
+                    {
+                        var layerStack = TerrainPaintMask.LoadStackSidecar(fullW);
+                        if (layerStack is not null) { mask.ApplyLayerStackMetadata(layerStack); hasLayerMetadata=true; }
+                    }
+                    catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+                    {
+                        EngineLogger.Warn("Terrain", $"Não foi possível carregar as configurações das camadas: {ex.Message}");
+                    }
+                    try { mask.AutoLandscape = TerrainPaintMask.LoadAutoLandscapeSidecar(fullW) ?? mask.AutoLandscape; }
+                    catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+                    {
+                        mask.AutoLandscape = new TerrainAutoLandscapeSettings();
+                    }
+                }
             }
         }
         mask ??= new TerrainPaintMask(terrain.Heightmap.Resolution);
+        if(!hasLayerMetadata) foreach (var materialLayer in mask.Layers.Skip(1))
+        {
+            if (string.IsNullOrWhiteSpace(materialLayer.MaterialPath) || materialLayer.CategoryKey is "soil" or "ground")
+            {
+                var detected = PbrMaterialClassifier.Classify(materialLayer.Name, categoryKey: materialLayer.AssetId);
+                if (detected != PbrMaterialCategory.Custom)
+                {
+                    materialLayer.ApplyRecommendedDefaults(detected.ToString().ToLowerInvariant());
+                }
+            }
+        }
         _paintMasks[terrain.EntityId] = mask;
         _paintWeightDirty = true;
         if (mask.LayerCount > 1 && !string.IsNullOrWhiteSpace(mask.Layers[1].MaterialPath))
@@ -1346,7 +1387,7 @@ public sealed class TerrainEditorController
         => terrain is null ? Array.Empty<TerrainMaterialLayer>() : GetOrCreatePaintMask(terrain, projectDirectory).Layers;
 
     /// <summary>Adds (or updates) a PBR material layer installed in the project and uploads its textures.</summary>
-    public string AddMaterialLayer(TerrainData terrain, string? projectDirectory, string assetId, string name, string materialDirectory)
+    public string AddMaterialLayer(TerrainData terrain, string? projectDirectory, string assetId, string name, string materialDirectory, string? categoryKeyOverride = null)
     {
         try { PbrMaterialProcessing.EnsureInstalledMaterialProcessed(materialDirectory); }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException or ArgumentException)
@@ -1356,49 +1397,66 @@ public sealed class TerrainEditorController
         var mask = GetOrCreatePaintMask(terrain, projectDirectory);
         string layerId = assetId.Replace("material.", "");
         int idx = mask.IndexOfLayer(layerId);
+        bool newLayer=idx<0;
         if (idx < 0)
-            idx = mask.AddLayer(new TerrainMaterialLayer { Id = layerId, Name = name, AssetId = assetId, MaterialPath = materialDirectory });
+        {
+            var layer = new TerrainMaterialLayer { Id = layerId, Name = name, AssetId = assetId, MaterialPath = materialDirectory };
+            string categoryKey = string.IsNullOrWhiteSpace(categoryKeyOverride)
+                ? PbrMaterialClassifier.Classify(name, categoryKey: assetId).ToString().ToLowerInvariant()
+                : categoryKeyOverride.Trim().ToLowerInvariant();
+            layer.ApplyRecommendedDefaults(categoryKey);
+            if(mask.LayerCount>=5) throw new InvalidOperationException("O terreno já usa os quatro canais de pintura. Remova uma camada para adicionar outra.");
+            layer.ManualPaintChannel = mask.LayerCount - 1;
+            idx = mask.AddLayer(layer);
+        }
         else
             mask.Layers[idx].MaterialPath = materialDirectory;
 
-        string tex = Path.Combine(materialDirectory, "Textures");
-        string? Opt(string f) { var full = Path.Combine(tex, f); return File.Exists(full) ? full : null; }
-        _layer1AlbedoPath = Opt("BaseColor.png");
-        _layer1NormalPath = Opt("Normal.png");
-        _layer1RoughnessPath = Opt("Roughness.png");
-        _layer1AoPath = Opt("AmbientOcclusion.png");
-        _layer1DisplacementPath = Opt("Height.png");
-        _layer1MetallicPath = Opt("Metallic.png");
-        _layer1EmissivePath = Opt("Emissive.png");
-        _layer1ClearCoatPath = Opt("ClearCoat.png");
-        _layer1ClearCoatRoughnessPath = Opt("ClearCoatRoughness.png");
-        string derivedDirectory = Path.Combine(tex, "Derived");
-        string? OptDerived(string f) { var full = Path.Combine(derivedDirectory, f); return File.Exists(full) ? full : null; }
-        _layer1MesoModulationPath = OptDerived("MesoModulation.png");
-        _layer1RegionalModulationPath = OptDerived("RegionalModulation.png");
-        _layer1MacroModulationPath = OptDerived("MacroModulation.png");
-        _layer1MesoNormalPath = OptDerived("MesoNormal.png");
-        var materialDocumentPath = Path.Combine(materialDirectory, $"{name}.material.json");
-        if (File.Exists(materialDocumentPath))
+        if (idx == 1)
         {
-            _layer1MaterialDocumentPath = materialDocumentPath;
-            try
+            string tex = Path.Combine(materialDirectory, "Textures");
+            string? Opt(string f) { var full = Path.Combine(tex, f); return File.Exists(full) ? full : null; }
+            _layer1AlbedoPath = Opt("BaseColor.png");
+            _layer1NormalPath = Opt("Normal.png");
+            _layer1RoughnessPath = Opt("Roughness.png");
+            _layer1AoPath = Opt("AmbientOcclusion.png");
+            _layer1DisplacementPath = Opt("Height.png");
+            _layer1MetallicPath = Opt("Metallic.png");
+            _layer1EmissivePath = Opt("Emissive.png");
+            _layer1ClearCoatPath = Opt("ClearCoat.png");
+            _layer1ClearCoatRoughnessPath = Opt("ClearCoatRoughness.png");
+            string derivedDirectory = Path.Combine(tex, "Derived");
+            string? OptDerived(string f) { var full = Path.Combine(derivedDirectory, f); return File.Exists(full) ? full : null; }
+            _layer1MesoModulationPath = OptDerived("MesoModulation.png");
+            _layer1RegionalModulationPath = OptDerived("RegionalModulation.png");
+            _layer1MacroModulationPath = OptDerived("MacroModulation.png");
+            _layer1MesoNormalPath = OptDerived("MesoNormal.png");
+            var materialDocumentPath = Path.Combine(materialDirectory, $"{name}.material.json");
+            if (File.Exists(materialDocumentPath))
             {
-                var materialDocument = JsonSerializer.Deserialize<PbrMaterialAssetDocument>(
-                    File.ReadAllText(materialDocumentPath), new JsonSerializerOptions(JsonSerializerDefaults.Web));
-                if (materialDocument is not null)
+                _layer1MaterialDocumentPath = materialDocumentPath;
+                try
                 {
-                    _layer1Tuning = PbrMaterialDocumentMigration.Upgrade(materialDocument).Tuning;
-                    _layer1Statistics = materialDocument.Statistics ?? new PbrMaterialStatistics();
+                    var materialDocument = JsonSerializer.Deserialize<PbrMaterialAssetDocument>(
+                        File.ReadAllText(materialDocumentPath), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                    if (materialDocument is not null)
+                    {
+                        _layer1Tuning = PbrMaterialDocumentMigration.Upgrade(materialDocument).Tuning;
+                        _layer1Statistics = materialDocument.Statistics ?? new PbrMaterialStatistics();
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+                {
+                    EngineLogger.Warn("Material", $"Não foi possível carregar as configurações PBR de '{name}': {ex.Message}");
                 }
             }
-            catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
-            {
-                EngineLogger.Warn("Material", $"Não foi possível carregar as configurações PBR de '{name}': {ex.Message}");
-            }
+            _paintTexturesDirty = true;
+        }
+        if(idx==1){
+            if(newLayer) mask.Layers[1].PhysicalScaleMeters=_layer1Tuning.PhysicalSizeMeters;
+            else _layer1Tuning.PhysicalSizeMeters=mask.Layers[1].PhysicalScaleMeters;
         }
         _paintSettings.ActiveLayerId = layerId;
-        _paintTexturesDirty = true;
         _paintWeightDirty = true;
         return layerId;
     }
@@ -1434,7 +1492,8 @@ public sealed class TerrainEditorController
         var layer = mask.Layers.FirstOrDefault(l => string.Equals(l.Id, layerId, StringComparison.OrdinalIgnoreCase));
         if (layer is null) return false;
         update(layer);
-        _paintWeightDirty = true;
+        if(mask.Layers.Count>1 && layer==mask.Layers[1])
+            _layer1Tuning.PhysicalSizeMeters=layer.PhysicalScaleMeters;
         return true;
     }
 
@@ -1443,6 +1502,7 @@ public sealed class TerrainEditorController
         var mask = GetOrCreatePaintMask(terrain, projectDirectory);
         foreach (var layer in mask.Layers)
             layer.ApplyRecommendedDefaults(layer.CategoryKey);
+        if(mask.LayerCount>1)_layer1Tuning.PhysicalSizeMeters=mask.Layers[1].PhysicalScaleMeters;
         _paintWeightDirty = true;
     }
 
@@ -1469,11 +1529,16 @@ public sealed class TerrainEditorController
         return true;
     }
 
+    public void MarkPaintWeightsDirty() { _paintWeightDirty = true; _terrainCurvatureDirty = true; }
+
     public void ApplyMaterialTuning(PbrMaterialTuning tuning)
     {
         _layer1Tuning = tuning;
+        if(_activeTerrainId!=null && _paintMasks.TryGetValue(_activeTerrainId,out var mask) && mask.LayerCount>1) mask.Layers[1].PhysicalScaleMeters=tuning.PhysicalSizeMeters;
         PersistLayer1Tuning(tuning);
     }
+
+    public void SetMaterialOriginalMode(bool enabled) => _materialOriginalMode = enabled;
 
     private void PersistLayer1Tuning(PbrMaterialTuning tuning)
     {
@@ -1555,11 +1620,8 @@ public sealed class TerrainEditorController
         {
             _paintWeightDirty = false;
             int gpuSize = 512;
-            var rgba = mask.BuildGpuRgbaWeightTexture(gpuSize);
+            var rgba = mask.BuildGpuRgbaWeightTexture(gpuSize, preserveBase: !mask.AutoLandscape.Enabled);
             renderer.UploadTerrainWeightMap(rgba, gpuSize);
-
-            var curvRgba = TerrainMaterialDistribution.BuildGpuCurvatureTexture(terrain.Heightmap, 256);
-            renderer.UploadTerrainCurvatureMap(curvRgba, 256);
 
             // Upload independent secondary layers (Layers[2..5] -> slots 1..4)
             for (int slot = 1; slot <= 4; slot++)
@@ -1572,6 +1634,20 @@ public sealed class TerrainEditorController
                 }
                 renderer.UploadTerrainSecondaryLayerTextures(slot, texSet);
             }
+        }
+
+        if (_terrainCurvatureDirty && terrain is not null)
+        {
+            _terrainCurvatureDirty = false;
+            var curvRgba = TerrainMaterialDistribution.BuildGpuCurvatureTexture(terrain.Heightmap, 256);
+            renderer.UploadTerrainCurvatureMap(curvRgba, 256);
+        }
+
+        if (terrain is not null && _paintMasks.TryGetValue(terrain.EntityId, out var distributionMask))
+        {
+            renderSettings.Layer1MaterialCategory = !_materialOriginalMode && !distributionMask.AutoLandscape.Enabled && distributionMask.LayerCount>1 && distributionMask.Layers[1].CategoryKey=="grass" ? 1 : 0;
+            renderSettings.TerrainAutoTransitionWidthDegrees = distributionMask.AutoLandscape.TransitionWidthDegrees;
+            renderSettings.TerrainAutoNoiseScale = distributionMask.AutoLandscape.NoiseScale;
         }
 
         renderSettings.HasPaintedPbrLayer = terrain is not null && _paintMasks.TryGetValue(terrain.EntityId, out var lm) && lm.LayerCount > 1 && !string.IsNullOrWhiteSpace(_layer1AlbedoPath);
@@ -1589,14 +1665,14 @@ public sealed class TerrainEditorController
                     RoughnessScale = l.RoughnessScale,
                     HeightInfluence = l.HeightInfluence,
                     HeightBlendContrast = l.HeightBlendContrast,
-                    AutoDistribution = l.AutoDistribution,
+                    AutoDistribution = !_materialOriginalMode && l.AutoDistribution,
                     SlopeMinDeg = l.SlopeMinDegrees,
                     SlopeMaxDeg = l.SlopeMaxDegrees,
                     AltitudeMinM = l.AltitudeMinMeters,
                     AltitudeMaxM = l.AltitudeMaxMeters,
                     CurvatureInfluence = l.CurvatureInfluence,
                     RegionalVariationStrength = l.RegionalVariationStrength,
-                    AntiTilingEnabled = l.AntiTilingEnabled,
+                    AntiTilingEnabled = !_materialOriginalMode && l.AntiTilingEnabled,
                     AntiTilingQuality = l.AntiTilingQuality,
                     TriplanarEnabled = l.TriplanarEnabled,
                     PreserveUvDirection = l.PreserveUvDirection,
@@ -1614,6 +1690,39 @@ public sealed class TerrainEditorController
             renderSettings.TerrainLayers = Array.Empty<TerrainLayerGpuDescriptor>();
         }
         var tu = _layer1Tuning;
+        if (_materialOriginalMode)
+        {
+            // Runtime-only view: keep the asset document and its authored values
+            // untouched while disabling procedural color/detail synthesis.
+            tu = JsonSerializer.Deserialize<PbrMaterialTuning>(JsonSerializer.Serialize(_layer1Tuning)) ?? new PbrMaterialTuning();
+            tu.TintHex = "#FFFFFF";
+            tu.BaseColorStrength = 1f;
+            tu.Saturation = 1f;
+            tu.Contrast = 1f;
+            tu.Roughness = 0.85f; // neutral multiplier; sampled source roughness remains intact
+            tu.AntiTilingEnabled = false;
+            tu.AntiTilingQuality = 0;
+            tu.StochasticBlend = 0f;
+            tu.RandomRotation = false;
+            tu.RandomOffset = false;
+            tu.MacroVariationEnabled = false;
+            tu.MacroVariationStrength = 0f;
+            tu.MacroMaterialStrength = 0f;
+            tu.MacroNormalStrength = 0f;
+            tu.MediumDetailStrength = 0f;
+            tu.MicroVariationEnabled = false;
+            tu.MicroVariationStrength = 0f;
+            tu.DetailNormalStrength = 0f;
+            tu.MesoAlbedoAmplitude = 0f;
+            tu.RegionalAlbedoAmplitude = 0f;
+            tu.MultiLayerStrength = 0f;
+            tu.SlopeDistributionStrength = 0f;
+            tu.AltitudeDistributionStrength = 0f;
+            tu.SedimentVariation = 0f;
+            tu.ErosionVariation = 0f;
+            tu.DomainWarpStrength = 0f;
+            tu.SlopeVariationStrength = 0f;
+        }
         renderSettings.Layer1Tint = ParseTint(tu.TintHex);
         renderSettings.Layer1BaseColorStrength = tu.BaseColorStrength;
         renderSettings.Layer1RoughnessScale = tu.Roughness / 0.85f;

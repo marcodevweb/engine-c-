@@ -110,7 +110,7 @@ class EngineBridgeClient {
 
     const id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
     return new Promise<T>((resolve, reject) => {
-      const timeout = timeoutMs ?? (type === 'terrainLibrary.download' || type === 'terrain.importCreate' ? 30 * 60_000 : type === 'terrainLibrary.preview' ? 90_000 : 15_000)
+      const timeout = timeoutMs ?? (type === 'terrainLibrary.download' || type === 'terrain.importCreate' || type === 'paint.applyAutoLandscape' || type === 'assetStore.install' ? 30 * 60_000 : type === 'terrainLibrary.preview' ? 90_000 : 15_000)
       const timer = window.setTimeout(() => {
         this.pending.delete(id)
         reject(new Error(`Timeout aguardando resposta para '${type}'.`))

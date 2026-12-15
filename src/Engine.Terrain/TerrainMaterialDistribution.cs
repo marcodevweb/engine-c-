@@ -165,6 +165,166 @@ public static class TerrainMaterialDistribution
     }
 
     /// <summary>
+    /// Recalculates only procedural layers. Manually painted samples are kept as a priority override;
+    /// untouched portions of the base layer remain the fallback. Coordinates and noise are world-space,
+    /// so neighboring terrain chunks evaluate the same values at shared edges.
+    /// </summary>
+    public static void RecalculateAutoLandscape(
+        TerrainHeightmap heightmap,
+        TerrainPaintMask mask,
+        TerrainAutoLandscapeSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(heightmap);
+        ArgumentNullException.ThrowIfNull(mask);
+        ArgumentNullException.ThrowIfNull(settings);
+        if (mask.Resolution != heightmap.Resolution)
+            throw new ArgumentException("A resolução da máscara precisa corresponder à resolução do heightmap.", nameof(mask));
+
+        mask.AutoLandscape = settings.Clone();
+        if (mask.LayerCount <= 1) return;
+
+        ApplyPresetDistribution(mask, settings.Preset);
+
+        int res = heightmap.Resolution;
+        var slope = new float[res * res];
+        var curvature = new float[res * res];
+        var manual = new float[mask.LayerCount][];
+        var auto = new float[mask.LayerCount][];
+        for (int layer = 0; layer < mask.LayerCount; layer++)
+        {
+            manual[layer] = (float[])mask.Weights[layer].Clone();
+            auto[layer] = new float[res * res];
+        }
+
+        for (int z = 0; z < res; z++)
+        for (int x = 0; x < res; x++)
+        {
+            int idx = z * res + x;
+            slope[idx] = ComputeSlopeDegrees(heightmap.ComputeGridNormal(x, z));
+            curvature[idx] = ComputeHeightfieldCurvature(heightmap, x, z);
+        }
+
+        for (int z = 0; z < res; z++)
+        for (int x = 0; x < res; x++)
+        {
+            int idx = z * res + x;
+            heightmap.GridToWorld(x, z, out float wx, out float wz);
+            float y = heightmap.WorldOffset.Y + heightmap.Heights[idx];
+            var world = new Vector3(wx, y, wz);
+
+            float manualPaintSum = 0f;
+            for (int layer = 1; layer < mask.LayerCount; layer++)
+                manualPaintSum += manual[layer][idx];
+            float autoRoom = 1f - Saturate(manualPaintSum);
+
+            for (int layer = 1; layer < mask.LayerCount; layer++)
+            {
+                var descriptor = mask.Layers[layer];
+                if (!settings.Enabled || !descriptor.AutoDistribution || !descriptor.Visible) continue;
+
+                float maskValue = EvaluateLayerAutoMask(descriptor, world, slope[idx], curvature[idx]);
+                if (settings.NoiseStrength > 0f)
+                {
+                    float n = ValueNoise2D(wx * settings.NoiseScale, wz * settings.NoiseScale, settings.Seed + descriptor.DistributionSeed);
+                    maskValue *= 1f + (n - 0.5f) * 2f * Saturate(settings.NoiseStrength);
+                }
+                auto[layer][idx] = Saturate(maskValue) * autoRoom;
+            }
+        }
+
+        for (int idx = 0; idx < res * res; idx++)
+        {
+            float overrideSum = 0f;
+            for (int layer = 1; layer < mask.LayerCount; layer++) overrideSum += manual[layer][idx];
+            float remaining = MathF.Max(0f, 1f - overrideSum);
+            float autoSum = 0f;
+            for (int layer = 1; layer < mask.LayerCount; layer++) autoSum += auto[layer][idx];
+            float autoScale = autoSum > remaining && autoSum > 1e-5f ? remaining / autoSum : 1f;
+
+            float sum = manual[0][idx] * remaining;
+            for (int layer = 1; layer < mask.LayerCount; layer++)
+            {
+                float w = manual[layer][idx] + auto[layer][idx] * autoScale;
+                mask.Weights[layer][idx] = w;
+                sum += w;
+            }
+            mask.Weights[0][idx] = manual[0][idx] * remaining;
+
+            if (sum <= 1e-5f)
+            {
+                mask.Weights[0][idx] = 1f;
+                for (int layer = 1; layer < mask.LayerCount; layer++) mask.Weights[layer][idx] = 0f;
+            }
+            else
+            {
+                float inv = 1f / sum;
+                for (int layer = 0; layer < mask.LayerCount; layer++) mask.Weights[layer][idx] *= inv;
+            }
+        }
+    }
+
+    public static void ApplyPresetDistribution(TerrainPaintMask mask, TerrainAutoLandscapePreset preset, float noiseStrength = 0.35f, float curvatureStrength = 0.35f, int? seed = null)
+    {
+        for (int index = 1; index < mask.LayerCount; index++)
+        {
+            var layer = mask.Layers[index];
+            // Slot 1 is the native base material; procedural candidates occupy slots 2–5.
+            if (index == 1)
+            {
+                layer.AutoDistribution = false;
+                layer.Intensity = 1f;
+                continue;
+            }
+            string category = layer.CategoryKey.Trim().ToLowerInvariant();
+            string identity = $"{category} {layer.AssetId} {layer.Id} {layer.Name}".ToLowerInvariant();
+            bool rock = category is "rock" or "rocha" || identity.Contains("rock", StringComparison.Ordinal) || identity.Contains("rocha", StringComparison.Ordinal);
+            bool grass = category is "grass" or "grama" || identity.Contains("grass", StringComparison.Ordinal) || identity.Contains("grama", StringComparison.Ordinal);
+            bool soil = category is "soil" or "ground" or "ground085" or "ground037" or "dirt" or "terra" ||
+                        identity.Contains("ground", StringComparison.Ordinal) || identity.Contains("terra", StringComparison.Ordinal) ||
+                        identity.Contains("soil", StringComparison.Ordinal) || identity.Contains("dirt", StringComparison.Ordinal);
+            layer.AutoDistribution = rock || grass || soil;
+            layer.TriplanarEnabled = rock || grass || soil;
+            layer.DistributionSeed = seed ?? mask.AutoLandscape.Seed;
+
+            switch (preset)
+            {
+                case TerrainAutoLandscapePreset.MontanhasRochosas:
+                    layer.Intensity = rock ? 1.35f : grass ? 0.48f : 0.82f;
+                    layer.SlopeMinDegrees = rock ? 16f : grass ? 0f : 8f;
+                    layer.SlopeMaxDegrees = rock ? 90f : grass ? 28f : 52f;
+                    layer.CurvatureInfluence = rock ? 0.55f : grass ? -0.2f : 0.05f;
+                    break;
+                case TerrainAutoLandscapePreset.ColinasVerdes:
+                    layer.Intensity = grass ? 1.15f : rock ? 0.45f : 0.40f;
+                    layer.SlopeMinDegrees = rock ? 34f : 0f;
+                    layer.SlopeMaxDegrees = grass ? 30f : rock ? 90f : 38f;
+                    layer.CurvatureInfluence = grass ? -0.35f : rock ? 0.3f : -0.1f;
+                    break;
+                case TerrainAutoLandscapePreset.ValeNatural:
+                    layer.Intensity = rock ? 0.9f : grass ? 0.95f : 0.8f;
+                    layer.SlopeMinDegrees = rock ? 28f : 0f;
+                    layer.SlopeMaxDegrees = rock ? 90f : grass ? 24f : 44f;
+                    layer.CurvatureInfluence = grass ? -0.55f : rock ? 0.35f : -0.3f;
+                    break;
+                case TerrainAutoLandscapePreset.TerrenoArido:
+                    layer.Intensity = grass ? 0.12f : rock ? 0.78f : 1.2f;
+                    layer.SlopeMinDegrees = rock ? 28f : 0f;
+                    layer.SlopeMaxDegrees = rock ? 90f : 58f;
+                    layer.CurvatureInfluence = rock ? 0.35f : -0.08f;
+                    break;
+                default:
+                    layer.Intensity = grass ? 1.0f : rock ? 0.9f : 0.7f;
+                    layer.SlopeMinDegrees = rock ? 30f : 0f;
+                    layer.SlopeMaxDegrees = rock ? 90f : grass ? 30f : 55f;
+                    layer.CurvatureInfluence = grass ? -0.25f : rock ? 0.4f : -0.05f;
+                    break;
+            }
+            layer.RegionalVariationStrength = Math.Clamp(noiseStrength, 0f, 1f);
+            layer.CurvatureInfluence *= Math.Clamp(curvatureStrength, 0f, 1f);
+        }
+    }
+
+    /// <summary>
     /// Shared 4-layer Height Blend matching ComputeHeightBlendWeights4 in Shaders/PbrMaterialSampling.hlsli.
     /// Explicitly falls back to Layer 0 if all input weights are zero.
     /// </summary>

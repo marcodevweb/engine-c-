@@ -1,0 +1,36 @@
+Água da baía OK
+Piso metálico Hercílio Luz OK
+Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+Rocha granÃ­tica OK
+10 mega16-0,mega20-0,mega28-0 True
+40 mega16-1,mega20-1,mega28-1 True
+90 mega16-2,mega20-2,mega28-2 True
+210 mega16-3,mega20-3,mega28-3 True
+Sombras das Nuvens 0,1 Sombras CSM 3,4 Prepass Depth/Normal 2,7 Oclusão Ambiental 1,1 Iluminação HDR PBR 6,6 Céu Atmosférico 0,1 Nuvens Raymarch 5,2 Nuvens Temporal 0,1 Composição Nuvens 0,3 Volumétrico Injeção 0,4 Volumétrico Integração 0,2 Composição Volumétrica 1,7 Bloom HDR 0,3 Tone Mapping HDR 0,1
+680 34,76 fps 28,77 ms 2379 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\LuzE/680.png
+Sombras das Nuvens 0,0 Sombras CSM 7,4 Prepass Depth/Normal 4,1 Oclusão Ambiental 1,7 Iluminação HDR PBR 12,6 Céu Atmosférico 0,0 Nuvens Raymarch 4,8 Nuvens Temporal 0,1 Composição Nuvens 0,3 Volumétrico Injeção 0,4 Volumétrico Integração 0,2 Composição Volumétrica 1,2 Bloom HDR 0,3 Tone Mapping HDR 0,1
+430 30,40 fps 32,89 ms 2482 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\LuzE/430.png
+Sombras das Nuvens 0,0 Sombras CSM 4,3 Prepass Depth/Normal 2,1 Oclusão Ambiental 1,3 Iluminação HDR PBR 6,1 Céu Atmosférico 0,1 Nuvens Raymarch 5,2 Nuvens Temporal 0,1 Composição Nuvens 0,3 Volumétrico Injeção 0,4 Volumétrico Integração 0,2 Composição Volumétrica 2,1 Bloom HDR 0,3 Tone Mapping HDR 0,1
+124 42,16 fps 23,72 ms 1524 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\LuzE/124.png
+Sombras das Nuvens 0,0 Sombras CSM 4,5 Prepass Depth/Normal 2,2 Oclusão Ambiental 1,8 Iluminação HDR PBR 17,5 Céu Atmosférico 0,0 Nuvens Raymarch 5,6 Nuvens Temporal 0,1 Composição Nuvens 0,3 Volumétrico Injeção 0,4 Volumétrico Integração 0,2 Composição Volumétrica 1,2 Bloom HDR 0,3 Tone Mapping HDR 0,1
+-400 29,14 fps 34,32 ms 1374 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\LuzE/-400.png
+Sombras das Nuvens 0,0 Sombras CSM 4,2 Prepass Depth/Normal 1,9 Oclusão Ambiental 0,8 Iluminação HDR PBR 7,8 Céu Atmosférico 0,1 Nuvens Raymarch 6,9 Nuvens Temporal 0,1 Composição Nuvens 0,4 Volumétrico Injeção 0,5 Volumétrico Integração 0,2 Composição Volumétrica 2,7 Bloom HDR 0,3 Tone Mapping HDR 0,1
+901 37,64 fps 26,57 ms 1440 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\LuzE/901.png
+Sombras das Nuvens 0,0 Sombras CSM 4,3 Prepass Depth/Normal 2,1 Oclusão Ambiental 0,7 Iluminação HDR PBR 10,4 Céu Atmosférico 0,1 Nuvens Raymarch 4,0 Nuvens Temporal 0,1 Composição Nuvens 0,4 Volumétrico Injeção 0,5 Volumétrico Integração 0,2 Composição Volumétrica 2,8 Bloom HDR 0,3 Tone Mapping HDR 0,1
+902 38,03 fps 26,29 ms 1537 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\LuzE/902.png
+Sombras das Nuvens 0,0 Sombras CSM 4,4 Prepass Depth/Normal 2,2 Oclusão Ambiental 1,8 Iluminação HDR PBR 10,8 Céu Atmosférico 0,1 Nuvens Raymarch 5,9 Nuvens Temporal 0,1 Composição Nuvens 0,5 Volumétrico Injeção 0,5 Volumétrico Integração 0,2 Composição Volumétrica 2,7 Bloom HDR 0,3 Tone Mapping HDR 0,1
+903 35,89 fps 27,87 ms 1522 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\LuzE/903.png
+OBJ OK

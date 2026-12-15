@@ -12,7 +12,7 @@ using Engine.Terrain;
 
 namespace Engine.Editor.Bridge;
 
-public sealed class EditorEngineController : IDisposable
+public sealed partial class EditorEngineController : IDisposable
 {
     private const int MaxUndoSteps = 40;
 
@@ -107,6 +107,10 @@ public sealed class EditorEngineController : IDisposable
         {
             object? result = req.Type switch
             {
+                "car.place" => PlaceCar(req.Payload!.Value),
+                "car.toggle" => ToggleDrive(),
+                "car.status" => DriveStatus(),
+                "flora" => Flora(req.Payload??default),
                 "app.getInfo" => GetAppInfo(),
                 "window.minimize" => RunVoid(() => _host.MinimizeWindow()),
                 "window.toggleMaximize" => new { maximized = ToggleMax() },
@@ -177,9 +181,11 @@ public sealed class EditorEngineController : IDisposable
                 "assetStore.getCatalog" => GetAssetStoreCatalog(),
                 "assetStore.getDetails" => GetAssetStoreDetails(req.Payload ?? default),
                 "assetStore.toggleFavorite" => ToggleAssetStoreFavorite(req.Payload ?? default),
-                "assetStore.install" => InstallAssetStoreItem(req.Payload ?? default),
+                "assetStore.install" => await InstallAssetStoreItemAsync(req.Payload ?? default).ConfigureAwait(false),
                 "assetStore.uninstall" => UninstallAssetStoreItem(req.Payload ?? default),
                 "paint.getState" => GetPaintState(),
+                "material.setOriginalMode" => SetMaterialOriginalModeCmd(req.Payload ?? default),
+                "paint.applyAutoLandscape" => ApplyAutoLandscapeCmd(req.Payload ?? default),
                 "paint.setTool" => SetPaintToolCmd(req.Payload ?? default),
                 "paint.updateBrush" => UpdatePaintBrushCmd(req.Payload ?? default),
                 "paint.addLayer" => AddPaintLayerCmd(req.Payload ?? default),
@@ -333,7 +339,7 @@ public sealed class EditorEngineController : IDisposable
             _lightmapRects.Clear();
         }
         _contentBrowser.StopWatching();
-        _renderer.ClearMeshes();
+        StopCar(); _serra=null; _floraMeshes.Clear(); _renderer.ClearMeshes();
         _renderer.SetSceneRenderables(Array.Empty<SceneRenderable>());
         _renderer.UploadLightmapAtlas(null);
         _renderer.UploadBakedProbes(Array.Empty<GpuProbeData>());
@@ -362,7 +368,7 @@ public sealed class EditorEngineController : IDisposable
             ApplyCameraFromSceneLocked(loaded.Scene);
             SyncRendererSettingsLocked(loaded.Scene, loaded.EditorLayout);
 
-            _renderer.ClearMeshes();
+            StopCar(); _serra=null; _floraMeshes.Clear(); _renderer.ClearMeshes();
             RebuildAllMeshesAndRenderablesLocked();
             _renderer.UploadBakedProbes(probes);
             _renderer.UploadLightmapAtlas(lightmap);
@@ -416,7 +422,7 @@ public sealed class EditorEngineController : IDisposable
             ApplyCameraFromSceneLocked(valScene);
             SyncRendererSettingsLocked(valScene, new EditorLayoutSettings());
 
-            _renderer.ClearMeshes();
+            StopCar(); _serra=null; _floraMeshes.Clear(); _renderer.ClearMeshes();
             RebuildAllMeshesAndRenderablesLocked();
             _renderer.UploadBakedProbes(Array.Empty<GpuProbeData>());
             _renderer.UploadLightmapAtlas(null);
@@ -1397,7 +1403,7 @@ public sealed class EditorEngineController : IDisposable
             _validationScene = restored;
         }
 
-        _renderer.ClearMeshes();
+        StopCar(); _serra=null; _floraMeshes.Clear(); _renderer.ClearMeshes();
         RebuildAllMeshesAndRenderablesLocked();
         SyncRendererSettingsLocked(restored, _activeProject?.EditorLayout ?? new EditorLayoutSettings());
         MarkDirtyLocked();
@@ -1549,6 +1555,7 @@ public sealed class EditorEngineController : IDisposable
         }
 
         var inputSnap = _inputState.ConsumeFrameSnapshot();
+        lock(_sceneLock) if(DriveFrame(deltaTime,viewportWidth,viewportHeight))return;
         bool moved = _camera.Update(
             deltaTime,
             inputSnap,
@@ -1639,6 +1646,7 @@ public sealed class EditorEngineController : IDisposable
         {
             var scene = CurrentSceneLocked;
             if (scene is null) return false;
+            if(_floraOn) return isLeftButton && FloraPointer(localX,localY,true,true);
 
             float aspect = _lastViewportH > 0 ? (float)_lastViewportW / _lastViewportH : 16f / 9f;
             var view = _camera.GetViewMatrix();
@@ -1725,6 +1733,7 @@ public sealed class EditorEngineController : IDisposable
         {
             var scene = CurrentSceneLocked;
             if (scene is null) return false;
+            if(_floraOn) return FloraPointer(localX,localY,leftButtonDown,false);
 
             float aspect = _lastViewportH > 0 ? (float)_lastViewportW / _lastViewportH : 16f / 9f;
             var view = _camera.GetViewMatrix();
@@ -1810,6 +1819,7 @@ public sealed class EditorEngineController : IDisposable
         {
             var scene = CurrentSceneLocked;
             if (scene is null) return false;
+            if(_floraOn) {_stroke=false;return isLeftButton;}
 
             if (_terrainEditor.IsSculptModeActive || _terrainEditor.IsPaintModeActive)
             {
@@ -1919,13 +1929,20 @@ public sealed class EditorEngineController : IDisposable
         });
     }
 
+    private readonly object _saveGate = new();
     public object SaveNow(bool captureThumbnail)
+    {
+        lock (_saveGate) return SaveProjectCore(captureThumbnail);
+    }
+
+    private object SaveProjectCore(bool captureThumbnail)
     {
         LoadedProject? project;
         lock (_sceneLock)
         {
             project = _activeProject;
             if (project is null) return new { saved = false };
+            _autosaveDebounceTimer.Change(Timeout.Infinite, Timeout.Infinite);
             SyncCameraToSceneLocked();
             _saveState = "saving";
         }
@@ -2072,6 +2089,7 @@ public sealed class EditorEngineController : IDisposable
         SyncRenderablesLocked(forceAllTerrainChunks: true);
     }
 
+    Serra? _serra;
     private void SyncRenderablesLocked(bool forceAllTerrainChunks = false)
     {
         var scene = CurrentSceneLocked;
@@ -2157,6 +2175,10 @@ public sealed class EditorEngineController : IDisposable
                 SubmeshMaterials = submeshMats
             });
         }
+        if(scene.Grove.Items.Count>0) foreach(var id in scene.Grove.Items.Select(p=>p.Terrain).Distinct()) if(_terrainEditor.TryGetTerrainData(id) is {} land && scene.Entities.Any(e=>e.Id==id&&e.Visible))
+            list.AddRange(Forest.Draw(scene.Grove,land,_camera.Position,_renderer,_floraMeshes,_camera.GetViewMatrix()*_camera.GetProjectionMatrix((float)_lastViewportW/Math.Max(1,_lastViewportH))));
+        if(scene.SerraRoad && _activeProject!=null) (_serra??=new Serra(_activeProject.ProjectDirectory)).Draw(_renderer,list,_floraMeshes);
+        RenderCar(scene,list,rs);
         _renderer.SetSceneRenderables(list);
         _renderer.SetFogVolumes(ViewportGizmoController.BuildGpuFogVolumes(scene, 0f));
 
@@ -2164,6 +2186,7 @@ public sealed class EditorEngineController : IDisposable
             ? new List<EditorOverlayLineVertex>()
             : _gizmos.BuildOverlayLines(scene, _camera.Position);
         _terrainEditor.AppendOverlayLines(overlayLines, scene, scene.Environment.DebugView);
+        DrawBrush(overlayLines);
         _renderer.SetEditorOverlayLines(overlayLines);
         _renderer.UpdateRenderSettings(rs);
         _overlaysDirty = true;
@@ -3067,7 +3090,7 @@ public sealed class EditorEngineController : IDisposable
         return new { assetId, isFavorite = _assetStore.ToggleFavorite(assetId) };
     }
 
-    private object InstallAssetStoreItem(JsonElement payload)
+    private async Task<object> InstallAssetStoreItemAsync(JsonElement payload)
     {
         var targetProjectDir = _activeProject?.ProjectDirectory
             ?? Path.Combine(_assetStore.CacheDirectory, "ValidationProject");
@@ -3077,13 +3100,17 @@ public sealed class EditorEngineController : IDisposable
         var res = PayloadString(payload, "resolution", "2K");
         bool applyToTerrain = payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty("applyToTerrain", out var apEl) && apEl.ValueKind == JsonValueKind.True;
 
-        var progress = Task.Run(async () =>
-            await _assetStore.InstallToProjectAsync(assetId, targetProjectDir, res, _ => { }, CancellationToken.None).ConfigureAwait(false))
-            .GetAwaiter().GetResult();
+        // Asset installation can decode and resize several large 4K maps. Keep that
+        // CPU and disk work off the UI/WebView thread so the bridge can remain responsive.
+        var progress = await Task.Run(() => _assetStore.InstallToProjectAsync(
+            assetId, targetProjectDir, res, _ => { }, CancellationToken.None)).ConfigureAwait(false);
         if (!progress.Completed || progress.InstalledDirectory is null)
             return new { success = false, message = progress.Error ?? "Falha ao instalar recurso." };
 
-        if (applyToTerrain)
+        bool brush=payload.TryGetProperty("paintWithBrush",out var brushFlag)&&brushFlag.ValueKind==JsonValueKind.True;
+        if(assetId=="model.hercilio")return new {success=true,message="Ponte instalada em Models / Hercilio."};
+        if ((applyToTerrain||brush)&&assetId.StartsWith("flora."))return new {success=false,message="Use a ferramenta Folhagem."};
+        if (applyToTerrain||brush)
         {
             lock (_sceneLock)
             {
@@ -3097,10 +3124,16 @@ public sealed class EditorEngineController : IDisposable
                     var layer = mask.Layers.FirstOrDefault(l => l.Id == layerId);
                     if (layer is not null && !string.IsNullOrWhiteSpace(entry?.ThumbnailDataUrl))
                         layer.ThumbnailDataUrl = entry.ThumbnailDataUrl;
-                    _terrainEditor.FillActiveLayer(terrain, targetProjectDir);
+                    if(brush){
+                        FloraKey(true);
+                        _terrainEditor.SetMode(LandscapeEditorMode.Paint,scene,targetProjectDir);
+                        _terrainEditor.SetPaintTool(TerrainPaintTool.Paint);
+                        scene!.SelectedEntityId=terrain.EntityId;
+                    }else _terrainEditor.FillActiveLayer(terrain, targetProjectDir);
                     SyncRenderablesLocked();
                     if (_activeProject is not null) MarkDirtyLocked();
-                }
+                    if(brush)return new {success=true,terrainId=terrain.EntityId};
+                }else return new {success=false,message="Material instalado. Crie ou selecione um terreno para pintar."};
             }
         }
         return new { success = true, installedDirectory = progress.InstalledDirectory, resolution = res };
@@ -3117,16 +3150,33 @@ public sealed class EditorEngineController : IDisposable
         return scene is null ? null : _terrainEditor.ResolveActiveTerrain(scene, GetActiveOrValidationProjectDir());
     }
 
+    private static string? GetInstalledMaterialResolution(string? materialDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(materialDirectory) || !Directory.Exists(materialDirectory)) return null;
+        try
+        {
+            string? path = Directory.EnumerateFiles(materialDirectory, "*.material.json", SearchOption.TopDirectoryOnly).FirstOrDefault();
+            if (path is null) return null;
+            var doc = JsonSerializer.Deserialize<PbrMaterialAssetDocument>(File.ReadAllText(path), EngineJsonOptions.Default);
+            return string.IsNullOrWhiteSpace(doc?.Resolution) ? null : doc.Resolution;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     private object GetPaintState()
     {
         var projectDir = GetActiveOrValidationProjectDir();
         var terrain = ActivePaintTerrain();
         var hist = terrain is null ? null : _terrainEditor.GetOrCreatePaintHistory(terrain.EntityId);
-        var catalog = _assetStore.GetCatalog(projectDir);
-        var thumbMap = catalog.ToDictionary(c => c.Id, c => c.ThumbnailDataUrl, StringComparer.OrdinalIgnoreCase);
+        var catalog = _assetStore.GetCatalog(projectDir, includeVegetation:false);
+        var thumbMap = catalog.Where(c=>c.Type!="Vegetation").ToDictionary(c => c.Id, c => c.ThumbnailDataUrl, StringComparer.OrdinalIgnoreCase);
 
         var rawLayers = _terrainEditor.GetPaintLayers(terrain, projectDir);
-        var layers = rawLayers.Select(l => new
+        var materialDiagnostics = _renderer.GetTerrainMaterialDiagnostics();
+        var layers = rawLayers.Select((l, index) => new
         {
             l.Id,
             l.Name,
@@ -3140,7 +3190,11 @@ public sealed class EditorEngineController : IDisposable
             l.Intensity,
             l.HeightBlendContrast,
             l.CategoryKey,
-            l.ResolutionLabel,
+            resolutionLabel = GetInstalledMaterialResolution(l.MaterialPath) ?? l.ResolutionLabel,
+            gpuResolution = index >= 2 && materialDiagnostics.SecondaryAlbedoWidths is { } widths &&
+                index - 2 < widths.Length && widths[index - 2] > 0
+                ? $"{widths[index - 2]}×{materialDiagnostics.SecondaryAlbedoHeights![index - 2]}"
+                : null,
             l.PhysicalScaleMeters,
             l.NormalStrength,
             l.RoughnessScale,
@@ -3160,7 +3214,7 @@ public sealed class EditorEngineController : IDisposable
         }).ToList();
 
         var installedMaterials = catalog
-            .Where(c => c.IsInstalledInActiveProject)
+            .Where(c => c.IsInstalledInActiveProject && c.Type!="Vegetation")
             .Select(c => new
             {
                 id = c.Id,
@@ -3183,12 +3237,84 @@ public sealed class EditorEngineController : IDisposable
             layers,
             installedMaterials,
             tuning = _terrainEditor.Layer1Tuning,
-            diagnostics = _renderer.GetTerrainMaterialDiagnostics(),
+            materialOriginalMode = _terrainEditor.MaterialOriginalMode,
+            diagnostics = materialDiagnostics,
             vramDiagnostics = _renderer.GetTerrainVramDiagnostics(),
             customPresets = _customMaterialPresets.Keys.OrderBy(k => k).ToList(),
+            autoLandscape = terrain is null ? new TerrainAutoLandscapeSettings() : _terrainEditor.GetOrCreatePaintMask(terrain, projectDir).AutoLandscape,
             canUndo = hist?.CanUndo ?? false,
             canRedo = hist?.CanRedo ?? false
         };
+    }
+
+    private object SetMaterialOriginalModeCmd(JsonElement payload)
+    {
+        lock (_sceneLock)
+        {
+            _terrainEditor.SetMaterialOriginalMode(GetBoolProp(payload, "enabled", false));
+            SyncRenderablesLocked();
+        }
+        return GetPaintState();
+    }
+
+    private object ApplyAutoLandscapeCmd(JsonElement payload)
+    {
+        lock (_sceneLock)
+        {
+            var scene = _activeProject?.Scene ?? _validationScene;
+            var terrain = scene is null ? null : _terrainEditor.ResolveActiveTerrain(scene, GetActiveOrValidationProjectDir());
+            if (terrain is null) return GetPaintState();
+
+            string projectDir = GetActiveOrValidationProjectDir();
+            var settings = _terrainEditor.GetOrCreatePaintMask(terrain, projectDir).AutoLandscape;
+            if (Enum.TryParse<TerrainAutoLandscapePreset>(PayloadString(payload, "preset", settings.Preset.ToString()), true, out var preset))
+                settings.Preset = preset;
+            if (payload.ValueKind == JsonValueKind.Object)
+            {
+                settings.Enabled = GetBoolProp(payload, "enabled", true);
+                settings.Seed = GetIntProp(payload, "seed", settings.Seed);
+                settings.NoiseStrength = Math.Clamp(GetFloatProp(payload, "noiseStrength", settings.NoiseStrength), 0f, 1f);
+                settings.NoiseScale = Math.Clamp(GetFloatProp(payload, "noiseScale", settings.NoiseScale), 0.0001f, 1f);
+                settings.TransitionWidthDegrees = Math.Clamp(GetFloatProp(payload, "transitionWidthDegrees", settings.TransitionWidthDegrees), 1f, 30f);
+                settings.CurvatureStrength = Math.Clamp(GetFloatProp(payload, "curvatureStrength", settings.CurvatureStrength), 0f, 1f);
+            }
+
+            var mask = _terrainEditor.GetOrCreatePaintMask(terrain, projectDir);
+            foreach (var material in settings.Enabled ? AssetStoreService.LocalLandscapeMaterials : Array.Empty<(string Id, string Slug, string Name, string Category, string CategoryKey, string Description, string ZipPath, string[] Tags)>())
+            {
+                string id = material.Id.Replace("material.", "", StringComparison.OrdinalIgnoreCase);
+                int existingIndex = mask.IndexOfLayer(id);
+                if (existingIndex >= 0)
+                {
+                    mask.Layers[existingIndex].CategoryKey = material.CategoryKey;
+                    continue;
+                }
+
+                var entry = _assetStore.GetAssetDetails(material.Id, projectDir);
+                if (entry is null)
+                    return new { error = $"O material {material.Name} não está disponível na Asset Store.", state = GetPaintState() };
+
+                var installed = Task.Run(async () => await _assetStore.InstallToProjectAsync(
+                    material.Id, projectDir, "2K", _ => { }, CancellationToken.None).ConfigureAwait(false)).GetAwaiter().GetResult();
+                if (!installed.Completed || installed.InstalledDirectory is null)
+                    return new { error = installed.Error ?? $"Não foi possível instalar {material.Name}.", state = GetPaintState() };
+
+                string layerId = _terrainEditor.AddMaterialLayer(terrain, projectDir, material.Id, entry.Name, installed.InstalledDirectory, material.CategoryKey);
+                var addedLayer = mask.Layers.FirstOrDefault(layer => layer.Id == layerId);
+                if (addedLayer is not null) addedLayer.ThumbnailDataUrl = entry.ThumbnailDataUrl;
+            }
+
+            if (settings.Enabled) TerrainMaterialDistribution.ApplyPresetDistribution(mask, settings.Preset, settings.NoiseStrength, settings.CurvatureStrength, settings.Seed);
+            else foreach (var layer in mask.Layers.Skip(2)) layer.AutoDistribution = false;
+            // The native HLSL distribution evaluates geometric normals, height and curvature in
+            // world space per fragment; manual weight maps remain untouched and retain priority.
+            TerrainPaintMask.SaveAutoLandscapeSidecar(Path.Combine(projectDir, "WeightMaps", $"{terrain.EntityId}.weights"), settings);
+            TerrainPaintMask.SaveStackSidecar(Path.Combine(projectDir, "WeightMaps", $"{terrain.EntityId}.weights"), mask.ExportLayerStack());
+            _terrainEditor.MarkPaintWeightsDirty();
+            SyncRenderablesLocked();
+            if (_activeProject is not null) MarkDirtyLocked();
+        }
+        return GetPaintState();
     }
 
     private object SetPaintToolCmd(JsonElement payload)
@@ -3248,6 +3374,8 @@ public sealed class EditorEngineController : IDisposable
                 var layer = mask.Layers.FirstOrDefault(l => l.Id == layerId);
                 if (layer is not null && !string.IsNullOrWhiteSpace(entry?.ThumbnailDataUrl))
                     layer.ThumbnailDataUrl = entry.ThumbnailDataUrl;
+                _terrainEditor.SetPaintTool(TerrainPaintTool.Paint);
+                MarkDirtyLocked();
                 SyncRenderablesLocked();
             }
         }
@@ -3658,7 +3786,7 @@ public sealed class EditorEngineController : IDisposable
     public void Dispose()
     {
         if (_isDisposed) return;
-        _isDisposed = true;
+        _isDisposed = true; StopCar();
         _bakeCts?.Cancel();
         _bakeCts?.Dispose();
         _autosaveDebounceTimer.Dispose();

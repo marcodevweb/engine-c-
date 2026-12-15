@@ -1,0 +1,42 @@
+Água da baía OK
+Piso metálico Hercílio Luz OK
+Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+Rocha granÃ­tica OK
+10 mega16-0,mega20-0,mega28-0 True
+40 mega16-1,mega20-1,mega28-1 True
+90 mega16-2,mega20-2,mega28-2 True
+210 mega16-3,mega20-3,mega28-3 True
+Sombras das Nuvens 0,1 Sombras CSM 3,4 Prepass Depth/Normal 3,4 Oclusão Ambiental 1,1 Iluminação HDR PBR 11,3 Céu Atmosférico 0,1 Nuvens Raymarch 5,2 Nuvens Temporal 0,1 Composição Nuvens 0,3 Volumétrico Injeção 0,4 Volumétrico Integração 0,2 Composição Volumétrica 1,7 Bloom HDR 0,3 Tone Mapping HDR 0,1
+680 28,24 fps 35,42 ms 2379 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\BaiaHD/680.png
+Sombras das Nuvens 0,0 Sombras CSM 7,3 Prepass Depth/Normal 4,9 Oclusão Ambiental 1,7 Iluminação HDR PBR 16,9 Céu Atmosférico 0,0 Nuvens Raymarch 4,7 Nuvens Temporal 0,1 Composição Nuvens 0,3 Volumétrico Injeção 0,4 Volumétrico Integração 0,2 Composição Volumétrica 1,2 Bloom HDR 0,3 Tone Mapping HDR 0,1
+430 25,93 fps 38,56 ms 2482 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\BaiaHD/430.png
+Sombras das Nuvens 0,0 Sombras CSM 4,1 Prepass Depth/Normal 2,4 Oclusão Ambiental 1,2 Iluminação HDR PBR 8,0 Céu Atmosférico 0,1 Nuvens Raymarch 5,2 Nuvens Temporal 0,1 Composição Nuvens 0,3 Volumétrico Injeção 0,4 Volumétrico Integração 0,2 Composição Volumétrica 1,9 Bloom HDR 0,3 Tone Mapping HDR 0,1
+124 38,50 fps 25,97 ms 1524 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\BaiaHD/124.png
+Sombras das Nuvens 0,0 Sombras CSM 4,6 Prepass Depth/Normal 2,8 Oclusão Ambiental 1,9 Iluminação HDR PBR 11,8 Céu Atmosférico 0,0 Nuvens Raymarch 5,6 Nuvens Temporal 0,1 Composição Nuvens 0,3 Volumétrico Injeção 0,4 Volumétrico Integração 0,2 Composição Volumétrica 1,3 Bloom HDR 0,3 Tone Mapping HDR 0,1
+-400 32,82 fps 30,47 ms 1374 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\BaiaHD/-400.png
+Sombras das Nuvens 0,0 Sombras CSM 4,2 Prepass Depth/Normal 2,3 Oclusão Ambiental 0,8 Iluminação HDR PBR 12,5 Céu Atmosférico 0,1 Nuvens Raymarch 7,2 Nuvens Temporal 0,1 Composição Nuvens 0,4 Volumétrico Injeção 0,5 Volumétrico Integração 0,2 Composição Volumétrica 2,6 Bloom HDR 0,3 Tone Mapping HDR 0,1
+901 31,62 fps 31,62 ms 1440 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\BaiaHD/901.png
+Sombras das Nuvens 0,0 Sombras CSM 4,1 Prepass Depth/Normal 2,5 Oclusão Ambiental 0,7 Iluminação HDR PBR 17,0 Céu Atmosférico 0,1 Nuvens Raymarch 4,1 Nuvens Temporal 0,1 Composição Nuvens 0,4 Volumétrico Injeção 0,5 Volumétrico Integração 0,2 Composição Volumétrica 2,7 Bloom HDR 0,3 Tone Mapping HDR 0,1
+902 30,18 fps 33,13 ms 1537 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\BaiaHD/902.png
+Sombras das Nuvens 0,0 Sombras CSM 4,1 Prepass Depth/Normal 2,5 Oclusão Ambiental 1,7 Iluminação HDR PBR 15,0 Céu Atmosférico 0,1 Nuvens Raymarch 5,8 Nuvens Temporal 0,1 Composição Nuvens 0,4 Volumétrico Injeção 0,4 Volumétrico Integração 0,2 Composição Volumétrica 2,5 Bloom HDR 0,3 Tone Mapping HDR 0,1
+903 30,96 fps 32,30 ms 1522 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\BaiaHD/903.png
+Sombras das Nuvens 0,0 Sombras CSM 3,4 Prepass Depth/Normal 1,3 Oclusão Ambiental 2,9 Iluminação HDR PBR 41,1 Céu Atmosférico 0,0 Nuvens Raymarch 1,8 Nuvens Temporal 0,1 Composição Nuvens 0,5 Volumétrico Injeção 0,5 Volumétrico Integração 0,2 Composição Volumétrica 1,3 Bloom HDR 0,3 Tone Mapping HDR 0,2
+904 18,66 fps 53,60 ms 662 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\BaiaHD/904.png
+Sombras das Nuvens 0,1 Sombras CSM 4,3 Prepass Depth/Normal 1,0 Oclusão Ambiental 1,6 Iluminação HDR PBR 12,2 Céu Atmosférico 0,1 Nuvens Raymarch 5,5 Nuvens Temporal 0,1 Composição Nuvens 0,4 Volumétrico Injeção 0,5 Volumétrico Integração 0,2 Composição Volumétrica 2,1 Bloom HDR 0,3 Tone Mapping HDR 0,1
+905 34,53 fps 28,96 ms 301 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\BaiaHD/905.png
+OBJ OK

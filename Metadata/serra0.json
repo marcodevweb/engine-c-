@@ -1,0 +1,95 @@
+{
+  "id": "material.serra0",
+  "name": "Asfalto serrano",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Serra do Vale",
+  "categoryKey": "asphalt",
+  "description": "Asfalto serrano · Rodovia Serra do Vale",
+  "version": "1.0.0",
+  "resolution": "1K",
+  "widthPx": 1024,
+  "heightPx": 1024,
+  "packageSizeBytes": 6173351,
+  "installedSizeBytes": 6170860,
+  "license": "Original local",
+  "source": "Engine • Procedural",
+  "importedUtc": "2026-12-14T21:13:41.821Z",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/serra0/package.zip",
+  "metadataRelativePath": "Metadata/serra0.json",
+  "thumbnailRelativePath": "Thumbnails/serra0.png",
+  "thumbnailDataUrl": null,
+  "previews": [],
+  "maps": {
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "serra0_BaseColor.png",
+      "format": "PNG",
+      "colorSpace": "sRGB",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 1093772,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "serra0_NormalDX.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 2030852,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "serra0_Roughness.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 1090461,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "serra0_Height.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 1090451,
+      "isDerived": false
+    },
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "serra0_AmbientOcclusion.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 865324,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "PNG"
+  ],
+  "tags": [
+    "Serra",
+    "asphalt",
+    "PBR"
+  ],
+  "availableResolutions": [
+    "1K"
+  ],
+  "defaultPhysicalValues": {
+    "PhysicalSizeMeters": "4",
+    "Metallic": "0",
+    "SHA256": "22c6b077a4f0d09df93fa09bf11a607550135830f7fefb363df7cfcfbaedd064"
+  }
+}

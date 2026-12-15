@@ -1,0 +1,24 @@
+Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+Rocha granÃ­tica OK
+10 mega16-0,mega20-0,mega28-0 True
+40 mega16-1,mega20-1,mega28-1 True
+90 mega16-2,mega20-2,mega28-2 True
+210 mega16-3,mega20-3,mega28-3 True
+Sombras das Nuvens 0,1 Sombras CSM 2,6 Prepass Depth/Normal 0,7 Oclusão Ambiental 1,2 Iluminação HDR PBR 3,9 Céu Atmosférico 0,1 Nuvens Raymarch 19,6 Nuvens Temporal 0,1 Composição Nuvens 0,3 Volumétrico Injeção 0,5 Volumétrico Integração 0,2 Composição Volumétrica 1,7 Bloom HDR 0,3 Tone Mapping HDR 0,1
+680 27,91 fps 35,82 ms 169 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\Optimized/680.png
+Sombras das Nuvens 0,0 Sombras CSM 3,0 Prepass Depth/Normal 0,8 Oclusão Ambiental 1,6 Iluminação HDR PBR 5,7 Céu Atmosférico 0,0 Nuvens Raymarch 3,5 Nuvens Temporal 0,1 Composição Nuvens 0,3 Volumétrico Injeção 0,4 Volumétrico Integração 0,2 Composição Volumétrica 1,2 Bloom HDR 0,3 Tone Mapping HDR 0,1
+430 49,21 fps 20,32 ms 169 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\Optimized/430.png
+Sombras das Nuvens 0,0 Sombras CSM 3,2 Prepass Depth/Normal 0,5 Oclusão Ambiental 1,3 Iluminação HDR PBR 4,2 Céu Atmosférico 0,1 Nuvens Raymarch 20,2 Nuvens Temporal 0,1 Composição Nuvens 0,3 Volumétrico Injeção 0,4 Volumétrico Integração 0,2 Composição Volumétrica 1,9 Bloom HDR 0,3 Tone Mapping HDR 0,1
+124 28,21 fps 35,45 ms 15 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\Optimized/124.png
+Sombras das Nuvens 0,0 Sombras CSM 3,2 Prepass Depth/Normal 0,5 Oclusão Ambiental 1,7 Iluminação HDR PBR 5,8 Céu Atmosférico 0,0 Nuvens Raymarch 1,9 Nuvens Temporal 0,1 Composição Nuvens 0,3 Volumétrico Injeção 0,4 Volumétrico Integração 0,2 Composição Volumétrica 1,1 Bloom HDR 0,3 Tone Mapping HDR 0,1
+-400 49,97 fps 20,01 ms 0 plants
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Perf\Optimized/-400.png

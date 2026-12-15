@@ -1,3 +1,4 @@
+import { useFoliage } from './Foliage'
 import { useEffect, useRef, useState } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import * as Tooltip from '@radix-ui/react-tooltip'
@@ -320,6 +321,18 @@ export function EditorShell() {
     setLandscapeMode,
   } = useEngineStore()
 
+  const flora=useFoliage()
+  const [drive,setDrive]=useState<any>(null)
+  useEffect(()=>{if(drive?.driving)void setLandscapeMode('select')},[drive?.driving])
+  const [driveError,setDriveError]=useState('')
+  useEffect(()=>{
+    const sync=()=>engineBridge.sendRequest<any>('car.status').then(setDrive).catch(()=>{})
+    void sync()
+    const timer=setInterval(sync,drive?.driving?150:1500)
+    return ()=>clearInterval(timer)
+  },[drive?.driving])
+  useEffect(()=>{ if(flora.active) void setLandscapeMode("select") },[flora.active])
+  const [carDrag,setCarDrag]=useState<{x:number,y:number}|null>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
   const [draggingSplit, setDraggingSplit] = useState<'left' | 'right' | 'bottom' | null>(null)
   const [localLeft, setLocalLeft] = useState(layout.leftPanelWidth)
@@ -662,6 +675,15 @@ export function EditorShell() {
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
 
+            <button type="button" className="px-2 rounded border border-blue-400/50 text-blue-200 py-1 bg-[#162837] whitespace-nowrap" onClick={async()=>{
+              try{
+                setDriveError('')
+                flora.close()
+                await setLandscapeMode('select')
+                setDrive(await engineBridge.sendRequest('car.toggle',{},90000))
+              }catch(e){setDriveError(String(e))}
+            }}>{drive?.driving?'Estacionar':'Dirigir 911'}</button>
+            {!drive?.driving&&flora.button}
             {/* Botão Landscape / Terreno na Toolbar Principal */}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger
@@ -676,16 +698,16 @@ export function EditorShell() {
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
                 <DropdownMenu.Content sideOffset={4} className="z-50 min-w-[210px] rounded-md bg-[#20242C] border border-white/[0.12] p-1 shadow-xl">
-                  <DropdownMenu.Item onSelect={() => setLandscapeMode('select')} className={menuItemClass}>
+                  <DropdownMenu.Item onSelect={() => {flora.close(); void setLandscapeMode('select')}} className={menuItemClass}>
                     <span>Selecionar</span>
                   </DropdownMenu.Item>
-                  <DropdownMenu.Item onSelect={() => setLandscapeMode('sculpt')} className={menuItemClass}>
+                  <DropdownMenu.Item onSelect={() => {flora.close(); void setLandscapeMode('sculpt')}} className={menuItemClass}>
                     <span>Esculpir Terreno</span>
                   </DropdownMenu.Item>
-                  <DropdownMenu.Item onSelect={() => setLandscapeMode('paint')} className={menuItemClass}>
-                    <span>Pintar Materiais</span>
+                  <DropdownMenu.Item onSelect={() => {flora.close(); void setLandscapeMode('paint')}} className={menuItemClass}>
+                    <span>Pintar com pincel</span>
                   </DropdownMenu.Item>
-                  <DropdownMenu.Item onSelect={() => setLandscapeMode('settings')} className={menuItemClass}>
+                  <DropdownMenu.Item onSelect={() => {flora.close(); void setLandscapeMode('settings')}} className={menuItemClass}>
                     <span>Configurações do Terreno</span>
                   </DropdownMenu.Item>
                 </DropdownMenu.Content>
@@ -758,10 +780,10 @@ export function EditorShell() {
         </div>
 
         {/* Linha do Meio: Hierarquia | Viewport | Inspetor */}
-        <div className="flex-1 min-h-0 flex bg-transparent">
+        <div className="flex-1 min-h-0 flex bg-transparent" style={flora.active ? {display:"grid",width:"100%",gridTemplateColumns:`${localLeft || 260}px 4px minmax(0,1fr) 4px ${Math.max(310,localRight || 310)}px`} : undefined}>
           {/* Painel Esquerdo: Hierarquia */}
           <aside
-            style={{ width: localLeft }}
+            style={{ width: drive?.driving ? 0 : localLeft,overflow:drive?.driving?"hidden":undefined }}
             className="shrink-0 bg-[#191C22] border-r border-white/[0.08] flex flex-col min-h-0"
           >
             <div className="h-8 px-3 border-b border-white/[0.07] flex items-center justify-between bg-[#161920] shrink-0">
@@ -945,6 +967,15 @@ export function EditorShell() {
             ref={viewportRef}
             className="relative flex-1 min-w-[200px] min-h-[200px] bg-transparent overflow-hidden"
           >
+            {carDrag && <div className="fixed z-[999] pointer-events-none rounded bg-slate-900 border border-sky-400 p-1 text-xs text-white" style={{left:carDrag.x+10,top:carDrag.y+10}}><img className="w-28" src="/porsche911.png"/>Solte no terreno</div>}
+            {flora.hud}
+            {driveError&&<div className="absolute bottom-14 left-2 bg-black text-red-300 p-2">{driveError}</div>}
+            {drive?.driving&&<div className="absolute bottom-2 left-3 z-20 pointer-events-none bg-[#0b1019ed] border border-white/20 rounded-lg p-3 shadow-lg text-[11px] text-slate-300">
+              <div className="flex gap-3 items-center tabular-nums"><strong className="text-xl text-white">{drive.speed} km/h</strong><b className="text-sky-300">{drive.gear===-1?'R':'D'+drive.gear}</b>{drive.rpm} rpm
+              {drive.lights&&<span className="text-blue-300">Faróis</span>}{drive.brake&&<span className="text-red-400">Freio</span>}
+              <span className="text-amber-300">{drive.signal===2?'Alerta':drive.signal===-1?'←':drive.signal===1?'→':''}</span></div>
+              W acelerar · S frear / ré · Shift potência / freio máximo · A/D virar · Espaço freio de mão<br/>H faróis · Z/C setas · X alerta · V câmera · R nivelar · Esc sair
+            </div>}
             {/* Barra HUD Superior + Ferramentas Landscape sem sobreposição */}
             <div className="absolute top-2.5 left-2.5 right-2.5 flex flex-col gap-2 pointer-events-none">
               <div className="flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
@@ -1141,12 +1172,12 @@ export function EditorShell() {
 
               {/* Ferramentas e HUD do Landscape Editor */}
               <div className="flex items-start gap-2 pointer-events-none">
-                <LandscapeToolsOverlay />
+                {!drive?.driving && !flora.active && <LandscapeToolsOverlay />}
               </div>
             </div>
 
             {/* HUD Inferior Esquerda */}
-            <div className="absolute bottom-2.5 left-2.5 right-2.5 pointer-events-none flex flex-wrap items-center justify-between gap-2">
+            <div hidden={drive?.driving} style={{display:drive?.driving?"none":undefined}} className="absolute bottom-2.5 left-2.5 right-2.5 pointer-events-none flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <div className="px-2.5 py-1 rounded bg-[#111318]/85 border border-white/[0.1] flex items-center gap-2 text-[11px] font-semibold">
                   <span className="text-[#EF4444]">X</span>
@@ -1154,7 +1185,7 @@ export function EditorShell() {
                   <span className="text-[#3B82F6]">Z</span>
                 </div>
                 <div className="px-2 py-1 rounded bg-[#111318]/85 border border-white/[0.08] text-[10.5px] text-[#CBD5E1] whitespace-nowrap">
-                  {landscape?.mode.toLowerCase() === 'sculpt'
+                  {flora.active ? 'Clique para plantar • Ctrl + clique para apagar' : landscape?.mode.toLowerCase() === 'sculpt'
                     ? 'Esq.: Esculpir • Esq.+Dir.: Rebaixar • Shift+Esq.: Suavizar • Alt+Roda: Raio • Ctrl+Roda: Força • [ / ]: Raio • Esc: Sair'
                     : 'Botão Dir.: Olhar • Esq.: Selecionar/Gizmo • Roda: Zoom • WASD/QE • 1-4: Gizmos • F: Focar'}
                 </div>
@@ -1193,7 +1224,7 @@ export function EditorShell() {
 
           {/* Painel Direito: Inspetor */}
           <aside
-            style={{ width: localRight }}
+            style={{ width: drive?.driving ? 0 : flora.active ? "100%" : localRight, overflow: drive?.driving ? "hidden" : undefined, minHeight:0 }}
             className="shrink-0 bg-[#191C22] border-l border-white/[0.08] flex flex-col min-h-0"
           >
             <div className="h-8 px-3 border-b border-white/[0.07] flex items-center justify-between bg-[#161920] shrink-0">
@@ -1219,7 +1250,7 @@ export function EditorShell() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-3 space-y-4">
-              {!selectedEntity ? (
+              {flora.active ? flora.panel : !selectedEntity ? (
                 <div className="py-12 px-3 text-center text-[12px] text-[#667085]">
                   Selecione uma entidade na Hierarquia para inspecionar e editar suas propriedades.
                 </div>
@@ -1314,7 +1345,7 @@ export function EditorShell() {
 
         {/* Painel Inferior: Navegador de Conteúdo */}
         <section
-          style={{ height: localBottom }}
+          style={{ height:drive?.driving ? 0 : localBottom,overflow:drive?.driving?"hidden":undefined }}
           className="shrink-0 bg-[#191C22] border-t border-white/[0.08] flex flex-col min-h-0"
         >
           <div className="h-8 px-3 border-b border-white/[0.07] bg-[#161920] flex items-center justify-between gap-3 shrink-0">
@@ -1388,13 +1419,37 @@ export function EditorShell() {
                 {assets.map((item) => (
                   <button
                     key={item.fullPath}
+                    onPointerDown={e=>{
+                      if(e.button!==0||item.relativePath!=='Carros/Porsche 911 Turbo S.mesh')return
+                      e.preventDefault()
+                      e.currentTarget.setPointerCapture(e.pointerId)
+                      setDriveError('')
+                      setCarDrag({x:e.clientX,y:e.clientY})
+                    }}
+                    onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))setCarDrag({x:e.clientX,y:e.clientY})}}
+                    onLostPointerCapture={()=>setCarDrag(null)}
+                    onPointerUp={async e=>{
+                      if(!e.currentTarget.hasPointerCapture(e.pointerId))return
+                      e.currentTarget.releasePointerCapture(e.pointerId)
+                      setCarDrag(null)
+                      const rect=viewportRef.current?.getBoundingClientRect()
+                      if(!rect)return
+                      const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height
+                      if(x<0||y<0||x>1||y>1)return
+                      try{
+                        await engineBridge.sendRequest('car.place',{x,y},30000)
+                        setDriveError('')
+                      }catch(error){setDriveError(String(error))}
+                    }}
                     onClick={() => {
                       if (item.isDirectory) loadAssets(item.relativePath, '')
                     }}
                     title={item.relativePath}
                     className="p-2 rounded bg-[#111318]/80 hover:bg-[#232833] border border-white/[0.06] hover:border-[#3B82F6]/40 flex flex-col items-start gap-1.5 text-left cursor-pointer transition-colors"
                   >
-                    <AssetIcon item={item} />
+                    {item.relativePath==='Carros/Porsche 911 Turbo S.mesh' ?
+                      <><img draggable={false} className="w-full rounded cursor-grab pointer-events-none" src="/porsche911.png" alt="Porsche 911 Turbo S"/><span className="text-sky-300 text-[10px]">Arraste para o terreno</span></> :
+                      <AssetIcon item={item} />}
                     <span className="w-full text-[11px] font-medium text-[#E6EAF2] truncate">{item.name}</span>
                     <span className="text-[10px] text-[#667085] tabular-nums">
                       {item.isDirectory ? 'Pasta' : formatBytes(item.sizeBytes)}
@@ -1477,6 +1532,7 @@ export function EditorShell() {
       <AssetStoreModal
         open={assetStoreTab !== null}
         initialTab={assetStoreTab ?? 'descobrir'}
+        onPaintTerrain={async id=>{flora.close(); await selectEntity(id); await setLandscapeMode("paint");window.dispatchEvent(new Event("landscape-material"))}}
         onClose={() => setAssetStoreTab(null)}
         sendBridge={(type, payload) => engineBridge.sendRequest(type, payload) as any}
       />

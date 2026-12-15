@@ -114,6 +114,10 @@ public sealed class Phase7AssetStoreAndPaintTests : IDisposable
         Assert.NotNull(renderer.LastLayerBaseColor);
         Assert.True(renderer.LastRenderSettings?.HasPaintedPbrLayer ?? false);
 
+        Assert.Equal(0,renderer.LastWeightMap![1]);
+        var scale = await controller.HandleRequestJsonAsync(JsonSerializer.Serialize(new { id="tile", type="paint.updateLayer",payload=new {layerId=AssetStoreService.Ground079sId.Replace("material.",""),physicalScaleMeters=1.25f}}));
+        Assert.True(scale.Ok,scale.Error);
+        Assert.Equal(1.25f,renderer.LastRenderSettings!.Layer1PhysicalSizeMeters);
         // Click & hold center of viewport to paint Terra on terrain
         bool downConsumed = controller.HandleViewportPointerDown(640f, 360f, isLeftButton: true);
         Assert.True(downConsumed);
@@ -124,10 +128,10 @@ public sealed class Phase7AssetStoreAndPaintTests : IDisposable
         int sz = renderer.LastWeightMapSize;
         Assert.True(sz > 0);
         int centerIdx = ((sz / 2) * sz + (sz / 2)) * 4;
-        // Green channel (index + 1) represents Layer 1 (Terra) and must be > 0 after painting!
+        Assert.Equal(0,renderer.LastWeightMap![1]);
         Assert.True(renderer.LastWeightMap![centerIdx + 1] > 10, $"Expected green channel > 10 at painted center, got {renderer.LastWeightMap[centerIdx + 1]}");
 
-        // Undo must restore center G channel back to 0
+        // Undo restores the unpainted base.
         var undoRes = await controller.HandleRequestJsonAsync(JsonSerializer.Serialize(new { id = "4", type = "paint.undo", payload = new { } }));
         Assert.True(undoRes.Ok);
         Assert.Equal(0, renderer.LastWeightMap![centerIdx + 1]);

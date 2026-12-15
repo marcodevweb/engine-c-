@@ -25,6 +25,56 @@ public sealed class V34TerrainMaterialLayerTests
     }
 
     [Fact]
+    public void WeightMapChannels_MatchPrimaryAndIndependentMaterialTextureSlots()
+    {
+        var mask = new TerrainPaintMask(9);
+        mask.AddLayer(new TerrainMaterialLayer { Id = "primary", Name = "Primary", AssetId = "material.primary" });
+        mask.AddLayer(new TerrainMaterialLayer { Id = "soil", Name = "Soil", AssetId = "material.soil", Intensity = 0.7f });
+        mask.AddLayer(new TerrainMaterialLayer { Id = "rock", Name = "Rock", AssetId = "material.rock", Intensity = 0.9f });
+        mask.AddLayer(new TerrainMaterialLayer { Id = "grass", Name = "Grass", AssetId = "material.grass", Intensity = 0.45f });
+
+        for (int i = 0; i < mask.Resolution * mask.Resolution; i++)
+        {
+            for (int layer = 0; layer < mask.LayerCount; layer++) mask.Weights[layer][i] = 0f;
+            mask.Weights[1][i] = 1f;
+        }
+        byte[] primary = mask.BuildGpuRgbaWeightTexture(1);
+        Assert.Equal(new byte[] { 0, 255, 0, 0 }, primary);
+
+        // The selected independent layer is encoded into the channel consumed by
+        // the correspondingly indexed secondary texture slot.
+        for (int layer = 0; layer < mask.LayerCount; layer++) mask.Weights[layer][0] = 0f;
+        mask.Weights[2][0] = 1f;
+        byte[] secondary1 = mask.BuildGpuRgbaWeightTexture(1);
+        Assert.Equal(new byte[] { 0, 0, 255, 0 }, secondary1);
+
+        for (int layer = 0; layer < mask.LayerCount; layer++) mask.Weights[layer][0] = 0f;
+        mask.Weights[3][0] = 1f;
+        byte[] secondary2 = mask.BuildGpuRgbaWeightTexture(1);
+        Assert.Equal(new byte[] { 0, 0, 0, 255 }, secondary2);
+
+        for (int layer = 0; layer < mask.LayerCount; layer++) mask.Weights[layer][0] = 0f;
+        mask.Weights[4][0] = 1f;
+        byte[] secondary3 = mask.BuildGpuRgbaWeightTexture(1);
+        Assert.Equal(new byte[] { 255, 0, 0, 0 }, secondary3);
+
+        // A newly created mask starts with default=1.0 and a primary PBR row at 0.
+        // The remaining coverage belongs to the unpainted terrain.
+        var mixed = new TerrainPaintMask(9);
+        mixed.AddLayer(new TerrainMaterialLayer { Id = "ground", Name = "Ground", AssetId = "material.ground" });
+        mixed.AddLayer(new TerrainMaterialLayer { Id = "rock", Name = "Rock", AssetId = "material.rock" });
+        int center = (mixed.Resolution / 2) * mixed.Resolution + mixed.Resolution / 2;
+        mixed.Weights[0][center] = 0.35f;
+        mixed.Weights[2][center] = 0.65f;
+        byte[] mixedTexture = mixed.BuildGpuRgbaWeightTexture(mixed.Resolution);
+        int mixedCenter = center * 4;
+        Assert.Equal(0, mixedTexture[mixedCenter]);
+        Assert.Equal(0,mixedTexture[mixedCenter + 1]);
+        Assert.InRange(mixedTexture[mixedCenter + 2], (byte)164, (byte)166);
+        Assert.Equal(0, mixedTexture[mixedCenter + 3]);
+    }
+
+    [Fact]
     public void HeightBlend4_FallsBackToLayer0WhenZeroAndRespectsHeightContrast()
     {
         var zeroFallback = TerrainMaterialDistribution.ComputeHeightBlendWeights4(
@@ -89,6 +139,49 @@ public sealed class V34TerrainMaterialLayerTests
         float wB = TerrainMaterialDistribution.EvaluateLayerAutoMask(rock, new Vector3(45f, 60f, -20f), 42f, 0.4f);
         Assert.Equal(wA, wB, 6);
         Assert.True(wA > 0.2f);
+    }
+
+    [Fact]
+    public void AutoLandscapePreset_ConfiguresIndependentSecondaryMaterialsAndPersistsSettings()
+    {
+        var mask = new TerrainPaintMask(17);
+        mask.AddLayer(new TerrainMaterialLayer { Id = "ground085", Name = "Terra Ground085", AssetId = "material.ground085", CategoryKey = "soil" });
+        mask.AddLayer(new TerrainMaterialLayer { Id = "ground037", Name = "TerraFina", AssetId = "material.ground037", CategoryKey = "custom" });
+        mask.AddLayer(new TerrainMaterialLayer { Id = "rock060", Name = "Rocha", AssetId = "material.rock060", CategoryKey = "rock" });
+
+        TerrainMaterialDistribution.ApplyPresetDistribution(mask, TerrainAutoLandscapePreset.MontanhasRochosas, 0.5f, 0.75f, 901);
+
+        Assert.False(mask.Layers[1].AutoDistribution);
+        Assert.True(mask.Layers[2].AutoDistribution, "Ground037 remains eligible even when its imported category was not recognized.");
+        Assert.True(mask.Layers[3].AutoDistribution);
+        Assert.Equal(901, mask.Layers[2].DistributionSeed);
+        Assert.Equal(0.5f, mask.Layers[2].RegionalVariationStrength, 4);
+
+        string tempPath = Path.Combine(Path.GetTempPath(), $"auto_landscape_{Guid.NewGuid():N}.weights");
+        try
+        {
+            mask.AutoLandscape = new TerrainAutoLandscapeSettings
+            {
+                Enabled = true,
+                Preset = TerrainAutoLandscapePreset.MontanhasRochosas,
+                Seed = 901,
+                NoiseStrength = 0.5f,
+                NoiseScale = 0.02f,
+                TransitionWidthDegrees = 12f
+            };
+            TerrainPaintMask.SaveAutoLandscapeSidecar(tempPath, mask.AutoLandscape);
+            var loaded = TerrainPaintMask.LoadAutoLandscapeSidecar(tempPath);
+            Assert.NotNull(loaded);
+            Assert.True(loaded!.Enabled);
+            Assert.Equal(TerrainAutoLandscapePreset.MontanhasRochosas, loaded.Preset);
+            Assert.Equal(901, loaded.Seed);
+            Assert.Equal(0.02f, loaded.NoiseScale, 4);
+            Assert.Equal(12f, loaded.TransitionWidthDegrees, 4);
+        }
+        finally
+        {
+            if (File.Exists(tempPath + ".auto.json")) File.Delete(tempPath + ".auto.json");
+        }
     }
 
     [Fact]

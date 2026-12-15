@@ -1,14 +1,899 @@
 {
   "schemaVersion": 1,
-  "updatedUtc": "2026-12-10T04:52:45.887607Z",
+  "updatedUtc": "2026-12-14T02:17:59.2231551Z",
   "assets": [
+    {
+      "id": "material.luz9",
+      "name": "Água da baía",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / Serra do Vale",
+      "categoryKey": "water",
+      "description": "Água da baía · Ponte Hercílio Luz · Serra do Vale",
+      "version": "1.0.0",
+      "resolution": "2K",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "packageSizeBytes": 6304740,
+      "installedSizeBytes": 6303184,
+      "license": "Original local",
+      "source": "Engine • Procedural",
+      "importedUtc": "2026-12-14T23:16:08.390Z",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/luz9/package.zip",
+      "metadataRelativePath": "Metadata/luz9.json",
+      "thumbnailRelativePath": "Thumbnails/luz9.png",
+      "thumbnailDataUrl": null,
+      "previews": [],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "luz9_BaseColor.png",
+          "format": "PNG",
+          "colorSpace": "sRGB",
+          "widthPx": 2048,
+          "heightPx": 2048,
+          "sizeBytes": 1124540,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "luz9_NormalDX.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 2048,
+          "heightPx": 2048,
+          "sizeBytes": 1930637,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "luz9_Roughness.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 2048,
+          "heightPx": 2048,
+          "sizeBytes": 1194797,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "luz9_Height.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 2048,
+          "heightPx": 2048,
+          "sizeBytes": 1194771,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "luz9_AmbientOcclusion.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 2048,
+          "heightPx": 2048,
+          "sizeBytes": 858439,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "PNG"
+      ],
+      "tags": [
+        "Serra",
+        "water",
+        "PBR"
+      ],
+      "availableResolutions": [
+        "2K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "4",
+        "Metallic": "0",
+        "SHA256": "8a9f3bb55e4211d6c1787228244f9f2588aaf96b744e6f605df7edffc7a63baa"
+      }
+    },
+    {
+      "id": "material.luz8",
+      "name": "Piso metálico Hercílio Luz",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / Serra do Vale",
+      "categoryKey": "metal",
+      "description": "Piso metálico Hercílio Luz · Ponte Hercílio Luz · Serra do Vale",
+      "version": "1.0.0",
+      "resolution": "2K",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "packageSizeBytes": 18751574,
+      "installedSizeBytes": 18766272,
+      "license": "Original local",
+      "source": "Engine • Procedural",
+      "importedUtc": "2026-12-14T23:16:07.974Z",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/luz8/package.zip",
+      "metadataRelativePath": "Metadata/luz8.json",
+      "thumbnailRelativePath": "Thumbnails/luz8.png",
+      "thumbnailDataUrl": null,
+      "previews": [],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "luz8_BaseColor.png",
+          "format": "PNG",
+          "colorSpace": "sRGB",
+          "widthPx": 2048,
+          "heightPx": 2048,
+          "sizeBytes": 3389854,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "luz8_NormalDX.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 2048,
+          "heightPx": 2048,
+          "sizeBytes": 6493434,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "luz8_Roughness.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 2048,
+          "heightPx": 2048,
+          "sizeBytes": 3375696,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "luz8_Height.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 2048,
+          "heightPx": 2048,
+          "sizeBytes": 3375946,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "luz8_AmbientOcclusion.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 2048,
+          "heightPx": 2048,
+          "sizeBytes": 2114490,
+          "isDerived": false
+        },
+        "Metallic": {
+          "mapType": "Metallic",
+          "fileName": "luz8_Metallic.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 2048,
+          "heightPx": 2048,
+          "sizeBytes": 16852,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "PNG"
+      ],
+      "tags": [
+        "Serra",
+        "metal",
+        "PBR"
+      ],
+      "availableResolutions": [
+        "2K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "4",
+        "Metallic": "1",
+        "SHA256": "1ec5a3070cb35bdf9420dd355847c07166c24a5a52e470886bb93e7e7914131c"
+      }
+    },
+    {
+      "id": "material.serra6",
+      "name": "Solo do vale",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / Serra do Vale",
+      "categoryKey": "grass",
+      "description": "Solo do vale · Rodovia Serra do Vale",
+      "version": "1.0.0",
+      "resolution": "1K",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "packageSizeBytes": 6530725,
+      "installedSizeBytes": 6529205,
+      "license": "Original local",
+      "source": "Engine • Procedural",
+      "importedUtc": "2026-12-14T21:13:43.343Z",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/serra6/package.zip",
+      "metadataRelativePath": "Metadata/serra6.json",
+      "thumbnailRelativePath": "Thumbnails/serra6.png",
+      "thumbnailDataUrl": null,
+      "previews": [],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "serra6_BaseColor.png",
+          "format": "PNG",
+          "colorSpace": "sRGB",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 1235085,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "serra6_NormalDX.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 2022618,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "serra6_Roughness.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 1219719,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "serra6_Height.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 1220460,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "serra6_AmbientOcclusion.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 831323,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "PNG"
+      ],
+      "tags": [
+        "Serra",
+        "grass",
+        "PBR"
+      ],
+      "availableResolutions": [
+        "1K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "4",
+        "Metallic": "0",
+        "SHA256": "e5a2fd1b835cb58e3ba6314e9f774e9b1a36d567f6a501db5fafa8ee2f4bbcf7"
+      }
+    },
+    {
+      "id": "material.serra5",
+      "name": "Luminária quente",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / Serra do Vale",
+      "categoryKey": "metal",
+      "description": "Luminária quente · Rodovia Serra do Vale",
+      "version": "1.0.0",
+      "resolution": "1K",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "packageSizeBytes": 4942350,
+      "installedSizeBytes": 4945262,
+      "license": "Original local",
+      "source": "Engine • Procedural",
+      "importedUtc": "2026-12-14T21:13:43.071Z",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/serra5/package.zip",
+      "metadataRelativePath": "Metadata/serra5.json",
+      "thumbnailRelativePath": "Thumbnails/serra5.png",
+      "thumbnailDataUrl": null,
+      "previews": [],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "serra5_BaseColor.png",
+          "format": "PNG",
+          "colorSpace": "sRGB",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 916699,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "serra5_NormalDX.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 1688344,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "serra5_Roughness.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 824663,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "serra5_Height.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 824522,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "serra5_AmbientOcclusion.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 685698,
+          "isDerived": false
+        },
+        "Emissive": {
+          "mapType": "Emissive",
+          "fileName": "serra5_Emissive.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 5336,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "PNG"
+      ],
+      "tags": [
+        "Serra",
+        "metal",
+        "PBR"
+      ],
+      "availableResolutions": [
+        "1K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "4",
+        "Metallic": "0",
+        "SHA256": "eeb517ffae2de1fc6cd3d5e5e1150ee58894fb656f8dc3ee1335f1d3fd792e83"
+      }
+    },
+    {
+      "id": "material.serra4",
+      "name": "Faixa âmbar",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / Serra do Vale",
+      "categoryKey": "paint",
+      "description": "Faixa âmbar · Rodovia Serra do Vale",
+      "version": "1.0.0",
+      "resolution": "1K",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "packageSizeBytes": 4875788,
+      "installedSizeBytes": 4873692,
+      "license": "Original local",
+      "source": "Engine • Procedural",
+      "importedUtc": "2026-12-14T21:13:42.840Z",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/serra4/package.zip",
+      "metadataRelativePath": "Metadata/serra4.json",
+      "thumbnailRelativePath": "Thumbnails/serra4.png",
+      "thumbnailDataUrl": null,
+      "previews": [],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "serra4_BaseColor.png",
+          "format": "PNG",
+          "colorSpace": "sRGB",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 842590,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "serra4_NormalDX.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 1689062,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "serra4_Roughness.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 827342,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "serra4_Height.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 827211,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "serra4_AmbientOcclusion.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 687487,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "PNG"
+      ],
+      "tags": [
+        "Serra",
+        "paint",
+        "PBR"
+      ],
+      "availableResolutions": [
+        "1K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "4",
+        "Metallic": "0",
+        "SHA256": "131c92de5aae2b654442ccb1033b0d8728753875dc518dea19c251de0055b7dd"
+      }
+    },
+    {
+      "id": "material.serra3",
+      "name": "Faixa marfim",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / Serra do Vale",
+      "categoryKey": "paint",
+      "description": "Faixa marfim · Rodovia Serra do Vale",
+      "version": "1.0.0",
+      "resolution": "1K",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "packageSizeBytes": 4859128,
+      "installedSizeBytes": 4857025,
+      "license": "Original local",
+      "source": "Engine • Procedural",
+      "importedUtc": "2026-12-14T21:13:42.605Z",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/serra3/package.zip",
+      "metadataRelativePath": "Metadata/serra3.json",
+      "thumbnailRelativePath": "Thumbnails/serra3.png",
+      "thumbnailDataUrl": null,
+      "previews": [],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "serra3_BaseColor.png",
+          "format": "PNG",
+          "colorSpace": "sRGB",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 828551,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "serra3_NormalDX.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 1689005,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "serra3_Roughness.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 826496,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "serra3_Height.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 826359,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "serra3_AmbientOcclusion.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 686614,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "PNG"
+      ],
+      "tags": [
+        "Serra",
+        "paint",
+        "PBR"
+      ],
+      "availableResolutions": [
+        "1K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "4",
+        "Metallic": "0",
+        "SHA256": "3a0890532e6ee7fee1477bc6c9e79536ded1947d538b0c176087fd0848943550"
+      }
+    },
+    {
+      "id": "material.serra2",
+      "name": "Aço galvanizado",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / Serra do Vale",
+      "categoryKey": "metal",
+      "description": "Aço galvanizado · Rodovia Serra do Vale",
+      "version": "1.0.0",
+      "resolution": "1K",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "packageSizeBytes": 4858918,
+      "installedSizeBytes": 4861840,
+      "license": "Original local",
+      "source": "Engine • Procedural",
+      "importedUtc": "2026-12-14T21:13:42.336Z",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/serra2/package.zip",
+      "metadataRelativePath": "Metadata/serra2.json",
+      "thumbnailRelativePath": "Thumbnails/serra2.png",
+      "thumbnailDataUrl": null,
+      "previews": [],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "serra2_BaseColor.png",
+          "format": "PNG",
+          "colorSpace": "sRGB",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 828041,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "serra2_NormalDX.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 1688794,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "serra2_Roughness.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 826383,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "serra2_Height.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 826277,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "serra2_AmbientOcclusion.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 687013,
+          "isDerived": false
+        },
+        "Metallic": {
+          "mapType": "Metallic",
+          "fileName": "serra2_Metallic.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 5332,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "PNG"
+      ],
+      "tags": [
+        "Serra",
+        "metal",
+        "PBR"
+      ],
+      "availableResolutions": [
+        "1K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "4",
+        "Metallic": "1",
+        "SHA256": "c36c9d3ded0272bae139ca2792fb96c4cd90dac5bc8dbfbf8275c0031ffc6e86"
+      }
+    },
+    {
+      "id": "material.serra1",
+      "name": "Concreto do vale",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / Serra do Vale",
+      "categoryKey": "concrete",
+      "description": "Concreto do vale · Rodovia Serra do Vale",
+      "version": "1.0.0",
+      "resolution": "1K",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "packageSizeBytes": 4863507,
+      "installedSizeBytes": 4861404,
+      "license": "Original local",
+      "source": "Engine • Procedural",
+      "importedUtc": "2026-12-14T21:13:42.077Z",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/serra1/package.zip",
+      "metadataRelativePath": "Metadata/serra1.json",
+      "thumbnailRelativePath": "Thumbnails/serra1.png",
+      "thumbnailDataUrl": null,
+      "previews": [],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "serra1_BaseColor.png",
+          "format": "PNG",
+          "colorSpace": "sRGB",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 829293,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "serra1_NormalDX.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 1688712,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "serra1_Roughness.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 827659,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "serra1_Height.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 827540,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "serra1_AmbientOcclusion.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 688200,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "PNG"
+      ],
+      "tags": [
+        "Serra",
+        "concrete",
+        "PBR"
+      ],
+      "availableResolutions": [
+        "1K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "4",
+        "Metallic": "0",
+        "SHA256": "01505fd20d72816db4ac15de8cd33a41325281c54685dfc0b85684509f44f528"
+      }
+    },
+    {
+      "id": "material.serra0",
+      "name": "Asfalto serrano",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / Serra do Vale",
+      "categoryKey": "asphalt",
+      "description": "Asfalto serrano · Rodovia Serra do Vale",
+      "version": "1.0.0",
+      "resolution": "1K",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "packageSizeBytes": 6173351,
+      "installedSizeBytes": 6170860,
+      "license": "Original local",
+      "source": "Engine • Procedural",
+      "importedUtc": "2026-12-14T21:13:41.821Z",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/serra0/package.zip",
+      "metadataRelativePath": "Metadata/serra0.json",
+      "thumbnailRelativePath": "Thumbnails/serra0.png",
+      "thumbnailDataUrl": null,
+      "previews": [],
+      "maps": {
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "serra0_BaseColor.png",
+          "format": "PNG",
+          "colorSpace": "sRGB",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 1093772,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "serra0_NormalDX.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 2030852,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "serra0_Roughness.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 1090461,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "serra0_Height.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 1090451,
+          "isDerived": false
+        },
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "serra0_AmbientOcclusion.png",
+          "format": "PNG",
+          "colorSpace": "Linear",
+          "widthPx": 1024,
+          "heightPx": 1024,
+          "sizeBytes": 865324,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "PNG"
+      ],
+      "tags": [
+        "Serra",
+        "asphalt",
+        "PBR"
+      ],
+      "availableResolutions": [
+        "1K"
+      ],
+      "defaultPhysicalValues": {
+        "PhysicalSizeMeters": "4",
+        "Metallic": "0",
+        "SHA256": "22c6b077a4f0d09df93fa09bf11a607550135830f7fefb363df7cfcfbaedd064"
+      }
+    },
     {
       "id": "material.ground079s",
       "name": "Terra",
       "type": "PBRMaterial",
-      "category": "Materiais PBR / Superfícies / Solo",
+      "category": "Materiais PBR / SuperfÃ­cies / Solo",
       "categoryKey": "soil",
-      "description": "Material PBR de solo natural (Ground079S) com terra compactada, grânulos orgânicos e micro-relevo. Ideal para terrenos, trilhas, estradas de terra e superfícies externas com iluminação fisicamente baseada.",
+      "description": "Material PBR de solo natural (Ground079S) com terra compactada, grÃ¢nulos orgÃ¢nicos e micro-relevo. Ideal para terrenos, trilhas, estradas de terra e superfÃ­cies externas com iluminaÃ§Ã£o fisicamente baseada.",
       "version": "1.0.0",
       "resolution": "4K",
       "widthPx": 4096,
@@ -51,7 +936,7 @@
         },
         {
           "id": "terrain",
-          "title": "Superfície de Terreno",
+          "title": "SuperfÃ­cie de Terreno",
           "kind": "pbr",
           "relativePath": "Previews/ground079s/04_superficie_terreno.png",
           "dataUrl": null
@@ -167,7 +1052,504 @@
         "4K"
       ],
       "defaultPhysicalValues": {
-        "Metallic": "0.0 (não metálico — padrão físico de solo)",
+        "Metallic": "0.0 (nÃ£o metÃ¡lico â€” padrÃ£o fÃ­sico de solo)",
+        "Opacity": "1.0 (opaco)"
+      }
+    },
+    {
+      "id": "material.ground085",
+      "name": "Terra â€” Ground085",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / SuperfÃ­cies / Terra",
+      "categoryKey": "soil",
+      "description": "SuperfÃ­cie PBR Ground085 importada do pacote local 4K. Mapas originais preservados.",
+      "version": "1.0.0",
+      "resolution": "4K",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "packageSizeBytes": 137312948,
+      "installedSizeBytes": 137310798,
+      "license": "LicenÃ§a nÃ£o especificada no arquivo; verifique a origem do pacote.",
+      "source": "Ground085_4K-JPG (Biblioteca Central)",
+      "importedUtc": "2026-12-14T02:17:53.1958904Z",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/ground085/package.zip",
+      "metadataRelativePath": "Metadata/ground085.json",
+      "thumbnailRelativePath": "Thumbnails/ground085.png",
+      "thumbnailDataUrl": null,
+      "previews": [
+        {
+          "id": "sphere",
+          "title": "Esfera PBR",
+          "kind": "pbr",
+          "relativePath": "Previews/ground085/01_esfera_pbr.png",
+          "dataUrl": null
+        },
+        {
+          "id": "plane",
+          "title": "Plano Horizontal",
+          "kind": "pbr",
+          "relativePath": "Previews/ground085/02_plano_horizontal.png",
+          "dataUrl": null
+        },
+        {
+          "id": "tilted",
+          "title": "Plano Inclinado",
+          "kind": "pbr",
+          "relativePath": "Previews/ground085/03_plano_inclinado.png",
+          "dataUrl": null
+        },
+        {
+          "id": "terrain",
+          "title": "SuperfÃ­cie de Terreno",
+          "kind": "pbr",
+          "relativePath": "Previews/ground085/04_superficie_terreno.png",
+          "dataUrl": null
+        },
+        {
+          "id": "closeup",
+          "title": "Close-up Detalhes",
+          "kind": "pbr",
+          "relativePath": "Previews/ground085/05_closeup_detalhes.png",
+          "dataUrl": null
+        },
+        {
+          "id": "normal",
+          "title": "Normal Map",
+          "kind": "map",
+          "relativePath": "Previews/ground085/06_normal_map.png",
+          "dataUrl": null
+        },
+        {
+          "id": "roughness",
+          "title": "Roughness Map",
+          "kind": "map",
+          "relativePath": "Previews/ground085/07_roughness_map.png",
+          "dataUrl": null
+        },
+        {
+          "id": "height",
+          "title": "Height / Displacement",
+          "kind": "map",
+          "relativePath": "Previews/ground085/08_height_map.png",
+          "dataUrl": null
+        }
+      ],
+      "maps": {
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "Ground085_4K-JPG_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 14547074,
+          "isDerived": false
+        },
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "Ground085_4K-JPG_Color.jpg",
+          "format": "JPG",
+          "colorSpace": "sRGB",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 26751934,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "Ground085_4K-JPG_Displacement.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 6654614,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "Ground085_4K-JPG_NormalDX.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 37591714,
+          "isDerived": false
+        },
+        "NormalGL": {
+          "mapType": "NormalGL",
+          "fileName": "Ground085_4K-JPG_NormalGL.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 37594710,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "Ground085_4K-JPG_Roughness.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 12546690,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "JPG",
+        "PNG"
+      ],
+      "tags": [
+        "Terra",
+        "Solo",
+        "Ground085",
+        "PBR",
+        "Terrain"
+      ],
+      "availableResolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "defaultPhysicalValues": {
+        "Metallic": "0.0 (dielÃ©trico padrÃ£o)",
+        "Opacity": "1.0 (opaco)"
+      }
+    },
+    {
+      "id": "material.ground037",
+      "name": "TerraFina",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / SuperfÃ­cies / Terra",
+      "categoryKey": "soil",
+      "description": "SuperfÃ­cie PBR Ground037 4K. A versÃ£o anterior 2K Ã© atualizada a partir do pacote local, preservando o ID do asset.",
+      "version": "1.0.0",
+      "resolution": "4K",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "packageSizeBytes": 139672777,
+      "installedSizeBytes": 139670623,
+      "license": "LicenÃ§a nÃ£o especificada no arquivo; verifique a origem do pacote.",
+      "source": "Ground037_4K-JPG (Biblioteca Central)",
+      "importedUtc": "2026-12-14T02:17:56.2181245Z",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/ground037/package.zip",
+      "metadataRelativePath": "Metadata/ground037.json",
+      "thumbnailRelativePath": "Thumbnails/ground037.png",
+      "thumbnailDataUrl": null,
+      "previews": [
+        {
+          "id": "sphere",
+          "title": "Esfera PBR",
+          "kind": "pbr",
+          "relativePath": "Previews/ground037/01_esfera_pbr.png",
+          "dataUrl": null
+        },
+        {
+          "id": "plane",
+          "title": "Plano Horizontal",
+          "kind": "pbr",
+          "relativePath": "Previews/ground037/02_plano_horizontal.png",
+          "dataUrl": null
+        },
+        {
+          "id": "tilted",
+          "title": "Plano Inclinado",
+          "kind": "pbr",
+          "relativePath": "Previews/ground037/03_plano_inclinado.png",
+          "dataUrl": null
+        },
+        {
+          "id": "terrain",
+          "title": "SuperfÃ­cie de Terreno",
+          "kind": "pbr",
+          "relativePath": "Previews/ground037/04_superficie_terreno.png",
+          "dataUrl": null
+        },
+        {
+          "id": "closeup",
+          "title": "Close-up Detalhes",
+          "kind": "pbr",
+          "relativePath": "Previews/ground037/05_closeup_detalhes.png",
+          "dataUrl": null
+        },
+        {
+          "id": "normal",
+          "title": "Normal Map",
+          "kind": "map",
+          "relativePath": "Previews/ground037/06_normal_map.png",
+          "dataUrl": null
+        },
+        {
+          "id": "roughness",
+          "title": "Roughness Map",
+          "kind": "map",
+          "relativePath": "Previews/ground037/07_roughness_map.png",
+          "dataUrl": null
+        },
+        {
+          "id": "height",
+          "title": "Height / Displacement",
+          "kind": "map",
+          "relativePath": "Previews/ground037/08_height_map.png",
+          "dataUrl": null
+        }
+      ],
+      "maps": {
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "Ground037_4K-JPG_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 6643249,
+          "isDerived": false
+        },
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "Ground037_4K-JPG_Color.jpg",
+          "format": "JPG",
+          "colorSpace": "sRGB",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 32235642,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "Ground037_4K-JPG_Displacement.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 5225862,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "Ground037_4K-JPG_NormalDX.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 40353748,
+          "isDerived": false
+        },
+        "NormalGL": {
+          "mapType": "NormalGL",
+          "fileName": "Ground037_4K-JPG_NormalGL.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 40316293,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "Ground037_4K-JPG_Roughness.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 13267006,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "JPG",
+        "PNG"
+      ],
+      "tags": [
+        "Terra",
+        "Solo",
+        "Ground037",
+        "PBR",
+        "Terrain"
+      ],
+      "availableResolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "defaultPhysicalValues": {
+        "Metallic": "0.0 (dielÃ©trico padrÃ£o)",
+        "Opacity": "1.0 (opaco)"
+      }
+    },
+    {
+      "id": "material.rock060",
+      "name": "Rocha",
+      "type": "PBRMaterial",
+      "category": "Materiais PBR / SuperfÃ­cies / Rocha",
+      "categoryKey": "rock",
+      "description": "SuperfÃ­cie PBR Rock060 4K, categoria Rocha.",
+      "version": "1.0.0",
+      "resolution": "4K",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "packageSizeBytes": 93132936,
+      "installedSizeBytes": 93130740,
+      "license": "LicenÃ§a nÃ£o especificada no arquivo; verifique a origem do pacote.",
+      "source": "Rock060_4K-JPG (1) (Biblioteca Central)",
+      "importedUtc": "2026-12-14T02:17:59.2216244Z",
+      "compatibleWithLandscape": true,
+      "compatibleWith3DObjects": true,
+      "isFavorite": false,
+      "isInstalledInActiveProject": false,
+      "installedProjectPath": null,
+      "packageRelativePath": "Packages/rock060/package.zip",
+      "metadataRelativePath": "Metadata/rock060.json",
+      "thumbnailRelativePath": "Thumbnails/rock060.png",
+      "thumbnailDataUrl": null,
+      "previews": [
+        {
+          "id": "sphere",
+          "title": "Esfera PBR",
+          "kind": "pbr",
+          "relativePath": "Previews/rock060/01_esfera_pbr.png",
+          "dataUrl": null
+        },
+        {
+          "id": "plane",
+          "title": "Plano Horizontal",
+          "kind": "pbr",
+          "relativePath": "Previews/rock060/02_plano_horizontal.png",
+          "dataUrl": null
+        },
+        {
+          "id": "tilted",
+          "title": "Plano Inclinado",
+          "kind": "pbr",
+          "relativePath": "Previews/rock060/03_plano_inclinado.png",
+          "dataUrl": null
+        },
+        {
+          "id": "terrain",
+          "title": "SuperfÃ­cie de Terreno",
+          "kind": "pbr",
+          "relativePath": "Previews/rock060/04_superficie_terreno.png",
+          "dataUrl": null
+        },
+        {
+          "id": "closeup",
+          "title": "Close-up Detalhes",
+          "kind": "pbr",
+          "relativePath": "Previews/rock060/05_closeup_detalhes.png",
+          "dataUrl": null
+        },
+        {
+          "id": "normal",
+          "title": "Normal Map",
+          "kind": "map",
+          "relativePath": "Previews/rock060/06_normal_map.png",
+          "dataUrl": null
+        },
+        {
+          "id": "roughness",
+          "title": "Roughness Map",
+          "kind": "map",
+          "relativePath": "Previews/rock060/07_roughness_map.png",
+          "dataUrl": null
+        },
+        {
+          "id": "height",
+          "title": "Height / Displacement",
+          "kind": "map",
+          "relativePath": "Previews/rock060/08_height_map.png",
+          "dataUrl": null
+        }
+      ],
+      "maps": {
+        "AmbientOcclusion": {
+          "mapType": "AmbientOcclusion",
+          "fileName": "Rock060_4K-JPG_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 7349128,
+          "isDerived": false
+        },
+        "BaseColor": {
+          "mapType": "BaseColor",
+          "fileName": "Rock060_4K-JPG_Color.jpg",
+          "format": "JPG",
+          "colorSpace": "sRGB",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 16080023,
+          "isDerived": false
+        },
+        "Height": {
+          "mapType": "Height",
+          "fileName": "Rock060_4K-JPG_Displacement.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 2408020,
+          "isDerived": false
+        },
+        "NormalDX": {
+          "mapType": "NormalDX",
+          "fileName": "Rock060_4K-JPG_NormalDX.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 27686381,
+          "isDerived": false
+        },
+        "NormalGL": {
+          "mapType": "NormalGL",
+          "fileName": "Rock060_4K-JPG_NormalGL.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 27623849,
+          "isDerived": false
+        },
+        "Roughness": {
+          "mapType": "Roughness",
+          "fileName": "Rock060_4K-JPG_Roughness.jpg",
+          "format": "JPG",
+          "colorSpace": "Linear",
+          "widthPx": 4096,
+          "heightPx": 4096,
+          "sizeBytes": 10507051,
+          "isDerived": false
+        }
+      },
+      "formats": [
+        "JPG",
+        "PNG"
+      ],
+      "tags": [
+        "Rocha",
+        "Rock060",
+        "PBR",
+        "Terrain"
+      ],
+      "availableResolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "defaultPhysicalValues": {
+        "Metallic": "0.0 (dielÃ©trico padrÃ£o)",
         "Opacity": "1.0 (opaco)"
       }
     },

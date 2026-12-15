@@ -1,0 +1,165 @@
+{
+  "id": "material.rock060",
+  "name": "Rocha",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Superf\u00EDcies / Rocha",
+  "categoryKey": "rock",
+  "description": "Superf\u00EDcie PBR Rock060 4K, categoria Rocha.",
+  "version": "1.0.0",
+  "resolution": "4K",
+  "widthPx": 4096,
+  "heightPx": 4096,
+  "packageSizeBytes": 93132936,
+  "installedSizeBytes": 93130740,
+  "license": "Licen\u00E7a n\u00E3o especificada no arquivo; verifique a origem do pacote.",
+  "source": "Rock060_4K-JPG (1) (Biblioteca Central)",
+  "importedUtc": "2026-12-14T02:17:59.2216244Z",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/rock060/package.zip",
+  "metadataRelativePath": "Metadata/rock060.json",
+  "thumbnailRelativePath": "Thumbnails/rock060.png",
+  "thumbnailDataUrl": null,
+  "previews": [
+    {
+      "id": "sphere",
+      "title": "Esfera PBR",
+      "kind": "pbr",
+      "relativePath": "Previews/rock060/01_esfera_pbr.png",
+      "dataUrl": null
+    },
+    {
+      "id": "plane",
+      "title": "Plano Horizontal",
+      "kind": "pbr",
+      "relativePath": "Previews/rock060/02_plano_horizontal.png",
+      "dataUrl": null
+    },
+    {
+      "id": "tilted",
+      "title": "Plano Inclinado",
+      "kind": "pbr",
+      "relativePath": "Previews/rock060/03_plano_inclinado.png",
+      "dataUrl": null
+    },
+    {
+      "id": "terrain",
+      "title": "Superf\u00EDcie de Terreno",
+      "kind": "pbr",
+      "relativePath": "Previews/rock060/04_superficie_terreno.png",
+      "dataUrl": null
+    },
+    {
+      "id": "closeup",
+      "title": "Close-up Detalhes",
+      "kind": "pbr",
+      "relativePath": "Previews/rock060/05_closeup_detalhes.png",
+      "dataUrl": null
+    },
+    {
+      "id": "normal",
+      "title": "Normal Map",
+      "kind": "map",
+      "relativePath": "Previews/rock060/06_normal_map.png",
+      "dataUrl": null
+    },
+    {
+      "id": "roughness",
+      "title": "Roughness Map",
+      "kind": "map",
+      "relativePath": "Previews/rock060/07_roughness_map.png",
+      "dataUrl": null
+    },
+    {
+      "id": "height",
+      "title": "Height / Displacement",
+      "kind": "map",
+      "relativePath": "Previews/rock060/08_height_map.png",
+      "dataUrl": null
+    }
+  ],
+  "maps": {
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "Rock060_4K-JPG_AmbientOcclusion.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 7349128,
+      "isDerived": false
+    },
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "Rock060_4K-JPG_Color.jpg",
+      "format": "JPG",
+      "colorSpace": "sRGB",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 16080023,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "Rock060_4K-JPG_Displacement.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 2408020,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "Rock060_4K-JPG_NormalDX.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 27686381,
+      "isDerived": false
+    },
+    "NormalGL": {
+      "mapType": "NormalGL",
+      "fileName": "Rock060_4K-JPG_NormalGL.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 27623849,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "Rock060_4K-JPG_Roughness.jpg",
+      "format": "JPG",
+      "colorSpace": "Linear",
+      "widthPx": 4096,
+      "heightPx": 4096,
+      "sizeBytes": 10507051,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "JPG",
+    "PNG"
+  ],
+  "tags": [
+    "Rocha",
+    "Rock060",
+    "PBR",
+    "Terrain"
+  ],
+  "availableResolutions": [
+    "1K",
+    "2K",
+    "4K"
+  ],
+  "defaultPhysicalValues": {
+    "Metallic": "0.0 (diel\u00E9trico padr\u00E3o)",
+    "Opacity": "1.0 (opaco)"
+  }
+}

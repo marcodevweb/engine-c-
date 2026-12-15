@@ -53,6 +53,11 @@ void CS_CloudTemporalReproject(uint3 tid : SV_DispatchThreadID)
         return;
     }
 
+    if(current.a<0){
+        gOutHistory[tid.xy]=gPrevCloudHistory.SampleLevel(gLinearClamp,prevUv,0);
+        gOutRejection[tid.xy]=0;
+        return;
+    }
     // 3x3 spatial neighborhood min/max AABB clamping (anti-ghosting)
     float4 minBound = current;
     float4 maxBound = current;
@@ -64,6 +69,7 @@ void CS_CloudTemporalReproject(uint3 tid : SV_DispatchThreadID)
         {
             int2 sp = clamp(int2(tid.xy) + int2(dx, dy), int2(0, 0), int2(w - 1, h - 1));
             float4 n = gCloudRaw.Load(int3(sp, 0));
+            if(n.a<0)continue;
             minBound = min(minBound, n);
             maxBound = max(maxBound, n);
         }

@@ -792,7 +792,7 @@ internal sealed class D3D12TerrainMaterialResources : IDisposable
 /// <summary>
 /// Manages up to 4 independent secondary PBR terrain material layers (slots 1..4 -> t21..t32)
 /// plus a world-space heightfield curvature/basin map (t33) at descriptor slots 512..524.
-/// Uses BC5 normal compression cache, 2K VRAM cap on secondary uploads (preserving source files),
+/// Uses BC5 normal compression cache, source-resolution-aware secondary uploads (preserving source files),
 /// fingerprint deduplication, and neutral 1x1 fallbacks so D3D12 descriptors are never null.
 /// </summary>
 internal sealed class D3D12TerrainMultiLayerPool : IDisposable
@@ -802,7 +802,7 @@ internal sealed class D3D12TerrainMultiLayerPool : IDisposable
     public const int DescriptorsPerLayer = 3; // Albedo, Normal, PackedRaoH
     public const int CurvatureDescriptorSlot = BaseDescriptorSlot + MaxSecondarySlots * DescriptorsPerLayer; // 524 -> t33
     public const int TotalDescriptorCount = MaxSecondarySlots * DescriptorsPerLayer + 1; // 13 (t21..t33)
-    public const int MaxSecondaryGpuDimension = 2048;
+    public const int DefaultSecondaryGpuDimension = 2048;
 
     private sealed class LayerSlot
     {
@@ -866,6 +866,9 @@ internal sealed class D3D12TerrainMultiLayerPool : IDisposable
         return false;
     }
 
+    public (int Width, int Height)[] GetResidentDimensions()
+        => _slots.Select(slot => slot.HasIndependentTextures ? (slot.Width, slot.Height) : (0, 0)).ToArray();
+
     public void UploadSecondaryLayer(
         ID3D12Device device,
         ID3D12GraphicsCommandList cmd,
@@ -915,9 +918,14 @@ internal sealed class D3D12TerrainMultiLayerPool : IDisposable
         }
 
         long vram = 0;
+        // Respect the resolution explicitly installed in the material document.
+        // A 4K source selected by the user must not be silently reduced here.
+        int maxGpuDimension = texSet.TextureResolution is 1024 or 2048 or 4096
+            ? texSet.TextureResolution
+            : DefaultSecondaryGpuDimension;
         if (!string.IsNullOrEmpty(texSet.BaseColorPath) && File.Exists(texSet.BaseColorPath))
         {
-            var (rgba, w, h) = D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.BaseColorPath, MaxSecondaryGpuDimension);
+            var (rgba, w, h) = D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.BaseColorPath, maxGpuDimension);
             slot.Albedo = D3D12TerrainMaterialResources.UploadTextureWithMips(
                 device, cmd, rgba, w, h, Format.R8G8B8A8_UNorm_SRgb,
                 D3D12TerrainMaterialResources.MipKind.SrgbColor, null,
@@ -936,7 +944,7 @@ internal sealed class D3D12TerrainMultiLayerPool : IDisposable
         int nWidth = 0, nHeight = 0;
         if (!string.IsNullOrEmpty(texSet.NormalPath) && File.Exists(texSet.NormalPath))
         {
-            var (rgba, w, h) = D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.NormalPath, MaxSecondaryGpuDimension);
+            var (rgba, w, h) = D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.NormalPath, maxGpuDimension);
             normalLengths = new List<float[]>();
             if ((w & 3) == 0 && (h & 3) == 0 && w >= 4 && h >= 4)
             {
@@ -969,11 +977,11 @@ internal sealed class D3D12TerrainMultiLayerPool : IDisposable
         if (hasRaoH)
         {
             var (rBytes, rw, rh) = !string.IsNullOrEmpty(texSet.RoughnessPath) && File.Exists(texSet.RoughnessPath)
-                ? D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.RoughnessPath, MaxSecondaryGpuDimension) : (Array.Empty<byte>(), 0, 0);
+                ? D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.RoughnessPath, maxGpuDimension) : (Array.Empty<byte>(), 0, 0);
             var (aBytes, aw, ah) = !string.IsNullOrEmpty(texSet.AoPath) && File.Exists(texSet.AoPath)
-                ? D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.AoPath, MaxSecondaryGpuDimension) : (Array.Empty<byte>(), 0, 0);
+                ? D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.AoPath, maxGpuDimension) : (Array.Empty<byte>(), 0, 0);
             var (hBytes, hw, hh) = !string.IsNullOrEmpty(texSet.HeightPath) && File.Exists(texSet.HeightPath)
-                ? D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.HeightPath, MaxSecondaryGpuDimension) : (Array.Empty<byte>(), 0, 0);
+                ? D3D12TerrainMaterialResources.LoadRgbaFromFile(texSet.HeightPath, maxGpuDimension) : (Array.Empty<byte>(), 0, 0);
 
             int pw = Math.Max(rw, Math.Max(aw, hw));
             int ph = Math.Max(rh, Math.Max(ah, hh));

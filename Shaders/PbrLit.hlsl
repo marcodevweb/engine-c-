@@ -120,6 +120,7 @@ cbuffer LitFrameCB : register(b0)
     float  gLayer1AltitudeDistributionStrength;
     int    gLayer1AntiTilingQuality;
     int    gLayer1PomQuality;
+    float4 gLampLeft, gLampRight, gBeam;
 };
 
 // Derived Layer1 parameters (mapped onto the C# LitFrameCbData layout)
@@ -172,6 +173,7 @@ cbuffer LitObjectCB : register(b1)
     int    gObjectNormalFlipY;
     float  gObjectNormalStrength;
     float  gObjectUvScale;
+    float4 plants[512];
 };
 
 cbuffer TerrainLayersCB : register(b3)
@@ -183,6 +185,7 @@ cbuffer TerrainLayersCB : register(b3)
     float4 gGlobalBlendParams; // x=HeightBlendWidth, y=HeightInfluence, z=ManualPaintPriority, w=DistanceCullingMeters
     float4 gGlobalScaleParams; // x=MinLayerContribution, y=MesoScaleMeters, z=MacroScaleMeters, w=ActiveLayerCount
     int4   gGlobalLayerFlags;  // x=MultiLayerIndependentEnabled, y=CurvatureMapEnabled, z=CurvatureTexSize, w=Reserved
+    float4 gAutoLandscapeParams; // x=Slope transition width in degrees, y=world-space regional noise scale
 };
 
 Texture2DArray<float>        gShadowCascades   : register(t0);
@@ -551,10 +554,21 @@ struct PSInput
     float4 WorldTangent : TEXCOORD5;
 };
 
-PSInput VSMain(VSInput input)
+PSInput VSMain(VSInput input,uint iid:SV_InstanceID)
 {
     PSInput output;
     float4 worldPos = mul(float4(input.Position, 1.0f), gWorld);
+    if(gWorld._44 < 0){
+        float4 p=plants[2*iid], q=plants[2*iid+1];
+        float3 up=normalize(float3(q.x,1,q.y));
+        float3 X=normalize(cross(up,float3(0,0,1))), Z=cross(X,up);
+        float a=cos(q.z), b=sin(q.z);
+        float3x3 basis=float3x3(X*a+Z*b,up,Z*a-X*b);
+        float3 pos=mul(input.Position,basis)*p.w;
+        pos.x+=sin(gWorld._14*1.8+p.x+0.6*p.z+pos.y)*pos.y*q.w*0.025;
+        worldPos=float4(pos+p.xyz,1);
+        input.Normal=mul(input.Normal,basis);
+    }
     output.PositionH = mul(worldPos, gViewProj);
     output.WorldPos = worldPos.xyz;
     float3x3 normalMat = float3x3(gNormalMatrixRow0.xyz, gNormalMatrixRow1.xyz, gNormalMatrixRow2.xyz);
@@ -805,6 +819,29 @@ float4 PSMain(PSInput input) : SV_TARGET
 {
     // 1. Surface Albedo & Material Properties (in linear space)
     float3 albedo = gBaseColor;
+    if(gWorld._44<0){
+        float2 uv=input.TexCoord;
+        float vein=abs(uv.x-.5);
+        float grain=frac(sin(dot(floor(input.WorldPos*128),float3(7,31,19)))*4375.3);
+        if(uv.y<0){
+            float3 local=input.WorldPos;
+            float ridges=sin(local.x*57+sin(local.z*64)+sin(local.y*4)+local.z*39);
+            float birch=step(8.5,-uv.y);
+            albedo=lerp(float3(.102,.066,.041),float3(.48,.445,.38),birch)*(.68+.34*grain+.24*ridges);
+        }else{
+            float canopy=saturate(uv.y-2);
+            if(input.LightmapUv.y < 1.5){
+                float3 bary=float3(input.LightmapUv,1-input.LightmapUv.x-input.LightmapUv.y);
+                float edge=dot(bary,bary);
+                float2 cell=floor(input.LightmapUv*15);
+                float fleck=frac(52.982*frac(dot(cell,float2(.06711,.005837))));
+                float detail=saturate(1-length(fwidth(input.LightmapUv))*4);
+                clip(.56-edge+detail*(fleck-.45)*.52);
+                albedo*=lerp(1,.73+.54*fleck,detail);
+            }
+            albedo*=uv.x*(.46+.67*canopy+.13*grain);
+        }
+    }
     float roughness = clamp(gRoughness, 0.045f, 1.0f);
     float metallic = clamp(gMetallic, 0.0f, 1.0f);
 
@@ -961,9 +998,39 @@ float layer1ClearCoat = 0.0f;
         float2 rectSize = max(gTerrainWorldRectXZ.zw - gTerrainWorldRectXZ.xy, float2(1.0f, 1.0f));
         float2 terrainUv = saturate((input.WorldPos.xz - gTerrainWorldRectXZ.xy) / rectSize);
         float4 wSample = gTerrainWeightMap.SampleLevel(gLinearClamp, terrainUv, 0);
-        float rawW = max(wSample.g, max(wSample.b, wSample.a));
+        float rawW = saturate(dot(wSample, float4(1,1,1,1)));
 
-        if (rawW > 0.001f || gGlobalLayerFlags.x != 0)
+        [branch] if(gLayer1MaterialCategory==1 && gDebugView==0 && wSample.g>.999 && N.y>.72 && gLayer1AntiTilingEnabled!=0){
+            // Blend two decorrelated orientations with the same spatial transform for every map.
+            float2 p=input.WorldPos.xz;
+            float patch=TerrainValueNoise2D(p*.21);
+            float region=TerrainValueNoise2D(p*.031+patch*.45);
+            float w=smoothstep(.23,.77,.69*patch+.31*region);
+            float2 u=terrainNearUv+.22*float2(patch,region);
+            float2 v=Rotate2D(u,.6,.8)*.947+.347;
+            float2 dx=Rotate2D(terrainNearDx,.6,.8)*.947;
+            float2 dy=Rotate2D(terrainNearDy,.6,.8)*.947;
+            float3 a=SampleTerrainAnisoGrad(gLayer1Albedo,u,terrainNearDx,terrainNearDy).rgb;
+            float3 b=SampleTerrainAnisoGrad(gLayer1Albedo,v,dx,dy).rgb;
+            float3 packed=lerp(SampleTerrainAnisoGrad(gLayer1PackedRaoH,u,terrainNearDx,terrainNearDy).rgb,SampleTerrainAnisoGrad(gLayer1PackedRaoH,v,dx,dy).rgb,w);
+            float2 n1=DecodeBc5Normal(SampleTerrainAnisoGrad(gLayer1Normal,u,terrainNearDx,terrainNearDy)).xy;
+            float2 n2=DecodeBc5Normal(SampleTerrainAnisoGrad(gLayer1Normal,v,dx,dy)).xy;
+            float2 local=lerp(n1,Rotate2D(n2,.6,-.8),w)*gLayer1NormalStrength;
+            local=Rotate2D(local,cNearRot,-sNearRot);
+            float3 tangent=normalize(cross(N,float3(0,0,1)));
+            N=normalize(N+tangent*local.x+cross(tangent,N)*local.y);
+            float variance=TerrainValueNoise2D(p*.079+float2(8,15));
+            float3 tint=lerp(float3(.52,.72,.59),float3(.99,1,.78),.64*region+.36*variance);
+            albedo=lerp(a,b,w)*tint*gLayer1Tint*gLayer1BaseColorStrength;
+            albedo=lerp(dot(albedo,float3(.299,.587,.114)).xxx,albedo,gLayer1Saturation);
+            float3 pivot=gLayer1MaterialMeanBaseColor*gLayer1Tint*gLayer1BaseColorStrength;
+            albedo=saturate(pivot+(albedo-pivot)*gLayer1Contrast);
+            roughness=clamp(packed.x*gLayer1RoughnessMult,.08,1);
+            ao*=lerp(1,packed.y,saturate(gLayer1AoStrength));
+            layer1Weight=1;layer1Albedo=albedo;layer1Normal=N;layer1Roughness=roughness;
+            layer1Height=packed.z;layer1Ao=ao;metallic=0;layer1Metallic=0;
+        }
+        else if (rawW > 0.001f || gGlobalLayerFlags.x != 0)
         {
             float camDist = materialCameraDistance;
             float3 L_world = normalize(gLitSunDirToSky);
@@ -1140,17 +1207,21 @@ float layer1ClearCoat = 0.0f;
                 float minContrib = max(gGlobalScaleParams.x, 0.002f);
                 float distFadeShort = 1.0f - smoothstep(gGlobalBlendParams.w * 0.7f, gGlobalBlendParams.w, camDist);
 
-                float auto1 = EvaluateTerrainLayerAutoMask(input.WorldPos, slopeDeg, sCurv, concavity, ridge, flow, gLayerParamsB[1], gLayerParamsC[1], gLayerFlags[1]);
-                float auto2 = EvaluateTerrainLayerAutoMask(input.WorldPos, slopeDeg, sCurv, concavity, ridge, flow, gLayerParamsB[2], gLayerParamsC[2], gLayerFlags[2]) * lerp(0.35f, 1.0f, distFadeShort);
-                float auto3 = EvaluateTerrainLayerAutoMask(input.WorldPos, slopeDeg, sCurv, concavity, ridge, flow, gLayerParamsB[3], gLayerParamsC[3], gLayerFlags[3]);
-                float auto4 = EvaluateTerrainLayerAutoMask(input.WorldPos, slopeDeg, sCurv, concavity, ridge, flow, gLayerParamsB[4], gLayerParamsC[4], gLayerFlags[4]);
+                float auto1 = EvaluateTerrainLayerAutoMask(input.WorldPos, slopeDeg, sCurv, concavity, ridge, flow, gLayerParamsB[1], gLayerParamsC[1], gLayerFlags[1], gAutoLandscapeParams.x, gAutoLandscapeParams.y);
+                float auto2 = EvaluateTerrainLayerAutoMask(input.WorldPos, slopeDeg, sCurv, concavity, ridge, flow, gLayerParamsB[2], gLayerParamsC[2], gLayerFlags[2], gAutoLandscapeParams.x, gAutoLandscapeParams.y) * lerp(0.35f, 1.0f, distFadeShort);
+                float auto3 = EvaluateTerrainLayerAutoMask(input.WorldPos, slopeDeg, sCurv, concavity, ridge, flow, gLayerParamsB[3], gLayerParamsC[3], gLayerFlags[3], gAutoLandscapeParams.x, gAutoLandscapeParams.y);
+                float auto4 = EvaluateTerrainLayerAutoMask(input.WorldPos, slopeDeg, sCurv, concavity, ridge, flow, gLayerParamsB[4], gLayerParamsC[4], gLayerFlags[4], gAutoLandscapeParams.x, gAutoLandscapeParams.y);
 
                 float manPrio = gGlobalBlendParams.z;
-                float cw1 = ((gLayerFlags[1].x & 64) != 0 && (gLayerFlags[1].x & 1) != 0) ? CombineManualAndAutoLayerWeight(0.0f, auto1, manPrio) : 0.0f;
-                float cw2 = ((gLayerFlags[2].x & 64) != 0 && (gLayerFlags[2].x & 1) != 0) ? CombineManualAndAutoLayerWeight(wSample.b, auto2, manPrio) : 0.0f;
-                float cw3 = ((gLayerFlags[3].x & 64) != 0 && (gLayerFlags[3].x & 1) != 0) ? CombineManualAndAutoLayerWeight(wSample.a, auto3, manPrio) : 0.0f;
-                float cw4 = ((gLayerFlags[4].x & 64) != 0 && (gLayerFlags[4].x & 1) != 0) ? CombineManualAndAutoLayerWeight(0.0f, auto4, manPrio) : 0.0f;
-                float cw0 = max(wSample.g, 0.35f) * max(1.0f - max(cw3, cw4) * 0.65f, 0.15f);
+                // Weight-map channels follow actual paintable material order:
+                // G=primary, B=secondary 1, A=secondary 2, R=secondary 3.
+                // Keep each manual channel paired with the same indexed texture slot.
+                float cw1 = ((gLayerFlags[1].x & 64) != 0 && (gLayerFlags[1].x & 1) != 0) ? CombineManualAndAutoLayerWeight(wSample.b, auto1, manPrio) : 0.0f;
+                float cw2 = ((gLayerFlags[2].x & 64) != 0 && (gLayerFlags[2].x & 1) != 0) ? CombineManualAndAutoLayerWeight(wSample.a, auto2, manPrio) : 0.0f;
+                float cw3 = ((gLayerFlags[3].x & 64) != 0 && (gLayerFlags[3].x & 1) != 0) ? CombineManualAndAutoLayerWeight(wSample.r, auto3, manPrio) : 0.0f;
+                float cw4 = 0.0f; // Four painted materials fit the four RGBA weight channels above.
+                float cw0 = wSample.g;
+                rawW = saturate(cw0 + cw1 + cw2 + cw3);
 
                 float3 a1 = texAlb, n1 = worldN0, r1 = texRaoH;
                 float3 a2 = texAlb, n2 = worldN0, r2 = texRaoH;
@@ -1550,6 +1621,78 @@ float layer1ClearCoat = 0.0f;
         totalHdr = directLighting + indirectLighting + lerp(gEmissiveColor, layer1Emissive, layer1Weight);
     }
 
+    // Serra road finishes. The secondary UV identifies this kit and its surface.
+    if(gObjectMaterialMode==1 && input.LightmapUv.x < -1.99 && gWorld._44>0){
+        float surface=input.LightmapUv.y;
+        if(abs(surface-7)<.1)totalHdr+=albedo*.94;
+        if(abs(surface-9)<.1){
+            float2 bay=input.WorldPos.xz;
+            float footprint=max(length(ddx(bay)),length(ddy(bay)));
+            float2 wind=float2(.82,.57);
+            float2 p=bay*.048+wind*gTime*.038;
+            float gust=TerrainValueNoise2D(p*.35);
+            float2 slope=0;
+            // Directional swell plus decorrelated capillary ripples, filtered by pixel footprint.
+            [unroll] for(int octave=0;octave<6;octave++){
+                float freq=.062*exp2(octave*1.46);
+                float2 axis=float2(-wind.y,wind.x);
+                float2 uv=float2(dot(bay,wind),dot(bay,axis)*.52)*freq;
+                uv+=float2(-.56,.19)*sqrt(freq)*gTime+octave*17.31;
+                float2 d=TerrainValueNoise2DGrad(uv).yz;
+                slope+=(wind*d.x+axis*d.y*.52)*(.034+.006*octave)*(1-smoothstep(.28,1.12,footprint*freq));
+                wind=mul(float2x2(.798,-.603,.603,.798),wind);
+            }
+            float2 smallWaves=gLayer1Normal.SampleGrad(gAniso8,bay*.039+float2(.012,-.004)*gTime,ddx(bay)*.039,ddy(bay)*.039).xy*2-1;
+            slope=slope*(.6+.73*gust)+smallWaves*.16;
+            float3 wn=normalize(float3(slope.x,1,slope.y));
+            float3 ray=reflect(-V,wn);
+            float fres=.022+.978*pow(1-saturate(dot(V,wn)),5);
+            float3 sky=lerp(float3(1.55,1.8,2.1),float3(.17,.41,.69),saturate(ray.y*1.8));
+            float cloud=TerrainValueNoise2D(ray.xz*8/max(.18,ray.y)+gTime*.011);
+            sky=lerp(sky,float3(1.4,1.47,1.51),smoothstep(.34,.83,cloud)*.62);
+            float crossing=-bay.x/(abs(ray.x)>.001?ray.x:.001);
+            float2 hit=float2(-31,bay.y)+ray.yz*crossing;
+            float dz=abs(hit.y+150);
+            if(crossing>0 && dz<290){
+                float tower=abs(dz-170);
+                float arch=7+42*pow(dz/170,2);
+                float silhouette=min(abs(hit.x+.5)-1.15,max(tower-1.7,hit.x-49));
+                if(dz<170) silhouette=min(silhouette,abs(hit.x-arch)-.36);
+                sky=lerp(float3(.15,.22,.24),sky,smoothstep(-.5,.5,silhouette));
+            }
+            float shoal=smoothstep(209,259,abs(bay.y+150)-14*sin(bay.x*.019)-7*cos(bay.x*.056));
+            float3 water=lerp(float3(.064,.24,.215),float3(.16,.31,.216),shoal);
+            water*=.84+.26*gust+.16*dot(wn,L);
+            float glint=pow(saturate(dot(ray,L)),360)*4.5;
+            totalHdr=lerp(water*(1.35+1.3*combinedShadow),sky,.14+.65*fres)+glint*combinedShadow;
+            totalHdr+=.09*albedo;
+        }
+        if(abs(surface-2)<.1 || abs(surface-8)<.1){
+            totalHdr+=albedo*(surface<3?2.3:2.55);
+        }
+        float3 wp=input.WorldPos;
+        if(surface<.5){
+            float x=abs(input.TexCoord.x*5);
+            float tracks=abs(abs(frac((x-.6)/4.15)-.5)*4.15-.82);
+            float wear=exp(-tracks*tracks*5);
+            float streak=sin(x*48+sin(wp.z*.16))*.018+.03*sin(x*17+sin(wp.z*.06));
+            totalHdr*=1-.115*wear+streak+.04*sin(wp.z*.38+x);
+        }else if(abs(surface-1)<.1){
+            float joint=abs(frac(wp.y*.45+wp.z*.0001)-.5);
+            totalHdr*=lerp(.8,1,smoothstep(0,.009,joint));
+        }else if(surface>2.5 && surface<4.5){
+            totalHdr*=.87+.06*sin(wp.z*1.21);
+        }
+    }
+    // Tunnel light strips, tagged by the road mesh in the unused secondary UV.
+    if (gIsTerrainChunk == 0 && abs(input.LightmapUv.x + 2)<.001 && gObjectMaterialMode == 1)
+    {
+        float3 q = float3(abs(input.WorldPos.x)-3, input.WorldPos.y-9.5, frac((input.WorldPos.z+2)*0.1)-0.5);
+        q.z *= 10;
+        float attenuation = 1 / (1 + dot(q,q)*0.035);
+        totalHdr += albedo * (float3(.64,.7,.79) + float3(3.1,2.7,2.2)*attenuation);
+    }
+
     // 5. Aerial Perspective (distance haze matching sky scattering)
     if (gAtmoEnabled != 0 && gAerialPerspective > 0.001f && gDebugView == 0)
     {
@@ -1751,5 +1894,33 @@ float layer1ClearCoat = 0.0f;
         return float4(fCol * 8.0f, 1.0f);
     }
 
+    if(gWorld._44<0 && input.TexCoord.y>=0) totalHdr+=albedo*sunIrradiance*(0.026+0.08*saturate(-dot(N,L)));
+    if(gBeam.w>0 && gDebugView==0){
+        float3 ray=input.WorldPos-gCameraPos;
+        float len=max(length(ray),.01);
+        ray/=len;
+        float energy=0, haze=0;
+        [unroll] for(int light=0;light<2;light++){
+            float3 lamp=light==0?gLampLeft.xyz:gLampRight.xyz;
+            float3 d=input.WorldPos-lamp;
+            float z=dot(d,gBeam.xyz);
+            float3 radial=d-z*gBeam.xyz;
+            float radius=.15+.33*max(z,0);
+            float spot=saturate(1-dot(radial,radial)/(radius*radius));
+            energy+=step(.01,z)*spot*spot*saturate(dot(N,-normalize(d)))*460/(1+dot(d,d));
+            float nearT=max(0,dot(lamp-gCameraPos,ray)-22);
+            float farT=min(len,nearT+46);
+            float ds=max(0,farT-nearT)/20;
+            [loop] for(int j=0;j<20;j++){
+                float3 q=gCameraPos+ray*(nearT+(j+.5)*ds)-lamp;
+                float t=dot(q,gBeam.xyz);
+                float3 side=q-t*gBeam.xyz;
+                float r=.17+.26*max(0,t);
+                float f=saturate(1-dot(side,side)/(r*r));
+                haze+=step(0,t)*f*f*ds*.5/(1+.14*t*t);
+            }
+        }
+        totalHdr+=float3(.88,.94,1)*(albedo*energy+haze);
+    }
     return float4(totalHdr, 1.0f);
 }

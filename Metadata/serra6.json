@@ -1,0 +1,95 @@
+{
+  "id": "material.serra6",
+  "name": "Solo do vale",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Serra do Vale",
+  "categoryKey": "grass",
+  "description": "Solo do vale · Rodovia Serra do Vale",
+  "version": "1.0.0",
+  "resolution": "1K",
+  "widthPx": 1024,
+  "heightPx": 1024,
+  "packageSizeBytes": 6530725,
+  "installedSizeBytes": 6529205,
+  "license": "Original local",
+  "source": "Engine • Procedural",
+  "importedUtc": "2026-12-14T21:13:43.343Z",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/serra6/package.zip",
+  "metadataRelativePath": "Metadata/serra6.json",
+  "thumbnailRelativePath": "Thumbnails/serra6.png",
+  "thumbnailDataUrl": null,
+  "previews": [],
+  "maps": {
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "serra6_BaseColor.png",
+      "format": "PNG",
+      "colorSpace": "sRGB",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 1235085,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "serra6_NormalDX.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 2022618,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "serra6_Roughness.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 1219719,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "serra6_Height.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 1220460,
+      "isDerived": false
+    },
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "serra6_AmbientOcclusion.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 831323,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "PNG"
+  ],
+  "tags": [
+    "Serra",
+    "grass",
+    "PBR"
+  ],
+  "availableResolutions": [
+    "1K"
+  ],
+  "defaultPhysicalValues": {
+    "PhysicalSizeMeters": "4",
+    "Metallic": "0",
+    "SHA256": "e5a2fd1b835cb58e3ba6314e9f774e9b1a36d567f6a501db5fafa8ee2f4bbcf7"
+  }
+}

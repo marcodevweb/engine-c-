@@ -58,6 +58,7 @@ public interface IViewportRenderer : IDisposable
 
 public sealed class SceneRenderable
 {
+    public Vector4[]? Plants {get;init;}
     public required string EntityId { get; init; }
     public required string MeshId { get; init; }
     public Matrix4x4 WorldMatrix { get; init; } = Matrix4x4.Identity;

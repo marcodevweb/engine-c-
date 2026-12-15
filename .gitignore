@@ -41,6 +41,7 @@ src/EditorFrontend/tsconfig.tsbuildinfo
 # Note: Validation screenshots and Documentation are tracked.
 Projects/*
 Assets/TerrainLibrary/Installed/**
+Assets/AutoLandscape/SourcePackages/**
 !Projects/.gitkeep
 Logs/*
 !Logs/.gitkeep

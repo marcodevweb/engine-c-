@@ -1,0 +1,15 @@
+{
+  "generatedUtc": "2026-12-14T12:42:27.221602Z",
+  "resolution": "1920x1080",
+  "pairedCount": 23,
+  "debugCount": 22,
+  "vram": {
+    "layer0VramBytes": 386924560,
+    "secondaryLayersVramBytes": 201588832,
+    "objectMaterialsVramBytes": 380283712,
+    "activeSecondaryLayerCount": 4,
+    "cachedResourceHits": 156,
+    "loadedObjectMaterialCount": 4,
+    "vramBudgetBytes": 2888302592
+  }
+}

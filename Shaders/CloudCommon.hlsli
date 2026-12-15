@@ -218,18 +218,8 @@ float SampleCloudDensityCoarse(
 }
 
 // Full-detail density sample with curl distortion & high-frequency Worley erosion
-float SampleCloudDensityFull(
-    float3 worldPos,
-    float mipLevel,
-    Texture3D<float4> baseNoiseTex,
-    Texture3D<float4> detailNoiseTex,
-    Texture2D<float4> weatherTex,
-    Texture2D<float4> curlTex,
-    SamplerState linearWrap,
-    out float hNorm)
+float RefineDensity(float3 worldPos,float mipLevel, Texture3D<float4> detailNoiseTex, Texture2D<float4> curlTex, SamplerState linearWrap,float hNorm,float coarse)
 {
-    float4 weather;
-    float coarse = SampleCloudDensityCoarse(worldPos, baseNoiseTex, weatherTex, linearWrap, hNorm, weather);
     if (coarse <= 0.0001f) return 0.0f;
 
     float2 curlUv = (worldPos.xz + gCloudWindOffset * 0.5f) * 0.00045f;
@@ -253,6 +243,20 @@ float SampleCloudDensityFull(
     // Height density ramp (denser upper cores, crisp flat bases)
     float densHeight = lerp(0.55f, 1.35f, hNorm);
     return max(0.0f, eroded) * gCloudDensity * densHeight;
+}
+float SampleCloudDensityFull(
+    float3 worldPos,
+    float mipLevel,
+    Texture3D<float4> baseNoiseTex,
+    Texture3D<float4> detailNoiseTex,
+    Texture2D<float4> weatherTex,
+    Texture2D<float4> curlTex,
+    SamplerState linearWrap,
+    out float hNorm)
+{
+    float4 weather;
+    float coarse = SampleCloudDensityCoarse(worldPos, baseNoiseTex, weatherTex, linearWrap, hNorm, weather);
+    return RefineDensity(worldPos,mipLevel,detailNoiseTex,curlTex,linearWrap,hNorm,coarse);
 }
 
 #endif

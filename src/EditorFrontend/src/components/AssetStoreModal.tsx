@@ -40,6 +40,7 @@ interface AssetStoreModalProps {
   initialTab?: 'descobrir' | 'explorar' | 'biblioteca' | 'instalados' | 'favoritos' | 'instalacoes';
   onClose: () => void;
   sendBridge: <T = any>(type: string, payload?: any) => Promise<T>;
+  onPaintTerrain?: (id:string)=>Promise<void>;
   onMaterialInstalled?: () => void;
 }
 
@@ -91,7 +92,7 @@ function normalizeEntry(raw: any): AssetCatalogEntry {
     subCategory: parts.slice(1).join(' / '),
     resourceType: raw?.type === 'PBRMaterial' ? 'Material PBR' : raw?.type ?? raw?.resourceType ?? '',
     resolution: raw?.resolution ?? '',
-    format: (raw?.formats ?? []).join(', ') || raw?.format || 'JPG',
+    format: raw?.id?.startsWith("flora.") ? "USD → DX12" : (raw?.formats ?? []).join(', ') || raw?.format || 'JPG',
     sizeBytes: raw?.packageSizeBytes ?? raw?.sizeBytes ?? 0,
     license: raw?.license ?? '',
     source: raw?.source ?? '',
@@ -119,6 +120,7 @@ export const AssetStoreModal: React.FC<AssetStoreModalProps> = ({
   initialTab = 'descobrir',
   onClose,
   sendBridge,
+  onPaintTerrain,
   onMaterialInstalled,
 }) => {
   const [tab, setTab] = useState(initialTab);
@@ -195,17 +197,18 @@ export const AssetStoreModal: React.FC<AssetStoreModalProps> = ({
     await loadCatalog();
   };
 
-  const handleInstall = async (applyToTerrain: boolean) => {
+  const handleInstall = async (applyToTerrain: boolean, paintWithBrush=false) => {
     if (!selected) return;
     setInstalling(true);
     setStatusMsg(`Instalando ${selected.name} (${installRes})...`);
     try {
-      const res = await sendBridge<{ success: boolean; message?: string }>('assetStore.install', {
+      const res = await sendBridge<{ success: boolean; message?: string; terrainId?: string }>('assetStore.install', {
         assetId: selected.id,
         resolution: installRes,
-        applyToTerrain,
+        applyToTerrain, paintWithBrush,
       });
       if (res?.success) {
+        if(paintWithBrush && res.terrainId && onPaintTerrain){await onPaintTerrain(res.terrainId);onClose();return}
         setStatusMsg(
           applyToTerrain
             ? `${selected.name} (${installRes}) instalado e aplicado ao terreno!`
@@ -221,6 +224,12 @@ export const AssetStoreModal: React.FC<AssetStoreModalProps> = ({
     } finally {
       setInstalling(false);
     }
+  };
+
+  const selectEntry = (entry: AssetCatalogEntry) => {
+    setSelected(entry);
+    const sourceResolution = entry.resolution.toUpperCase();
+    setInstallRes(sourceResolution.includes('4K') ? '4K' : sourceResolution.includes('1K') ? '1K' : '2K');
   };
 
   const handleUninstall = async (id: string) => {
@@ -374,7 +383,7 @@ export const AssetStoreModal: React.FC<AssetStoreModalProps> = ({
                         <Box className="w-16 h-16 text-[#374151]" />
                       )}
                       <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/70 text-[11px] text-[#9ca3af]">
-                        Visualização PBR ({galleryIndex + 1}/{Math.max(1, selected.galleryDataUrls.length)})
+                        {(selected.id.startsWith("flora.") || selected.id==="model.hercilio")?selected.id==="model.hercilio"?"Modelo 3D":"MegaPlants":"Visualização PBR"} ({galleryIndex + 1}/{Math.max(1, selected.galleryDataUrls.length)})
                       </div>
                     </div>
 
@@ -394,7 +403,7 @@ export const AssetStoreModal: React.FC<AssetStoreModalProps> = ({
                       </div>
                     )}
 
-                    <div className="bg-[#161920] border border-[#252a34] rounded-lg p-4 space-y-2">
+{!(selected.id.startsWith("flora.") || selected.id==="model.hercilio") && (                    <div className="bg-[#161920] border border-[#252a34] rounded-lg p-4 space-y-2">
                       <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9ca3af]">
                         Mapas PBR Detectados
                       </h3>
@@ -416,7 +425,7 @@ export const AssetStoreModal: React.FC<AssetStoreModalProps> = ({
                           Mapas ausentes (valores físicos padrão): {selected.missingMaps.join(', ')}
                         </p>
                       )}
-                    </div>
+                    </div>)}
                   </div>
 
                   {/* Right: Metadata & Install */}
@@ -449,7 +458,7 @@ export const AssetStoreModal: React.FC<AssetStoreModalProps> = ({
                         </div>
                       </div>
 
-                      <div className="space-y-2">
+{!(selected.id.startsWith("flora.") || selected.id==="model.hercilio") && (                      <div className="space-y-2">
                         <label className="text-xs text-[#9ca3af] block">Qualidade de Instalação</label>
                         <div className="grid grid-cols-3 gap-2">
                           {(['1K', '2K', '4K'] as const).map((r) => (
@@ -466,7 +475,7 @@ export const AssetStoreModal: React.FC<AssetStoreModalProps> = ({
                             </button>
                           ))}
                         </div>
-                      </div>
+                      </div>)}
 
                       <div className="space-y-2 pt-1">
                         <button
@@ -475,17 +484,18 @@ export const AssetStoreModal: React.FC<AssetStoreModalProps> = ({
                           className="w-full py-2.5 rounded bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2"
                         >
                           <Download className="w-4 h-4" />
-                          {selected.isInstalled ? `Reinstalar (${installRes})` : `Instalar no Projeto (${installRes})`}
+                          {(selected.id.startsWith("flora.") || selected.id==="model.hercilio") ? selected.id==="model.hercilio"?"Instalar em Models / Hercilio":"Instalar na pasta Vegetation" : selected.isInstalled ? `Reinstalar (${installRes})` : `Instalar no Projeto (${installRes})`}
                         </button>
+                        {!(selected.id.startsWith("flora.") || selected.id==="model.hercilio") && onPaintTerrain && <button disabled={installing} onClick={()=>handleInstall(false,true)} className="w-full py-2 rounded bg-[#174536] border border-[#357d65] hover:bg-[#205944] text-emerald-100 text-xs font-semibold">Instalar e pintar com pincel</button>}
                         <button
                           disabled={installing}
-                          onClick={() => handleInstall(true)}
+                          hidden={(selected.id.startsWith("flora.") || selected.id==="model.hercilio")} style={(selected.id.startsWith("flora.") || selected.id==="model.hercilio")?{display:"none"}:{}} onClick={() => {if(confirm("Preencher todo o terreno com este material?"))void handleInstall(true)}}
                           className="w-full py-2 rounded bg-[#191c22] hover:bg-[#232832] border border-[#3b82f6]/50 text-[#60a5fa] text-xs font-medium flex items-center justify-center gap-2"
                         >
                           <Layers className="w-4 h-4" />
-                          Instalar e Aplicar ao Terreno
+                          Instalar e preencher todo o terreno
                         </button>
-                        {selected.isInstalled && (
+                        {selected.isInstalled && !(selected.id.startsWith("flora.") || selected.id==="model.hercilio") && (
                           <button
                             onClick={() => handleUninstall(selected.id)}
                             className="w-full py-1.5 rounded bg-[#191c22] hover:bg-[#7f1d1d]/30 border border-[#2a2f3a] text-[#f87171] text-xs flex items-center justify-center gap-1.5"
@@ -554,7 +564,7 @@ export const AssetStoreModal: React.FC<AssetStoreModalProps> = ({
                       <div
                         key={item.id}
                         onClick={() => {
-                          setSelected(item);
+                          selectEntry(item);
                           setGalleryIndex(0);
                         }}
                         className="group cursor-pointer bg-[#161920] border border-[#252a34] hover:border-[#3b82f6] rounded-lg overflow-hidden transition-all hover:-translate-y-0.5 shadow-md"

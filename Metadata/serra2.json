@@ -1,0 +1,105 @@
+{
+  "id": "material.serra2",
+  "name": "Aço galvanizado",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Serra do Vale",
+  "categoryKey": "metal",
+  "description": "Aço galvanizado · Rodovia Serra do Vale",
+  "version": "1.0.0",
+  "resolution": "1K",
+  "widthPx": 1024,
+  "heightPx": 1024,
+  "packageSizeBytes": 4858918,
+  "installedSizeBytes": 4861840,
+  "license": "Original local",
+  "source": "Engine • Procedural",
+  "importedUtc": "2026-12-14T21:13:42.336Z",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/serra2/package.zip",
+  "metadataRelativePath": "Metadata/serra2.json",
+  "thumbnailRelativePath": "Thumbnails/serra2.png",
+  "thumbnailDataUrl": null,
+  "previews": [],
+  "maps": {
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "serra2_BaseColor.png",
+      "format": "PNG",
+      "colorSpace": "sRGB",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 828041,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "serra2_NormalDX.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 1688794,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "serra2_Roughness.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 826383,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "serra2_Height.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 826277,
+      "isDerived": false
+    },
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "serra2_AmbientOcclusion.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 687013,
+      "isDerived": false
+    },
+    "Metallic": {
+      "mapType": "Metallic",
+      "fileName": "serra2_Metallic.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 5332,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "PNG"
+  ],
+  "tags": [
+    "Serra",
+    "metal",
+    "PBR"
+  ],
+  "availableResolutions": [
+    "1K"
+  ],
+  "defaultPhysicalValues": {
+    "PhysicalSizeMeters": "4",
+    "Metallic": "1",
+    "SHA256": "c36c9d3ded0272bae139ca2792fb96c4cd90dac5bc8dbfbf8275c0031ffc6e86"
+  }
+}

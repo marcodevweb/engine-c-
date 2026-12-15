@@ -335,6 +335,7 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
   const [reliefCaptureOrig, setReliefCaptureOrig] = useState(true)
   const [customPresetName, setCustomPresetName] = useState('')
   const [customMatPresetName, setCustomMatPresetName] = useState('')
+  const [paintError,setPaintError]=useState('')
   const [paintState, setPaintState] = useState<any>(null)
 
   const updateTuning = async (patch: Record<string, unknown>) => {
@@ -358,6 +359,9 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
   useEffect(() => {
     if (mode === 'paint') {
       void refreshPaintState()
+      const refresh=()=>void refreshPaintState()
+      window.addEventListener('landscape-material',refresh)
+      return ()=>window.removeEventListener('landscape-material',refresh)
     }
   }, [mode, entity.id])
 
@@ -399,6 +403,95 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
 
       {mode === 'paint' && (
         <div className="space-y-3">
+          <section className="rounded-md border border-[#355d54] bg-[#131e20] p-2.5 space-y-2 text-[11px] text-[#d3e2e0]">
+            <div className="flex items-center gap-2 font-semibold"><Paintbrush size={14} className="text-emerald-300"/> Pincel de material</div>
+            <select aria-label="Material do pincel" className="w-full bg-[#0d1014] p-1.5 rounded border border-white/10" value={paintState?.settings?.activeLayerId??'default'}
+              onChange={async e=>{
+                const id=e.target.value
+                await engineBridge.sendRequest('paint.selectLayer',{layerId:id})
+                setPaintState(await engineBridge.sendRequest('paint.setTool',{tool:'Paint'}))
+              }}>
+              {(paintState?.layers??[]).map((l:any)=><option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+            <div className="grid grid-cols-2 gap-1">
+            {['Paint','Erase'].map((tool,i)=><button key={tool} type="button" onClick={async()=>setPaintState(await engineBridge.sendRequest('paint.setTool',{tool}))}
+              className={'rounded border py-1.5 '+(paintState?.tool===tool?'bg-[#205044] text-emerald-200 border-[#47a985]':'bg-[#1b222c] border-white/10')}>{i?'Apagar':'Pintar'}</button>)}
+            </div>
+            {paintError && <p role="alert" className="text-red-300">{paintError}</p>}
+            {paintState?.settings?.activeLayerId==='default'?<p>Escolha abaixo um material instalado para começar.</p>:<p>Arraste com o botão esquerdo para aplicar só sob o pincel. Shift suaviza a borda.</p>}
+            <BrushSlider label="Raio (m)" min={0.5} max={100} step={0.5} value={paintState?.brush?.radiusMeters??10} onChange={async radiusMeters=>setPaintState(await engineBridge.sendRequest('paint.updateBrush',{radiusMeters}))}/>
+            <BrushSlider label="Força" min={0.01} max={1} step={0.01} value={paintState?.brush?.strength??1} onChange={async strength=>setPaintState(await engineBridge.sendRequest('paint.updateBrush',{strength}))}/>
+            {(()=>{
+              const layer=paintState?.layers?.find((l:any)=>l.id===paintState?.settings?.activeLayerId)
+              if(!layer||layer.id==='default')return null
+              const meters=Number(layer.physicalScaleMeters)
+              const scale=async (value:number)=>{
+                const physicalScaleMeters=Math.min(64,Math.max(.25,value))
+                setPaintState(await engineBridge.sendRequest('paint.updateLayer',{layerId:layer.id,physicalScaleMeters}))
+              }
+              return <div className="space-y-1.5 border-t border-white/10 pt-2">
+                <div className="flex justify-between"><strong>Tiling</strong><span>{meters.toFixed(2)} m por repetição</span></div>
+                <input type="range" aria-label="Tiling por camada" className="w-full accent-emerald-400" min={-6} max={2} step={0.125} value={-Math.log2(meters)} onChange={e=>void scale(2**-Number(e.target.value))}/>
+                <div className="grid grid-cols-2 gap-1"><button className="bg-[#26303a] rounded py-1" onClick={()=>void scale(meters*2)}>− Menos repetições</button><button className="bg-[#26303a] rounded py-1" onClick={()=>void scale(meters/2)}>+ Mais repetições</button></div>
+                <div className="flex gap-1">{[.5,1,2,4,8].map(m=><button className="flex-1 py-1 rounded border border-white/15 hover:bg-white/10" key={m} onClick={()=>void scale(m)}>{m} m</button>)}</div>
+                <p className="text-[#a3b6b8]">Mais repetições aumentam o detalhe por metro. Afeta toda a camada ativa.</p>
+              </div>
+            })()}
+          </section>
+          <CollapsibleCard title="Auto Landscape Material" defaultOpen={false} badge={paintState?.autoLandscape?.enabled ? 'ATIVO' : 'DESATIVADO'}>
+            <div className="space-y-2 text-[10.5px] text-[#CBD5E1]">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={Boolean(paintState?.autoLandscape?.enabled)} onChange={async (e) => {
+                  const current = paintState?.autoLandscape ?? {}
+                  const res = await engineBridge.sendRequest('paint.applyAutoLandscape', { ...current, enabled: e.target.checked })
+                  setPaintState(res)
+                }} />
+                Ativar distribuição automática
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[#98A2B3]">Preset</span>
+                <select value={paintState?.autoLandscape?.preset ?? 'PaisagemNatural'} onChange={async (e) => {
+                  const current = paintState?.autoLandscape ?? {}
+                  const res = await engineBridge.sendRequest('paint.applyAutoLandscape', { ...current, preset: e.target.value, enabled: true })
+                  setPaintState(res)
+                }} className="w-full h-7 rounded bg-[#0D0F13] border border-white/[0.1] px-2 text-[#E6EAF2]">
+                  <option value="PaisagemNatural">Paisagem Natural</option>
+                  <option value="MontanhasRochosas">Montanhas Rochosas</option>
+                  <option value="ColinasVerdes">Colinas Verdes</option>
+                  <option value="ValeNatural">Vale Natural</option>
+                  <option value="TerrenoArido">Terreno Árido</option>
+                </select>
+              </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                <label className="space-y-1"><span className="text-[#98A2B3]">Seed</span><input type="number" value={paintState?.autoLandscape?.seed ?? 1337} onChange={async (e) => {
+                  const current = paintState?.autoLandscape ?? {}
+                  const res = await engineBridge.sendRequest('paint.applyAutoLandscape', { ...current, seed: Number(e.target.value), enabled: true })
+                  setPaintState(res)
+                }} className="w-full h-6 rounded bg-[#0D0F13] border border-white/[0.1] px-1.5" /></label>
+                <label className="space-y-1"><span className="text-[#98A2B3]">Ruído {Math.round((paintState?.autoLandscape?.noiseStrength ?? 0.35) * 100)}%</span><input type="range" min={0} max={1} step={0.05} value={paintState?.autoLandscape?.noiseStrength ?? 0.35} onChange={async (e) => {
+                  const current = paintState?.autoLandscape ?? {}
+                  const res = await engineBridge.sendRequest('paint.applyAutoLandscape', { ...current, noiseStrength: Number(e.target.value), enabled: true })
+                  setPaintState(res)
+                }} className="w-full accent-[#3B82F6]" /></label>
+              </div>
+              <label className="block space-y-1"><span className="text-[#98A2B3]">Suavidade da transição · {Number(paintState?.autoLandscape?.transitionWidthDegrees ?? 8).toFixed(0)}°</span><input type="range" min={1} max={30} step={1} value={paintState?.autoLandscape?.transitionWidthDegrees ?? 8} onChange={async (e) => {
+                const current = paintState?.autoLandscape ?? {}
+                const res = await engineBridge.sendRequest('paint.applyAutoLandscape', { ...current, transitionWidthDegrees: Number(e.target.value), enabled: true })
+                setPaintState(res)
+              }} className="w-full accent-[#3B82F6]" /></label>
+              <label className="block space-y-1"><span className="text-[#98A2B3]">Escala regional · {Number(paintState?.autoLandscape?.noiseScale ?? 0.012).toFixed(3)}</span><input type="range" min={0.004} max={0.04} step={0.001} value={paintState?.autoLandscape?.noiseScale ?? 0.012} onChange={async (e) => {
+                const current = paintState?.autoLandscape ?? {}
+                const res = await engineBridge.sendRequest('paint.applyAutoLandscape', { ...current, noiseScale: Number(e.target.value), enabled: true })
+                setPaintState(res)
+              }} className="w-full accent-[#3B82F6]" /></label>
+              <p className="text-[9.5px] leading-relaxed text-[#98A2B3]">Os pacotes locais contêm duas superfícies de terra e uma rocha; não há um mapa de grama nesses arquivos. Adicione os materiais na seção abaixo antes de aplicar.</p>
+              <button type="button" onClick={async () => {
+                const current = paintState?.autoLandscape ?? {}
+                const res = await engineBridge.sendRequest('paint.applyAutoLandscape', { ...current, enabled: true })
+                setPaintState(res)
+              }} className="w-full h-7 rounded bg-[#1E3A32] border border-[#4D8B76]/50 text-[#C2E6D8] hover:bg-[#25483D]">Aplicar / Recalcular automaticamente</button>
+            </div>
+          </CollapsibleCard>
           <CollapsibleCard title="Materiais Salvos no Projeto" defaultOpen={true}>
             {!(paintState?.installedMaterials?.length > 0) ? (
               <div className="rounded bg-[#0D0F13] border border-dashed border-white/[0.12] p-2.5 text-[10.5px] text-[#98A2B3] space-y-1.5">
@@ -416,8 +509,11 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
                       key={mat.id}
                       type="button"
                       onClick={async () => {
-                        const res = await engineBridge.sendRequest('paint.addLayer', { assetId: mat.id, resolution: mat.resolution || '2K' })
-                        setPaintState(res)
+                        setPaintError('')
+                        try{
+                          const res=await engineBridge.sendRequest('paint.addLayer',{assetId:mat.id,resolution:mat.resolution||'2K'},120000)
+                          setPaintState(res)
+                        }catch(e){setPaintError(String(e))}
                       }}
                       className={`group text-left rounded border overflow-hidden cursor-pointer transition-colors ${
                         alreadyInLayers
@@ -438,7 +534,7 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
                           <Plus className="w-3 h-3 text-[#60A5FA] shrink-0" />
                         </div>
                         <div className="text-[9.5px] text-[#98A2B3]">
-                          {mat.resolution} · {alreadyInLayers ? 'Na lista' : 'Clique para usar'}
+                          {mat.resolution} · {alreadyInLayers ? 'Usar pincel' : 'Pintar com pincel'}
                         </div>
                       </div>
                     </button>
@@ -477,7 +573,7 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
                         <span className="text-[11px] font-medium truncate">{layer.name}</span>
                         {layer.resolutionLabel && (
                           <span className="text-[9px] px-1 py-0.2 rounded bg-white/[0.08] text-[#98A2B3] shrink-0">
-                            {layer.resolutionLabel}
+                            {layer.resolutionLabel}{layer.gpuResolution ? ` · GPU ${layer.gpuResolution}` : ''}
                           </span>
                         )}
                       </div>
@@ -645,6 +741,7 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
               <button
                 type="button"
                 onClick={async () => {
+                  if(!confirm('Preencher todo o terreno com a camada ativa?'))return
                   const res = await engineBridge.sendRequest('paint.fillLayer', {})
                   setPaintState(res)
                 }}
@@ -960,6 +1057,23 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
             )}
           </CollapsibleCard>
 
+          <div className="rounded border border-[#3B82F6]/35 bg-[#111820] px-2.5 py-2">
+            <label className="flex items-center justify-between gap-2 text-[11px] text-[#E2E8F0] cursor-pointer">
+              <span>
+                <span className="block font-semibold">Material Original</span>
+                <span className="block text-[9.5px] text-[#98A2B3]">Usa os mapas sem síntese, variação de cor ou anti-tiling.</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={Boolean(paintState?.materialOriginalMode)}
+                onChange={async (e) => {
+                  const res = await engineBridge.sendRequest('material.setOriginalMode', { enabled: e.target.checked })
+                  setPaintState(res)
+                }}
+              />
+            </label>
+          </div>
+
           <CollapsibleCard title="Aparência PBR" defaultOpen={false}>
             <div className="space-y-2 text-[10.5px]">
               {(
@@ -1000,7 +1114,7 @@ export function TerrainLandscapeInspector({ entity }: { entity: SceneEntity }) {
               {(
                 [
                   ['microScaleMeters', 'Escala Micro (m)', 0.1, 1.5, 0.05, 'Grãos e micro-relevo próximos (0,15-0,5m)'],
-                  ['physicalSizeMeters', 'Escala Próxima (m)', 0.5, 12.0, 0.25, 'Escala física principal em metros'],
+                  ['physicalSizeMeters', 'Escala da 1ª camada (m)', 0.5, 12.0, 0.25, 'Escala física principal em metros'],
                   ['mediumScaleMeters', 'Escala Média (m)', 4.0, 40.0, 0.5, 'Estrutura do solo em média distância (8-25m)'],
                   ['macroScaleMeters', 'Escala Macro (m)', 15.0, 150.0, 1.0, 'Variações de grande escala até o horizonte'],
                   ['microMaxDistanceMeters', 'Alcance Micro (m)', 2.0, 30.0, 0.5, 'Distância onde microdetalhes somem suavemente'],

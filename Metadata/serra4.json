@@ -1,0 +1,95 @@
+{
+  "id": "material.serra4",
+  "name": "Faixa âmbar",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Serra do Vale",
+  "categoryKey": "paint",
+  "description": "Faixa âmbar · Rodovia Serra do Vale",
+  "version": "1.0.0",
+  "resolution": "1K",
+  "widthPx": 1024,
+  "heightPx": 1024,
+  "packageSizeBytes": 4875788,
+  "installedSizeBytes": 4873692,
+  "license": "Original local",
+  "source": "Engine • Procedural",
+  "importedUtc": "2026-12-14T21:13:42.840Z",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/serra4/package.zip",
+  "metadataRelativePath": "Metadata/serra4.json",
+  "thumbnailRelativePath": "Thumbnails/serra4.png",
+  "thumbnailDataUrl": null,
+  "previews": [],
+  "maps": {
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "serra4_BaseColor.png",
+      "format": "PNG",
+      "colorSpace": "sRGB",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 842590,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "serra4_NormalDX.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 1689062,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "serra4_Roughness.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 827342,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "serra4_Height.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 827211,
+      "isDerived": false
+    },
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "serra4_AmbientOcclusion.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "sizeBytes": 687487,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "PNG"
+  ],
+  "tags": [
+    "Serra",
+    "paint",
+    "PBR"
+  ],
+  "availableResolutions": [
+    "1K"
+  ],
+  "defaultPhysicalValues": {
+    "PhysicalSizeMeters": "4",
+    "Metallic": "0",
+    "SHA256": "131c92de5aae2b654442ccb1033b0d8728753875dc518dea19c251de0055b7dd"
+  }
+}

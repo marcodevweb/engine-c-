@@ -100,8 +100,10 @@ interface EngineStore {
     maxHeightMeters: number
     materialName: string
     tileSizeMeters: number
+    autoLandscape?: boolean
+    autoLandscapePreset?: string
   }) => Promise<void>
-  importCreateTerrain: (params: { name: string; path: string; format: string; widthMeters: number; lengthMeters: number; resolution: number; minHeightMeters: number; maxHeightMeters: number; materialName: string; tileSizeMeters: number; sourceWidth: number; sourceHeight: number; byteOrder: 'little' | 'big'; flipY: boolean; invert: boolean; exrChannel: 'R' | 'G' | 'B' | 'A'; normalize: boolean }) => Promise<void>
+  importCreateTerrain: (params: { name: string; path: string; format: string; widthMeters: number; lengthMeters: number; resolution: number; minHeightMeters: number; maxHeightMeters: number; materialName: string; tileSizeMeters: number; sourceWidth: number; sourceHeight: number; byteOrder: 'little' | 'big'; flipY: boolean; invert: boolean; exrChannel: 'R' | 'G' | 'B' | 'A'; normalize: boolean; autoLandscape?: boolean; autoLandscapePreset?: string }) => Promise<void>
   createPrimitive: (shape: 'cube' | 'sphere' | 'cylinder' | 'plane', name?: string) => Promise<void>
   createFogVolume: (kind: FogVolumeKind, shape?: FogVolumeShape, coverTerrain?: boolean) => Promise<void>
   duplicateFogVolume: (entityId: string) => Promise<void>
@@ -320,6 +322,12 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
         defaultProjectsDir: listRes.defaultLocation || appInfo.defaultProjectsDir,
         loadingProjects: false,
       })
+      const driveProject = new URLSearchParams(location.search).get('driveProject')
+      if (driveProject) {
+        await get().openProject(driveProject)
+        if (location.search.includes('&parked=1')) await get().loadAssets(get().projects.some(p=>p.name==='Teste Engine') && driveProject.endsWith('Teste Engine.engineproject')?'Carros':'','')
+        else await engineBridge.sendRequest('car.toggle', {}, 90000)
+      }
     } catch (err) {
       set({ initialized: true, loadingProjects: false })
       get().showToast((err as Error).message, 'error')
@@ -339,7 +347,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
   },
 
   openProject: async (projectFilePath) => {
-    const res = await engineBridge.sendRequest<ProjectLoadedPayload>('projects.open', { projectFilePath })
+    const res = await engineBridge.sendRequest<ProjectLoadedPayload>('projects.open', { projectFilePath }, 120000)
     set({
       screen: 'editor',
       isValidationScene: Boolean(res.isValidationScene),
@@ -453,6 +461,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
     const scene = await engineBridge.sendRequest<SceneState>('terrain.create', params)
     set({ scene, modal: 'none' })
     engineBridge.sendRequest('viewport.setUiBlocking', { blocking: false }).catch(() => {})
+    if (params.autoLandscape) await engineBridge.sendRequest('paint.applyAutoLandscape', { enabled: true, preset: params.autoLandscapePreset ?? 'PaisagemNatural' })
     get().showToast(`Terreno "${params.name}" criado (${params.widthMeters}×${params.lengthMeters} m).`, 'success')
   },
 
@@ -462,6 +471,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
     const scene = result as SceneState
     set({ scene, modal: 'none', selectedEntityIds: scene.selectedEntityId ? [scene.selectedEntityId] : [] })
     engineBridge.sendRequest('viewport.setUiBlocking', { blocking: false }).catch(() => {})
+    if (params.autoLandscape) await engineBridge.sendRequest('paint.applyAutoLandscape', { enabled: true, preset: params.autoLandscapePreset ?? 'PaisagemNatural' })
     get().showToast(`Terreno "${params.name}" importado.`, 'success')
   },
 

@@ -106,14 +106,16 @@ float EvaluateTerrainLayerAutoMask(
     float flow,
     float4 paramsB, // slopeMinDeg, slopeMaxDeg, altMinM, altMaxM
     float4 paramsC, // curvatureInfluence, regionalVarStrength, manualPriority, intensity
-    int4 flags)     // bitmask, antiQuality, priority, seed
+    int4 flags,     // bitmask, antiQuality, priority, seed
+    float transitionWidthDegrees,
+    float regionalNoiseScale)
 {
     bool enabled = (flags.x & 1) != 0;
     bool autoDist = (flags.x & 2) != 0;
     if (!enabled || !autoDist || paramsC.w <= 0.001f)
         return 0.0f;
 
-    float slopeFade = 8.0f;
+    float slopeFade = clamp(transitionWidthDegrees, 1.0f, 30.0f);
     float slopeIn = smoothstep(paramsB.x - slopeFade, paramsB.x + slopeFade, slopeDeg);
     float slopeOut = (paramsB.y >= 89.5f) ? 1.0f : (1.0f - smoothstep(paramsB.y - slopeFade, paramsB.y + slopeFade, slopeDeg));
     float slopeMask = slopeIn * slopeOut;
@@ -132,7 +134,7 @@ float EvaluateTerrainLayerAutoMask(
         curvMask = lerp(1.0f, target, saturate(abs(curvInf)));
     }
 
-    float regional = DistFbmWarped2D(worldPos.xz * 0.012f, (float)flags.w, 0.35f);
+    float regional = DistFbmWarped2D(worldPos.xz * max(regionalNoiseScale, 0.0001f), (float)flags.w, 0.35f);
     float regFactor = 1.0f + (regional - 0.5f) * 1.35f * saturate(paramsC.y);
 
     return saturate(slopeMask * altMask * curvMask * regFactor * paramsC.w);

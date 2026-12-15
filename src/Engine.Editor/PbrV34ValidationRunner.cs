@@ -36,7 +36,9 @@ public static class PbrV34ValidationRunner
             for (int i = 0; i < 4; i++) renderer.UploadTerrainSecondaryLayerTextures(i + 1, layerSets[i]);
             const int weightSize = 512;
             var weights = new byte[weightSize * weightSize * 4];
-            for (int i = 0; i < weightSize * weightSize; i++) { weights[i * 4 + 1] = 255; weights[i * 4 + 3] = 255; }
+            // Untouched terrain resolves to the primary material; no secondary
+            // material is painted in this validation map.
+            for (int i = 0; i < weightSize * weightSize; i++) weights[i * 4 + 1] = 255;
             renderer.UploadTerrainWeightMap(weights, weightSize);
 
             var presets = new Dictionary<string, (float Width, float Height)>(StringComparer.OrdinalIgnoreCase)
@@ -193,7 +195,7 @@ public static class PbrV34ValidationRunner
 
             const int wSz = 512;
             var weights = new byte[wSz * wSz * 4];
-            for (int i = 0; i < wSz * wSz; i++) { weights[i * 4 + 1] = 255; weights[i * 4 + 3] = 255; }
+            for (int i = 0; i < wSz * wSz; i++) weights[i * 4 + 1] = 255;
             renderer.UploadTerrainWeightMap(weights, wSz);
 
             // Build 2x2 km mountainous terrain + flat anti-tiling terrain
@@ -457,7 +459,7 @@ public static class PbrV34ValidationRunner
 
             const int wSz = 512;
             var weights = new byte[wSz * wSz * 4];
-            for (int i = 0; i < wSz * wSz; i++) { weights[i * 4 + 1] = 255; weights[i * 4 + 3] = 255; }
+                    for (int i = 0; i < wSz * wSz; i++) weights[i * 4 + 1] = 255;
             renderer.UploadTerrainWeightMap(weights, wSz);
 
             var valScene = ValidationSceneBuilder.CreateValidationScene();

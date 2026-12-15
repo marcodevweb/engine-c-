@@ -1,0 +1,19 @@
+Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+Rocha granÃ­tica OK
+10 mega16-0,mega20-0,mega28-0 True
+40 mega16-1,mega20-1,mega28-1 True
+90 mega16-2,mega20-2,mega28-2 True
+210 mega16-3,mega20-3,mega28-3 True
+SharpGen.Runtime.SharpGenException: HRESULT: [0x8007000E], Module: [General], ApiCode: [E_OUTOFMEMORY/Out of memory], Message: [Recursos de memória insuficientes disponíveis para concluir a operação.
+]
+   at SharpGen.Runtime.Result.ThrowFailureException()
+   at Engine.Graphics.D3D12.D3D12MeshResource.Upload(ID3D12Device device, ID3D12GraphicsCommandList commandList, MeshData mesh, List`1 stagingBuffersToRelease) in C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Graphics.D3D12\D3D12MeshResource.cs:line 76
+   at Engine.Graphics.D3D12.D3D12Renderer.ProcessPendingMeshes(List`1 stagingToDispose) in C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Graphics.D3D12\D3D12Renderer.cs:line 2473
+   at Engine.Graphics.D3D12.D3D12Renderer.RenderFrame() in C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Graphics.D3D12\D3D12Renderer.cs:line 1379
+   at Engine.Editor.SerraCheck.Run() in C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Editor\SerraCheck.cs:line 66

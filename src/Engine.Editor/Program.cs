@@ -9,7 +9,11 @@ internal static class Program
     {
         EnginePaths.EnsureBaseDirectories();
         EngineLogger.Initialize();
+        if(args.Contains("--serra-check"))return SerraCheck.Run();
+        if(args.Contains("--car-check")) return DriveCheck.Run();
+        if(args.Contains("--flora-check")) return FloraCheck.Run();
         if (args.Contains("--pack9")) return Pack9.Run();
+        if (args.Contains("--pack9-brush")) return Pack9BrushValidation.Run();
 
         int terrainCaptureIndex = Array.FindIndex(args, a => string.Equals(a, "--capture-terrain-library", StringComparison.OrdinalIgnoreCase));
         if (terrainCaptureIndex >= 0)

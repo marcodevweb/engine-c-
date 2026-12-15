@@ -1,0 +1,12 @@
+car0.png: pos=<0. 0. 0> speed=0,0kmh steerL=0,000 steerR=0,000 roll=0,000 pitch=0,000 travel=[0,000,0,000,0,000,0,000] brake=False lamps=True sig=2
+  capture car0.png: ok=True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\911\car0.png
+car1.png: pos=<0. 0. 0> speed=0,0kmh steerL=0,000 steerR=0,000 roll=0,000 pitch=0,000 travel=[0,000,0,000,0,000,0,000] brake=True lamps=True sig=2
+  capture car1.png: ok=True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\911\car1.png
+car2.png: pos=<0. 0. 0> speed=0,0kmh steerL=0,000 steerR=0,000 roll=0,000 pitch=0,000 travel=[0,000,0,000,0,000,0,000] brake=False lamps=True sig=2
+  capture car2.png: ok=True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\911\car2.png
+car3_cornering.png: pos=<1,8077518. -0,00016577859. -8,221021> speed=44,0kmh steerL=0,197 steerR=0,201 roll=-0,022 pitch=0,032 travel=[-0,056,-0,022,0,022,0,057] brake=False lamps=True sig=0
+  capture car3_cornering.png: ok=True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\911\car3_cornering.png
+car4_uneven.png: pos=<-0,007104415. -0,46879113. -2,0848603> speed=16,7kmh steerL=0,000 steerR=0,000 roll=0,024 pitch=0,020 travel=[-0,029,-0,026,0,018,0,021] brake=False lamps=True sig=0
+  capture car4_uneven.png: ok=True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\911\car4_uneven.png
+car5_collision.png: pos=<0. -0,00599204. -2,9532816> speed=-5,0kmh steerL=0,000 steerR=0,000 roll=0,000 pitch=-0,017 travel=[0,026,0,026,-0,014,-0,014] brake=False lamps=True sig=2
+  capture car5_collision.png: ok=True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\911\car5_collision.png

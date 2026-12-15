@@ -1,0 +1,60 @@
+Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+Rocha granÃ­tica OK
+11 mega16-0,mega20-0,mega28-0 True
+40 mega16-1,mega20-1,mega28-1 True
+90 mega16-2,mega20-2,mega28-2 True
+210 mega16-3,mega20-3,mega28-3 True
+680 97,1 ms/frame
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\SerraLOD/680.png
+430 89,5 ms/frame
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\SerraLOD/430.png
+124 67,3 ms/frame
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\SerraLOD/124.png
+-400 63,0 ms/frame
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\SerraLOD/-400.png
+Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+Rocha granÃ­tica OK
+10 mega16-0,mega20-0,mega28-0 True
+40 mega16-1,mega20-1,mega28-1 True
+90 mega16-2,mega20-2,mega28-2 True
+210 mega16-3,mega20-3,mega28-3 True
+680 91,7 ms/frame
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\SerraLOD/680.png
+430 86,2 ms/frame
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\SerraLOD/430.png
+124 67,3 ms/frame
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\SerraLOD/124.png
+-400 61,9 ms/frame
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\SerraLOD/-400.png
+Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+Rocha granÃ­tica OK
+10 mega16-0,mega20-0,mega28-0 True
+40 mega16-1,mega20-1,mega28-1 True
+90 mega16-2,mega20-2,mega28-2 True
+210 mega16-3,mega20-3,mega28-3 True
+680 98,9 ms/frame
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\SerraLOD/680.png
+430 92,9 ms/frame
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\SerraLOD/430.png
+124 68,3 ms/frame
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\SerraLOD/124.png
+-400 67,9 ms/frame
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\SerraLOD/-400.png

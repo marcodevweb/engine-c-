@@ -68,8 +68,7 @@ float MarchLightRay(float3 pos, float3 sunDir, float lightStepDist)
         float dens = SampleCloudDensityCoarse(samplePos, gBaseShapeNoise, gWeatherMap, gLinearWrap, hNorm, weather);
         if (s < 2 && dens > 0.0005f)
         {
-            float hn;
-            dens = SampleCloudDensityFull(samplePos, 1.0f, gBaseShapeNoise, gDetailNoise, gWeatherMap, gCurlNoise, gLinearWrap, hn);
+            dens = RefineDensity(samplePos,1,gDetailNoise,gCurlNoise,gLinearWrap,hNorm,dens);
         }
 
         opticalDepth += dens * ds;
@@ -114,7 +113,9 @@ void CS_VolumetricClouds(uint3 tid : SV_DispatchThreadID)
     float4 worldFar = mul(ndc, gCloudInvViewProj);
     float3 rd = normalize((worldFar.xyz / max(worldFar.w, 1e-6f)) - gCloudCameraPos);
 
-    float sceneDist = GetSceneMaxRayDist(uv, rd);
+    // Preserve valid sky history behind moving silhouettes. Composite uses full-resolution depth.
+    float sceneDist = gCloudTemporalEnabled!=0 && gCloudDebugView==0 && gCloudCameraPos.y<gCloudBaseAlt
+        ? gCloudMaxDist : GetSceneMaxRayDist(uv, rd);
 
     float tEnter, tExit;
     if (!IntersectCloudShell(gCloudCameraPos, rd, gCloudBaseAlt, gCloudTopAlt, min(gCloudMaxDist, sceneDist), tEnter, tExit))
@@ -124,6 +125,16 @@ void CS_VolumetricClouds(uint3 tid : SV_DispatchThreadID)
         return;
     }
 
+    // Rotate full-resolution workgroups. Always march uncovered edges and camera cuts.
+    if(gCloudTemporalEnabled!=0 && gCloudHistoryValid>.5 && gCloudDebugView==0 &&
+        ((tid.x/8 + 2*(tid.y/8) + (uint)gCloudFrameIndex)%5)!=0){
+        float4 prior=mul(float4(gCloudCameraPos+rd*max(gCloudBaseAlt*2,4000),1),gCloudPrevViewProj);
+        if(prior.w>0 && all(abs(prior.xy)<prior.w*.995)){
+            gOutCloudRaw[tid.xy]=float4(0,0,0,-1);
+            gOutCloudDebug[tid.xy]=0;
+            return;
+        }
+    }
     float rayLen = tExit - tEnter;
     int maxSteps = clamp(gCloudPrimarySteps, 16, 160);
     float baseStep = rayLen / (float)maxSteps;
@@ -172,14 +183,11 @@ void CS_VolumetricClouds(uint3 tid : SV_DispatchThreadID)
 
         float hn;
         float4 weatherTmp;
-        float coarseCheck = (gCloudEmptySpaceSkip != 0)
-            ? SampleCloudDensityCoarse(samplePos, gBaseShapeNoise, gWeatherMap, gLinearWrap, hn, weatherTmp)
-            : 1.0f;
-
-        if (coarseCheck > 0.00015f)
+        float coarseCheck=SampleCloudDensityCoarse(samplePos,gBaseShapeNoise,gWeatherMap,gLinearWrap,hn,weatherTmp);
+        if (gCloudEmptySpaceSkip==0 || coarseCheck>0.00015f)
         {
-            float hNorm;
-            float density = SampleCloudDensityFull(samplePos, mip, gBaseShapeNoise, gDetailNoise, gWeatherMap, gCurlNoise, gLinearWrap, hNorm);
+            float hNorm=hn;
+            float density=RefineDensity(samplePos,mip,gDetailNoise,gCurlNoise,gLinearWrap,hNorm,coarseCheck);
 
             if (density > 0.0002f)
             {

@@ -28,6 +28,24 @@ public sealed class TerrainLibraryServiceTests : IDisposable
         Assert.Contains(entries, item => item.Id == "canyon-river-4k" && item.ComplementaryMaps.Any(m => m.Contains("River masks")));
     }
 
+    [Fact]
+    public async Task DownloadAsync_ReturnsInstalledHeightmapWithoutStartingAnotherDownload()
+    {
+        var service = new TerrainLibraryService(_root);
+        string installDirectory = Path.Combine(_root, "Installed", "landscape-16k");
+        Directory.CreateDirectory(installDirectory);
+        string heightmapPath = Path.Combine(installDirectory, "Height Map.exr");
+        await File.WriteAllBytesAsync(heightmapPath, [1, 2, 3, 4]);
+        await File.WriteAllTextAsync(Path.Combine(installDirectory, "terrain.json"),
+            "{\"heightmap\":\"Height Map.exr\"}");
+
+        var result = await service.DownloadAsync("landscape-16k", null, CancellationToken.None);
+
+        Assert.True(result.Installed);
+        Assert.Equal(heightmapPath, result.HeightmapPath);
+        Assert.Null(result.Error);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_root)) Directory.Delete(_root, true);

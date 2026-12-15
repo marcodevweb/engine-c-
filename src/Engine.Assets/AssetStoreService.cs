@@ -16,6 +16,12 @@ public sealed class AssetStoreService
 {
     public const string DefaultDownloadsZipPath = @"C:\Users\Cliente Xpert\Downloads\Ground079S_4K-JPG (1).zip";
     public const string Ground079sId = "material.ground079s";
+    public static readonly (string Id, string Slug, string Name, string Category, string CategoryKey, string Description, string ZipPath, string[] Tags)[] LocalLandscapeMaterials =
+    [
+        ("material.ground085", "ground085", "Terra — Ground085", "Materiais PBR / Superfícies / Terra", "soil", "Superfície PBR Ground085 importada do pacote local 4K. Mapas originais preservados.", Path.Combine(EnginePaths.RootDirectory, "Assets", "AutoLandscape", "SourcePackages", "Ground085", "Ground085_4K-JPG.zip"), ["Terra", "Solo", "Ground085", "PBR", "Terrain"]),
+        ("material.ground037", "ground037", "TerraFina", "Materiais PBR / Superfícies / Terra", "soil", "Superfície PBR Ground037 4K. A versão anterior 2K é atualizada a partir do pacote local, preservando o ID do asset.", Path.Combine(EnginePaths.RootDirectory, "Assets", "AutoLandscape", "SourcePackages", "Ground037", "Ground037_4K-JPG.zip"), ["Terra", "Solo", "Ground037", "PBR", "Terrain"]),
+        ("material.rock060", "rock060", "Rocha", "Materiais PBR / Superfícies / Rocha", "rock", "Superfície PBR Rock060 4K, categoria Rocha.", Path.Combine(EnginePaths.RootDirectory, "Assets", "AutoLandscape", "SourcePackages", "Rock060", "Rock060_4K-JPG (1).zip"), ["Rocha", "Rock060", "PBR", "Terrain"])
+    ];
     private const long MaxExtractEntryBytes = 256L * 1024L * 1024L;
     private const long MaxTotalExtractBytes = 1024L * 1024L * 1024L;
     private static readonly object PreviewGenerationLock = new();
@@ -36,10 +42,12 @@ public sealed class AssetStoreService
     public string DatabaseDirectory => Path.Combine(StoreRootDirectory, "Database");
 
     private AssetStoreCatalog _catalog = new();
+    private readonly bool _importLocalLandscapePackages;
 
     public AssetStoreService(string? customRoot = null)
     {
         StoreRootDirectory = customRoot ?? Path.Combine(EnginePaths.RootDirectory, "AssetStore");
+        _importLocalLandscapePackages = string.Equals(Path.GetFullPath(StoreRootDirectory), Path.GetFullPath(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase);
         EnsureDirectories();
         LoadOrInitializeCatalog();
     }
@@ -110,6 +118,38 @@ public sealed class AssetStoreService
                 ImportGround079sFromCentralPackage(centralZip);
             }
         }
+
+        if (!_importLocalLandscapePackages) return;
+        foreach (var local in LocalLandscapeMaterials)
+        {
+            if (!File.Exists(local.ZipPath)) continue;
+            var entry = _catalog.Assets.FirstOrDefault(a => a.Id == local.Id);
+            string canonicalZip = Path.Combine(PackagesDirectory, local.Slug, "package.zip");
+            bool missing = entry is null || !File.Exists(canonicalZip) ||
+                !File.Exists(Path.Combine(StoreRootDirectory, entry.ThumbnailRelativePath));
+            bool upgradeGround037To4K = local.Id == "material.ground037" && entry is not null &&
+                int.TryParse(new string(entry.Resolution.Where(char.IsDigit).ToArray()), out int currentK) && currentK < 4;
+            if (upgradeGround037To4K && File.Exists(canonicalZip))
+            {
+                string archive = Path.Combine(CacheDirectory, "SourcePackageArchive");
+                Directory.CreateDirectory(archive);
+                File.Copy(canonicalZip, Path.Combine(archive, "ground037-before-4k.zip"), overwrite: true);
+            }
+            if (!missing && !upgradeGround037To4K) continue;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(canonicalZip)!);
+                File.Copy(local.ZipPath, canonicalZip, overwrite: true);
+                ImportPackageIntoLibrary(local.Id, local.Slug, local.Name, local.Category, local.CategoryKey,
+                    local.Description, entry?.License ?? "Licença não especificada no arquivo; verifique a origem do pacote.",
+                    Path.GetFileNameWithoutExtension(local.ZipPath) + " (Biblioteca Central)", canonicalZip,
+                    compatibleWithLandscape: true, compatibleWith3D: true, local.Tags.ToList());
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
+            {
+                EngineLogger.Warn("AssetStore", $"Não foi possível importar o material local '{local.Id}': {ex.Message}");
+            }
+        }
     }
 
     private void SaveCatalog()
@@ -120,7 +160,7 @@ public sealed class AssetStoreService
         File.Move(tmp, CatalogPath, overwrite: true);
     }
 
-    public IReadOnlyList<AssetCatalogEntry> GetCatalog(string? activeProjectDirectory)
+    public IReadOnlyList<AssetCatalogEntry> GetCatalog(string? activeProjectDirectory, bool includeVegetation=true)
     {
         foreach (var entry in _catalog.Assets)
         {
@@ -146,7 +186,28 @@ public sealed class AssetStoreService
                 entry.InstalledProjectPath = null;
             }
         }
-        return _catalog.Assets;
+        if(!includeVegetation)return _catalog.Assets;
+        var result=_catalog.Assets.ToList();
+        var kit=Path.Combine(PackagesDirectory,"hercilio","package.zip");
+        if(File.Exists(kit)){
+            const string rel="Assets/Models/Hercilio/Hercilio.obj";
+            var preview=Path.Combine(StoreRootDirectory,"Thumbnails","hercilio.png");
+            bool present=activeProjectDirectory!=null&&File.Exists(Path.Combine(activeProjectDirectory,rel));
+            result.Add(new AssetCatalogEntry{Id="model.hercilio",Type="Model3D",Name="Ponte Hercílio Luz · Baía",Category="Modelos 3D / Serra do Vale",CategoryKey="models",
+                Tags=["Florianópolis","Ponte","Baía"],License="Original local",Source="Serra do Vale",Description="Conjunto OBJ em metros com ponte, acessos, orla e plano de água. Materiais Serra do Vale e Luz disponíveis separadamente. Ondas animadas na cena nativa.",
+                CompatibleWithLandscape=false,Resolution="OBJ",Formats=["OBJ"],PackageRelativePath="Packages/hercilio/package.zip",PackageSizeBytes=new FileInfo(kit).Length,
+                ThumbnailDataUrl=File.Exists(preview)?ToDataUrl(preview,"image/png"):null,IsInstalledInActiveProject=present,InstalledProjectPath=present?rel:null});
+        }
+        foreach(var species in Engine.Graphics.Grove.Defaults()){
+            string id="flora.mega."+species.Model;
+            string path=Path.Combine("Assets","Vegetation",id+".flora.json");
+            string thumb=Path.Combine(AppContext.BaseDirectory,"MegaPlants",species.Model+".png");
+            bool installed=activeProjectDirectory!=null && File.Exists(Path.Combine(activeProjectDirectory,path));
+            result.Add(new AssetCatalogEntry{Id=id,Type="Vegetation",Name=species.Name,Category="Vegetação / "+(species.Model>=8?"Árvores":"Matos"),CategoryKey="vegetation",
+                License="Consultar licença original do pacote USD",Source="MegaPlants USD",Description="Modelo USD otimizado para a ferramenta Folhagem. Três níveis de detalhe e vento.",Resolution="LOD 0–2",
+                Tags=["Vegetação","Folhagem"],ThumbnailDataUrl=File.Exists(thumb)?ToDataUrl(thumb,"image/png"):null,IsInstalledInActiveProject=installed,InstalledProjectPath=installed?path:null});
+        }
+        return result;
     }
 
     public AssetCatalogEntry? GetAssetDetails(string assetId, string? activeProjectDirectory)
@@ -307,6 +368,9 @@ public sealed class AssetStoreService
         var previews = GenerateGalleryAndSphereThumbnail(
             colorBytes, normalBytes, roughBytes, aoBytes, heightBytes,
             thumbFull, prevDir);
+        string packageSlug = Path.GetFileName(Path.GetDirectoryName(centralZipPath)) ?? "material";
+        foreach (var preview in previews)
+            preview.RelativePath = preview.RelativePath.Replace("ground079s", packageSlug, StringComparison.OrdinalIgnoreCase);
 
         var entry = new AssetCatalogEntry
         {
@@ -657,6 +721,25 @@ public sealed class AssetStoreService
         Action<AssetInstallProgress> onProgress,
         CancellationToken cancellationToken)
     {
+        if(assetId=="model.hercilio"){
+            if(!Directory.Exists(projectDirectory))throw new InvalidOperationException("Abra um projeto.");
+            var dir=Path.Combine(projectDirectory,"Assets","Models","Hercilio");
+            Directory.CreateDirectory(dir);
+            using var archive=System.IO.Compression.ZipFile.OpenRead(Path.Combine(PackagesDirectory,"hercilio","package.zip"));
+            var obj=archive.GetEntry("Hercilio.obj")??throw new InvalidDataException();
+            System.IO.Compression.ZipFileExtensions.ExtractToFile(obj,Path.Combine(dir,"Hercilio.obj"),true);
+            var done=new AssetInstallProgress{AssetId=assetId,Completed=true,InstalledDirectory=dir,Stage="Instalado",Progress01=1};
+            onProgress(done);return done;
+        }
+        if(Engine.Graphics.Grove.Defaults().FirstOrDefault(s=>"flora.mega."+s.Model==assetId) is {} species){
+            if(!Directory.Exists(projectDirectory))throw new InvalidOperationException("Abra um projeto.");
+            var folder=Path.Combine(projectDirectory,"Assets","Vegetation");
+            Directory.CreateDirectory(folder);
+            for(int lod=0;lod<3;lod++)File.Copy(Engine.Graphics.Botany.FilePath(species.Model,lod),Path.Combine(folder,assetId+"-"+lod+".bin"),true);
+            await File.WriteAllTextAsync(Path.Combine(folder,assetId+".flora.json"),JsonSerializer.Serialize(species,JsonOpts),cancellationToken);
+            var installed=new AssetInstallProgress{AssetId=assetId,Completed=true,InstalledDirectory=folder,Stage="Instalado",Progress01=1};
+            onProgress(installed);return installed;
+        }
         var entry = _catalog.Assets.FirstOrDefault(a => a.Id == assetId)
             ?? throw new InvalidOperationException($"Recurso '{assetId}' não encontrado na Asset Store.");
 

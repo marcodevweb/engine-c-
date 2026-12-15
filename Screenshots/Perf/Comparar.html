@@ -1,0 +1,11 @@
+<!doctype html><html lang="pt-BR"><meta charset=utf-8><title>Serra do Vale | Hercílio Luz</title><style>
+body{background:#101b22;color:#edf5f7;max-width:1340px;margin:2% auto;padding:0 3%;font:16px system-ui}b{color:#68d7ca;letter-spacing:3px;font-size:12px}h1{margin:6px 0}small,p{color:#bcd2dd}button{background:#203845;border:0;padding:11px 18px;border-radius:5px;color:inherit;margin:3px;cursor:pointer}button.active{background:#81dfcc;color:#10232a}section{position:relative}img{width:100%;display:block}#after{position:absolute;inset:0;clip-path:inset(0 0 0 50%)}input{width:100%;accent-color:#81dfcc}footer{display:flex;justify-content:space-between;margin:12px 0}</style>
+<b>FLORIANÓPOLIS · SERRA DO VALE</b><h1>Ponte Hercílio Luz</h1>
+<p>GTX 1650 · DirectX 12 · 1920 × 1080 · Média de 60 quadros em movimento por trecho</p><nav></nav>
+<footer><span id="left"></span><span id="right"></span></footer>
+<section><img id="before"><img id="after"></section><input type="range" value="50" aria-label="Comparar capturas"><small>Arraste a barra para comparar os ajustes na mesma ponte. A água, as nuvens e as folhas se movem entre as tomadas.</small>
+<script>
+const slider=document.querySelector('input');slider.oninput=()=>after.style.clipPath='inset(0 0 0 '+slider.value+'%)';
+const data=[[901,"Baía","22,33 fps 44,78 ms","37,64 fps 26,57 ms"],[902,"Aérea","25,78 fps 38,79 ms","38,03 fps 26,29 ms"],[903,"Tabuleiro","26,01 fps 38,44 ms","35,89 fps 27,87 ms"],[124,"Entrada","28,61 fps 34,96 ms","42,16 fps 23,72 ms"],[-400,"Saída","38,24 fps 26,15 ms","29,14 fps 34,32 ms"],[680,"Serra","28,33 fps 35,30 ms","34,76 fps 28,77 ms"],[430,"Túnel","30,12 fps 33,20 ms","30,40 fps 32,89 ms"]];
+for(const [id,name,a,b] of data){const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>{document.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===btn));before.src='LuzB/'+id+'.png';after.src='LuzE/'+id+'.png';left.textContent='Antes · '+a;right.textContent='Depois · '+b;slider.oninput()};document.querySelector('nav').append(btn);if(id===901)btn.click()}
+</script></html>

@@ -30,6 +30,7 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
     private CoreWebView2? _webView;
 
     private Thread? _renderThread;
+    private volatile bool _minimized;
     private volatile bool _running;
     private volatile bool _closingRequested;
 
@@ -56,6 +57,7 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
         string? automatedCapturePath = null, int automatedCaptureWidth = 1920, int automatedCaptureHeight = 1080,
         string? automatedCaptureSeriesDirectory = null)
     {
+        Resize += (_, _) => _minimized = WindowState == FormWindowState.Minimized;
         _enableCdp = enableCdp;
         _openValidationOnStart = openValidationOnStart;
         _openMaterialValidationOnStart = openMaterialValidationOnStart;
@@ -190,11 +192,12 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
                     {
                         var res = await _controller.HandleRequestJsonAsync("{\"id\":\"boot-val\",\"type\":\"scene.openValidationScene\",\"payload\":{}}");
                         PostJsonToFrontend(new BridgeEventMessage { Event = "scene.validationLoaded", Data = res.Data });
+                        if(Environment.GetCommandLineArgs().Contains("--drive911")) _controller.ToggleDrive();
                     });
                 }
             };
 
-            _webView.Navigate("https://engine.local/index.html" + (Environment.GetCommandLineArgs().Contains("--asset-store") ? "?store=1" : ""));
+            _webView.Navigate("https://engine.local/index.html" + (Environment.GetCommandLineArgs().Contains("--drive-project") && Environment.GetCommandLineArgs().Last() is string path && File.Exists(path) ? "?driveProject="+Uri.EscapeDataString(Path.GetFullPath(path)) + (Environment.GetCommandLineArgs().Contains("--parked") ? "&parked=1" : "") : Environment.GetCommandLineArgs().Contains("--asset-store") ? "?store=1" : Environment.GetCommandLineArgs().Contains("--foliage") ? "?flora=1" : ""));
             _dcomp.Commit();
 
             StartRenderLoop();
@@ -505,6 +508,7 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
 
         while (_running)
         {
+            if (_minimized && _automatedCapturePath == null && _automatedCaptureSeriesDirectory == null) { Thread.Sleep(60); lastTime=sw.Elapsed.TotalSeconds; continue; }
             double now = sw.Elapsed.TotalSeconds;
             float dt = (float)(now - lastTime);
             lastTime = now;
@@ -739,6 +743,7 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
             float wheelDelta = e.Delta / 120f;
             bool alt = (ModifierKeys & Keys.Alt) != 0;
             bool ctrl = (ModifierKeys & Keys.Control) != 0;
+            if ((ModifierKeys & Keys.Shift)!=0 && _controller.FloraKey(false,wheelDelta)) return;
             if (!_controller.HandleViewportWheel(wheelDelta, alt, ctrl))
             {
                 _inputState.AddWheelDelta(wheelDelta);
@@ -805,6 +810,13 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
             bool ctrl = (ModifierKeys & Keys.Control) != 0;
             bool shift = (ModifierKeys & Keys.Shift) != 0;
 
+            if(!ctrl && !_controller.Input.TextInputActive && _controller.Driving){
+                if(key is Keys.H or Keys.Z or Keys.X or Keys.C or Keys.V or Keys.R or Keys.Escape){
+                    if(((long)m.LParam & 0x40000000)==0)_controller.DriveKey(key.ToString());
+                    return true;
+                }
+                if(key==Keys.Space){_inputState.OnKeyDown(EngineKey.Space);return true;}
+            }
             if (ctrl && key == Keys.S && _controller.HasActiveProject)
             {
                 _controller.SaveNow(captureThumbnail: true);
@@ -822,7 +834,7 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
                 return true;
             }
 
-            if (key == Keys.Escape && _controller.CancelPlacementOrDrag())
+            if (key == Keys.Escape && (_controller.FloraKey(true)||_controller.CancelPlacementOrDrag()))
             {
                 return true;
             }
@@ -848,7 +860,7 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
         else if (m.Msg == WmKeyUp || m.Msg == WmSysKeyUp)
         {
             var key = (Keys)(int)m.WParam;
-            if (key == Keys.Escape && _controller.CancelPlacementOrDrag())
+            if (key == Keys.Escape && (_controller.FloraKey(true)||_controller.CancelPlacementOrDrag()))
             {
                 return true;
             }
@@ -879,6 +891,7 @@ public sealed class MainForm : Form, IHostPlatformServices, IMessageFilter
     {
         switch (key)
         {
+            case Keys.Space: engineKey = EngineKey.Space; return true;
             case Keys.W: engineKey = EngineKey.W; return true;
             case Keys.A: engineKey = EngineKey.A; return true;
             case Keys.S: engineKey = EngineKey.S; return true;

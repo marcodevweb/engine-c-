@@ -31,6 +31,8 @@ export function CreateTerrainModal() {
   const [maxHeightMeters, setMaxHeightMeters] = useState(400)
   const [minHeightMeters, setMinHeightMeters] = useState(-100)
   const [tileSizeMeters, setTileSizeMeters] = useState(8)
+  const [autoLandscape, setAutoLandscape] = useState(false)
+  const [autoLandscapePreset, setAutoLandscapePreset] = useState('PaisagemNatural')
   const [materialName, setMaterialName] = useState('Quadriculado Procedural')
   const [path, setPath] = useState('')
   const [sourceWidth, setSourceWidth] = useState(4097)
@@ -58,6 +60,7 @@ export function CreateTerrainModal() {
     setMode('empty'); setName('Terreno'); setPreset('2000'); setWidthMeters(2000); setLengthMeters(2000)
     setResolution(257); setMaxHeightMeters(400); setMinHeightMeters(-100); setTileSizeMeters(8)
     setMaterialName('Quadriculado Procedural'); setPath(''); setSourceWidth(4097); setSourceHeight(4097)
+    setAutoLandscape(false); setAutoLandscapePreset('PaisagemNatural')
     setByteOrder('little'); setFlipY(false); setInvert(false); setExrChannel('R'); setNormalize(true); setError(null); setPreviewImage(null); setPreviewingId(null)
   }, [isOpen])
 
@@ -104,11 +107,11 @@ export function CreateTerrainModal() {
     setSubmitting(true); setError(null)
     try {
       if (mode === 'empty') {
-        await createTerrain({ name: name.trim() || 'Terrain', widthMeters, lengthMeters, resolution, maxHeightMeters, materialName, tileSizeMeters })
+        await createTerrain({ name: name.trim() || 'Terrain', widthMeters, lengthMeters, resolution, maxHeightMeters, materialName, tileSizeMeters, autoLandscape, autoLandscapePreset })
       } else {
         await importCreateTerrain({
           path, format: 'auto', name: name.trim() || 'Terrain', widthMeters, lengthMeters, resolution,
-          minHeightMeters, maxHeightMeters, materialName, tileSizeMeters, sourceWidth, sourceHeight, byteOrder, flipY, invert, exrChannel, normalize,
+          minHeightMeters, maxHeightMeters, materialName, tileSizeMeters, sourceWidth, sourceHeight, byteOrder, flipY, invert, exrChannel, normalize, autoLandscape, autoLandscapePreset,
         })
       }
     } catch (err) { setError((err as Error).message) }
@@ -128,6 +131,19 @@ export function CreateTerrainModal() {
       setLibrary((items) => items.map((x) => x.id === item.id ? installedItem : x))
     } catch (err) { setError((err as Error).message) }
     finally { setDownloadId(null); setDownloadProgress(null) }
+  }
+
+  const useInstalledHeightmap = (item: TerrainLibraryItem) => {
+    if (!item.installedPath) {
+      setError('O pacote aparece como instalado, mas o arquivo de elevação não foi encontrado. Atualize a lista e baixe o pacote novamente.')
+      return
+    }
+    setError(null)
+    setPath(item.installedPath)
+    setName(item.name.replace(/ Height Map$/i, ''))
+    applyArtPreset(item)
+    setSelectedLibrary(item)
+    setMode('import')
   }
 
   const cancelDownload = async () => { await engineBridge.sendRequest('terrainLibrary.cancel').catch(() => {}); setDownloadId(null); setDownloadProgress(null) }
@@ -207,7 +223,7 @@ export function CreateTerrainModal() {
                     <div className="grid max-h-[420px] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
                       {filteredLibrary.map((item) => <article key={item.id} onClick={() => { setSelectedLibrary(item); setPreviewImage(null) }} className={`overflow-hidden rounded-lg border ${selectedLibrary?.id === item.id ? 'border-[#78BFAE]/60 bg-[#1C2823]' : 'border-white/[0.08] bg-[#12171A]'}`}>
                         <button type="button" className="block w-full text-left" onClick={() => setSelectedLibrary(item)}><img src={item.thumbnailUrl} alt={`Miniatura oficial: ${item.name}`} loading="lazy" className="h-28 w-full object-cover"/><div className="p-2.5"><div className="truncate text-[11px] font-semibold">{item.name}</div><div className="mt-1 flex justify-between text-[9px] text-[#8C999E]"><span>{item.resolution.toLocaleString('pt-BR')}² · {item.formats.join(', ').toUpperCase()}</span><span>{item.isInstalled ? 'Instalado' : 'Motion Forge'}</span></div></div></button>
-                        <div className="flex gap-1.5 px-2.5 pb-2.5"><button type="button" disabled={Boolean(downloadId)} onClick={() => void downloadSelected(item)} className="h-7 flex-1 rounded bg-[#263932] text-[10px] font-medium text-[#B7E5D7] disabled:opacity-50">{item.isInstalled ? 'Baixar novamente' : 'Baixar'}</button><button type="button" disabled={!item.isInstalled || Boolean(previewingId)} onClick={() => void previewTerrain(item)} className="h-7 rounded border border-white/[0.1] px-2 text-[10px] text-[#B7E5D7] disabled:opacity-40">{previewingId === item.id ? 'Renderizando…' : 'Prévia 3D'}</button>{item.isInstalled && selectedLibrary?.id === item.id && <button type="button" onClick={() => { setPath(item.installedPath ?? ''); applyArtPreset(item); setMode('import') }} className="h-7 rounded border border-[#78BFAE]/30 px-2 text-[10px] text-[#B7E5D7]">Importar</button>}</div>
+                        <div className="flex gap-1.5 px-2.5 pb-2.5"><button type="button" disabled={Boolean(downloadId)} onClick={() => item.isInstalled ? useInstalledHeightmap(item) : void downloadSelected(item)} className="h-7 flex-1 rounded bg-[#263932] text-[10px] font-medium text-[#B7E5D7] disabled:opacity-50">{item.isInstalled ? 'Usar instalado' : 'Baixar'}</button><button type="button" disabled={!item.isInstalled || Boolean(previewingId)} onClick={() => void previewTerrain(item)} className="h-7 rounded border border-white/[0.1] px-2 text-[10px] text-[#B7E5D7] disabled:opacity-40">{previewingId === item.id ? 'Renderizando…' : 'Prévia 3D'}</button></div>
                       </article>)}
                     </div>
                     {selectedLibrary && <div className="rounded-lg border border-white/[0.08] bg-[#111619] p-3 text-[10px] text-[#9AA6AA]"><div className="font-semibold text-[#D7E0DC]">{selectedLibrary.name}</div><p className="mt-1">{selectedLibrary.resolution.toLocaleString('pt-BR')} × {selectedLibrary.resolution.toLocaleString('pt-BR')} · {selectedLibrary.downloadBytes ? `${(selectedLibrary.downloadBytes / 1048576).toFixed(1)} MB` : 'tamanho não informado'} · CC0 conforme página fonte</p><p className="mt-1">Mapas: {selectedLibrary.complementaryMaps.join(' · ') || 'heightmap'}</p><a href={selectedLibrary.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[#8BC7B2] underline">Abrir fonte e licença</a>{selectedLibrary.resolution >= 8192 && <p className="mt-2 text-[#E5C58D]">Fonte de alta resolução: consumo alto de RAM e armazenamento. Landscape 16K é reportado pela fonte com ~1 GB height e ~3 GB diffuse.</p>}</div>}
@@ -228,6 +244,7 @@ export function CreateTerrainModal() {
                   <div className="grid grid-cols-2 gap-2.5"><div><label className={label}>Largura (m)</label><input type="number" min={10} max={16000} value={widthMeters} onChange={(e) => { setPreset('custom'); setWidthMeters(Number(e.target.value) || 0) }} className={input} /></div><div><label className={label}>Comprimento (m)</label><input type="number" min={10} max={16000} value={lengthMeters} onChange={(e) => { setPreset('custom'); setLengthMeters(Number(e.target.value) || 0) }} className={input} /></div></div>
                   <div className="grid grid-cols-2 gap-2.5"><div><label className={label}>Resolução alvo</label><select value={resolution} onChange={(e) => setResolution(Number(e.target.value))} className={input}>{RESOLUTIONS.map((r) => <option key={r} value={r}>{r} × {r} · {(r * r).toLocaleString('pt-BR')} amostras</option>)}</select></div><div><label className={label}>Material base</label><select value={materialName} onChange={(e) => setMaterialName(e.target.value)} className={input}><option value="Quadriculado Procedural">Quadriculado Procedural</option></select></div></div>
                   <div className="grid grid-cols-2 gap-2.5"><div><label className={label}>Altura máxima (m)</label><input type="number" min={1} max={4000} value={maxHeightMeters} onChange={(e) => setMaxHeightMeters(Number(e.target.value) || 1)} className={input} /></div><div><label className={label}>Escala do material (m)</label><input type="number" min={0.5} max={128} step={0.5} value={tileSizeMeters} onChange={(e) => setTileSizeMeters(Number(e.target.value) || 1)} className={input} /></div></div>
+                  <div className="rounded-lg border border-[#78BFAE]/20 bg-[#1A2422] p-3 space-y-2"><label className="flex items-center gap-2 text-[10.5px] text-[#D3DED9]"><input type="checkbox" checked={autoLandscape} onChange={(e) => setAutoLandscape(e.target.checked)} />Aplicar materiais automaticamente após criar o terreno</label>{autoLandscape && <select value={autoLandscapePreset} onChange={(e) => setAutoLandscapePreset(e.target.value)} className={input}><option value="PaisagemNatural">Paisagem Natural</option><option value="MontanhasRochosas">Montanhas Rochosas</option><option value="ColinasVerdes">Colinas Verdes</option><option value="ValeNatural">Vale Natural</option><option value="TerrenoArido">Terreno Árido</option></select>}<p className="text-[9px] text-[#93A29E]">Instala automaticamente os materiais de terra e rocha disponíveis. Este pacote não contém material de grama.</p></div>
                   {(error || (estimate && !estimate.isValid)) && <div className="flex items-start gap-2 rounded-md border border-red-400/20 bg-red-500/10 px-3 py-2 text-[11px] text-red-200"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{error || estimate?.validationError}</span></div>}
                   <footer className="flex justify-end gap-2 border-t border-white/[0.08] pt-3"><button type="button" onClick={() => setModal('none')} className="h-8 rounded-md border border-white/[0.1] px-3 text-[11px] text-[#AAB3B8] hover:bg-white/[0.05]">Cancelar</button><button type="submit" disabled={submitting || Boolean(estimate && !estimate.isValid) || ((mode === 'import' || mode === 'library') && !hasSupportedHeightmapFile)} className="h-8 rounded-md bg-[#6EB39F] px-4 text-[11px] font-semibold text-[#10201B] hover:bg-[#82C8B1] disabled:opacity-45">{submitting ? 'Processando…' : mode === 'empty' ? 'Criar terreno' : 'Importar e criar'}</button></footer>
                 </form>

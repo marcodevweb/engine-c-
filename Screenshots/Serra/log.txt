@@ -1,0 +1,86 @@
+Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+System.ArgumentOutOfRangeException: Resolução permitida: 1280×720, 1920×1080, 2560×1440 ou 3840×2160. (Parameter 'width')
+   at Engine.Graphics.D3D12.D3D12Renderer.RequestNativeCapture(String outputPngPath, Int32 width, Int32 height, Action`2 onCompleted) in C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Graphics.D3D12\D3D12Renderer.cs:line 1161
+   at Engine.Editor.SerraCheck.Run() in C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Editor\SerraCheck.cs:line 39Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/680.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/430.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/389.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/303.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/124.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-280.png
+Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/680.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/430.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/389.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/303.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/124.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-280.png
+Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+Rocha sedimentar OK
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/680.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/430.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/389.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/303.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/124.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-280.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-400.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-436.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-675.png
+Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+Rocha granÃ­tica OK
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/680.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/430.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/389.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/303.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/124.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-280.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-400.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-436.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-675.png
+Solo do vale OK
+Luminária quente OK
+Faixa âmbar OK
+Faixa marfim OK
+Aço galvanizado OK
+Concreto do vale OK
+Asfalto serrano OK
+Rocha granÃ­tica OK
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/680.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/430.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/389.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/303.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/124.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-280.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-400.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-436.png
+True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\Serra/-675.png

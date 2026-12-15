@@ -1,0 +1,57 @@
+  Engine.Core -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Core\bin\Release\net8.0-windows\Engine.Core.dll
+  Engine.Mathematics -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Mathematics\bin\Release\net8.0-windows\Engine.Mathematics.dll
+  Engine.Graphics -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Graphics\bin\Release\net8.0-windows\Engine.Graphics.dll
+  Engine.Graphics.D3D12 -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Graphics.D3D12\bin\Release\net8.0-windows\Engine.Graphics.D3D12.dll
+  Engine.Scene -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Scene\bin\Release\net8.0-windows\Engine.Scene.dll
+  Engine.Terrain -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Terrain\bin\Release\net8.0-windows\Engine.Terrain.dll
+  Engine.Serialization -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Serialization\bin\Release\net8.0-windows\Engine.Serialization.dll
+  Engine.Lighting -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Lighting\bin\Release\net8.0-windows\Engine.Lighting.dll
+  Engine.Input -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Input\bin\Release\net8.0-windows\Engine.Input.dll
+  Engine.Assets -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Assets\bin\Release\net8.0-windows\Engine.Assets.dll
+  Engine.ProjectSystem -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.ProjectSystem\bin\Release\net8.0-windows\Engine.ProjectSystem.dll
+  Engine.Editor.Bridge -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Editor.Bridge\bin\Release\net8.0-windows\Engine.Editor.Bridge.dll
+  Engine.Tests -> C:\Users\Cliente Xpert\Downloads\engine c#\Tests\Engine.Tests\bin\Release\net8.0-windows\Engine.Tests.dll
+Execução de teste para C:\Users\Cliente Xpert\Downloads\engine c#\Tests\Engine.Tests\bin\Release\net8.0-windows\Engine.Tests.dll (.NETCoreApp,Version=v8.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+C:\Users\Cliente Xpert\Downloads\engine c#\Tests\Engine.Tests\bin\Release\net8.0-windows\Engine.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.0.1+f8675c32e5 (64-bit .NET 8.0.7)
+[xUnit.net 00:00:00.37]   Discovering: Engine.Tests
+[xUnit.net 00:00:00.53]   Discovered:  Engine.Tests
+[xUnit.net 00:00:00.59]   Starting:    Engine.Tests
+Ride -1075,6936 rms=2,77 max=11,65 air=0 speed=45,5 end=<-1136,8527. 132,94856. 1535,1322>
+Ride -875,14496 rms=3,40 max=11,43 air=0 speed=58,4 end=<-918,29913. 169,67331. 1290,163>
+Ride -617,1875 rms=0,34 max=1,10 air=0 speed=88,8 end=<-625,19354. 202,85928. 1131,471>
+  Aprovado Engine.Tests.DriveTests.Ride(x: -1075,6936, z: 1474,81458, heading: -3,84453249) [154 ms]
+  Aprovado Engine.Tests.DriveTests.Ride(x: -875,144958, z: 1173,56152, heading: -3,49408865) [98 ms]
+  Aprovado Engine.Tests.DriveTests.Ride(x: -617,1875, z: 1328,125, heading: 0) [76 ms]
+  Aprovado Engine.Tests.DriveTests.DropCar [3 s]
+Speed 115,95704 braking 51,890324 end 0 side 0 yaw 0,09729151
+Reference 1s 23,176826
+Reference 2s 39,02375
+Reference 3s 52,45437
+Reference 4s 63,815907
+Reference 5s 73,41193
+Reference 6s 81,572044
+Reference 7s 89,34813
+Reference 8s 97,028786
+Reference 9s 104,60737
+Reference 10s 112,07733
+Reference brake 23,11481
+  Aprovado Engine.Tests.DriveTests.ProjectDriveAndReopen [1 s]
+  Aprovado Engine.Tests.DriveTests.AccelerationBrakeReverseAndSteer [111 ms]
+  Aprovado Engine.Tests.DriveTests.ReferenceKeyboardPace [8 ms]
+  Aprovado Engine.Tests.DriveTests.SuspensionAndHandbrake [27 ms]
+  Aprovado Engine.Tests.FoliageTests.AllModelsHaveThreeLods [18 s]
+  Aprovado Engine.Tests.Phase7AssetStoreAndPaintTests.PaintMode_InstallMaterial_BrushClick_UploadsTexturesAndGreenWeightChannel [22 s]
+  Aprovado Engine.Tests.Phase7AssetStoreAndPaintTests.Bc5BlockEncoder_Compresses4x4Blocks_To4xSmallerThanRgba8 [3 ms]
+  Aprovado Engine.Tests.Phase7AssetStoreAndPaintTests.MaterialPresets_CustomPresets_And_MaterialValidationScene_WorkEndToEnd [17 s]
+  Aprovado Engine.Tests.FoliageTests.InstallMegaPlants [24 s]
+  Aprovado Engine.Tests.FoliageTests.DistantCrownsKeepLeafBounds [3 s]
+[xUnit.net 00:00:46.98]   Finished:    Engine.Tests
+  Aprovado Engine.Tests.FoliageTests.EditorStroke [346 ms]
+  Aprovado Engine.Tests.FoliageTests.BrushAndPersistence [40 ms]
+
+Execução de Teste Bem-sucedida.
+Total de testes: 16
+     Aprovados: 16
+Tempo total: 48,2375 Segundos

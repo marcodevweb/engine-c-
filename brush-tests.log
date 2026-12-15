@@ -1,0 +1,18 @@
+  Engine.Core -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Core\bin\Release\net8.0-windows\Engine.Core.dll
+  Engine.Mathematics -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Mathematics\bin\Release\net8.0-windows\Engine.Mathematics.dll
+  Engine.Input -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Input\bin\Release\net8.0-windows\Engine.Input.dll
+  Engine.Graphics -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Graphics\bin\Release\net8.0-windows\Engine.Graphics.dll
+  Engine.Scene -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Scene\bin\Release\net8.0-windows\Engine.Scene.dll
+  Engine.Graphics.D3D12 -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Graphics.D3D12\bin\Release\net8.0-windows\Engine.Graphics.D3D12.dll
+  Engine.Terrain -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Terrain\bin\Release\net8.0-windows\Engine.Terrain.dll
+  Engine.Assets -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Assets\bin\Release\net8.0-windows\Engine.Assets.dll
+  Engine.Serialization -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Serialization\bin\Release\net8.0-windows\Engine.Serialization.dll
+  Engine.ProjectSystem -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.ProjectSystem\bin\Release\net8.0-windows\Engine.ProjectSystem.dll
+  Engine.Lighting -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Lighting\bin\Release\net8.0-windows\Engine.Lighting.dll
+  Engine.Editor.Bridge -> C:\Users\Cliente Xpert\Downloads\engine c#\src\Engine.Editor.Bridge\bin\Release\net8.0-windows\Engine.Editor.Bridge.dll
+  Engine.Tests -> C:\Users\Cliente Xpert\Downloads\engine c#\Tests\Engine.Tests\bin\Release\net8.0-windows\Engine.Tests.dll
+Execução de teste para C:\Users\Cliente Xpert\Downloads\engine c#\Tests\Engine.Tests\bin\Release\net8.0-windows\Engine.Tests.dll (.NETCoreApp,Version=v8.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+
+Aprovado!  – Com falha:     0, Aprovado:    12, Ignorado:     0, Total:    12, Duração: 45 s - Engine.Tests.dll (net8.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

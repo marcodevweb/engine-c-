@@ -1,0 +1,105 @@
+{
+  "id": "material.luz8",
+  "name": "Piso metálico Hercílio Luz",
+  "type": "PBRMaterial",
+  "category": "Materiais PBR / Serra do Vale",
+  "categoryKey": "metal",
+  "description": "Piso metálico Hercílio Luz · Ponte Hercílio Luz · Serra do Vale",
+  "version": "1.0.0",
+  "resolution": "2K",
+  "widthPx": 2048,
+  "heightPx": 2048,
+  "packageSizeBytes": 18751574,
+  "installedSizeBytes": 18766272,
+  "license": "Original local",
+  "source": "Engine • Procedural",
+  "importedUtc": "2026-12-14T23:16:07.974Z",
+  "compatibleWithLandscape": true,
+  "compatibleWith3DObjects": true,
+  "isFavorite": false,
+  "isInstalledInActiveProject": false,
+  "installedProjectPath": null,
+  "packageRelativePath": "Packages/luz8/package.zip",
+  "metadataRelativePath": "Metadata/luz8.json",
+  "thumbnailRelativePath": "Thumbnails/luz8.png",
+  "thumbnailDataUrl": null,
+  "previews": [],
+  "maps": {
+    "BaseColor": {
+      "mapType": "BaseColor",
+      "fileName": "luz8_BaseColor.png",
+      "format": "PNG",
+      "colorSpace": "sRGB",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "sizeBytes": 3389854,
+      "isDerived": false
+    },
+    "NormalDX": {
+      "mapType": "NormalDX",
+      "fileName": "luz8_NormalDX.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "sizeBytes": 6493434,
+      "isDerived": false
+    },
+    "Roughness": {
+      "mapType": "Roughness",
+      "fileName": "luz8_Roughness.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "sizeBytes": 3375696,
+      "isDerived": false
+    },
+    "Height": {
+      "mapType": "Height",
+      "fileName": "luz8_Height.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "sizeBytes": 3375946,
+      "isDerived": false
+    },
+    "AmbientOcclusion": {
+      "mapType": "AmbientOcclusion",
+      "fileName": "luz8_AmbientOcclusion.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "sizeBytes": 2114490,
+      "isDerived": false
+    },
+    "Metallic": {
+      "mapType": "Metallic",
+      "fileName": "luz8_Metallic.png",
+      "format": "PNG",
+      "colorSpace": "Linear",
+      "widthPx": 2048,
+      "heightPx": 2048,
+      "sizeBytes": 16852,
+      "isDerived": false
+    }
+  },
+  "formats": [
+    "PNG"
+  ],
+  "tags": [
+    "Serra",
+    "metal",
+    "PBR"
+  ],
+  "availableResolutions": [
+    "2K"
+  ],
+  "defaultPhysicalValues": {
+    "PhysicalSizeMeters": "4",
+    "Metallic": "1",
+    "SHA256": "1ec5a3070cb35bdf9420dd355847c07166c24a5a52e470886bb93e7e7914131c"
+  }
+}

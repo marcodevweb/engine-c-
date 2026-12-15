@@ -1,0 +1,38 @@
+[
+  {
+    "slug": "base-ground079s",
+    "Name": "Terra",
+    "Gpu": "NVIDIA GeForce GTX 1650",
+    "paintedSamples": 829,
+    "maxPaintWeight": 1,
+    "averageGpuFrameMs": 71.159055,
+    "averageFps": 14.053025296640042,
+    "material": {
+      "AlbedoWidth": 4096,
+      "AlbedoHeight": 4096,
+      "AlbedoMipLevels": 13,
+      "NormalWidth": 4096,
+      "NormalHeight": 4096,
+      "NormalMipLevels": 13,
+      "PackedWidth": 4096,
+      "PackedHeight": 4096,
+      "PackedMipLevels": 13,
+      "WeightMapSize": 512,
+      "EstimatedVramBytes": 386924560,
+      "AnisotropicLevel": 16,
+      "MipBias": 0,
+      "SecondaryAlbedoWidths": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "SecondaryAlbedoHeights": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+]

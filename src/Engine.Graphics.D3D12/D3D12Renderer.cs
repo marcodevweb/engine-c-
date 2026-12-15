@@ -42,7 +42,7 @@ internal sealed record PendingNativeCaptureRequest(
 
 public sealed class D3D12Renderer : IViewportRenderer
 {
-    private const int MaxRenderablesPerFrame = 2048;
+    private const int MaxRenderablesPerFrame = 8192;
     private const int MaxMeshUploadsPerFrame = 64;
     private const int MaxProbes = 64;
     private const int DescriptorCount = 576;
@@ -158,7 +158,7 @@ public sealed class D3D12Renderer : IViewportRenderer
     // Persistent Upload Constant Buffers (ring of 3 frames)
     private ID3D12Resource _cbUpload = null!;
     private unsafe byte* _cbMapped;
-    private const int PerFrameCbStride = 16384 + MaxRenderablesPerFrame * 768; // generous 256-aligned frame + object slots
+    private const int PerFrameCbStride = 32 * 1024 * 1024; // generous 256-aligned frame + object slots
 
     private ID3D12Resource? _gridVertexBuffer;
     private VertexBufferView _gridVbView;
@@ -1046,7 +1046,9 @@ public sealed class D3D12Renderer : IViewportRenderer
             _terrainMaterials.WeightMapSize,
             _terrainMaterials.EstimatedVramBytes,
             rs.Layer1AnisotropicLevel,
-            rs.Layer1MipBias);
+            rs.Layer1MipBias,
+            _terrainMultiLayerPool.GetResidentDimensions().Select(d => d.Width).ToArray(),
+            _terrainMultiLayerPool.GetResidentDimensions().Select(d => d.Height).ToArray());
     }
 
     public void UploadTerrainLayerPbrTextures(string? baseColorPath, string? normalPath, string? roughnessPath, string? aoPath, string? heightPath,
@@ -1393,6 +1395,11 @@ public sealed class D3D12Renderer : IViewportRenderer
         if (sDirty2) _terrainMultiLayerPool.UploadSecondaryLayer(_context.Device, _commandList, 2, sLayer2, GetSrvUavCpuHandle, stagingToDispose);
         if (sDirty3) _terrainMultiLayerPool.UploadSecondaryLayer(_context.Device, _commandList, 3, sLayer3, GetSrvUavCpuHandle, stagingToDispose);
         if (sDirty4) _terrainMultiLayerPool.UploadSecondaryLayer(_context.Device, _commandList, 4, sLayer4, GetSrvUavCpuHandle, stagingToDispose);
+        if (sDirty1 || sDirty2 || sDirty3 || sDirty4)
+        {
+            string LayerId(ObjectPbrTextureSet? layer) => layer?.MaterialId ?? "(vazio)";
+            EngineLogger.Info("D3D12", $"Terrain secondary upload: slot1={LayerId(sLayer1)}, slot2={LayerId(sLayer2)}, slot3={LayerId(sLayer3)}, slot4={LayerId(sLayer4)}, active={_terrainMultiLayerPool.ActiveLayerCount}");
+        }
 
         // Enqueue and upload any independent 3D object/submesh PBR texture sets
         foreach (var r in renderables)
@@ -1417,13 +1424,22 @@ public sealed class D3D12Renderer : IViewportRenderer
         // CB allocation cursor for this frame
         int frameCbBase = frameIndex * PerFrameCbStride;
         int cbCursor = 0;
-        ulong AllocCb<T>(in T data) where T : unmanaged
+        ulong AllocCb<T>(in T data, Vector4[]? plants=null) where T : unmanaged
         {
             int offset = frameCbBase + cbCursor;
             int alignedSize = (sizeof(T) + 255) & ~255;
+            
+            if(plants!=null) alignedSize=256+((plants.Length*16+255)&~255);
+            if(cbCursor+alignedSize>PerFrameCbStride) throw new InvalidOperationException("Frame CB capacity");
             fixed (T* pSrc = &data)
             {
                 Buffer.MemoryCopy(pSrc, _cbMapped + offset, alignedSize, sizeof(T));
+            }
+            if(plants!=null){
+                var dst=_cbMapped+offset;
+                ((float*)dst)[15]=-1;
+                ((float*)dst)[3]=(float)now;
+                plants.CopyTo(new Span<Vector4>(dst+256,plants.Length));
             }
             cbCursor += alignedSize;
             return _cbUpload.GPUVirtualAddress + (ulong)offset;
@@ -1538,17 +1554,37 @@ public sealed class D3D12Renderer : IViewportRenderer
                 _commandList.SetGraphicsRootConstantBufferView(0, AllocCb(in sFrame));
 
                 bool shadowReverseCull = false;
+                Vector4[] shadowInstances=new Vector4[512];
                 foreach (var item in renderables)
                 {
                     if (!item.Visible || !item.Material.CastShadows) continue;
                     if (!_meshes.TryGetValue(item.MeshId, out var mesh) || mesh.IndexCount == 0) continue;
 
+                    if(item.Material.IsTerrainChunk && mesh.Outside(item.WorldMatrix*cascadeVps[c],1f)) continue;
                     MeshTangentGenerator.ComputeNormalMatrixRows(item.WorldMatrix, out var sn0, out var sn1, out var sn2, out float sSign);
                     bool wantReverse = sSign < 0f;
                     if (wantReverse != shadowReverseCull)
                     {
                         shadowReverseCull = wantReverse;
                         _commandList.SetPipelineState(wantReverse ? _shadowReverseCullPso : _shadowPso);
+                    }
+                    var casters=item.Plants;
+                    if(casters is {Length:>0} && item.MeshId.StartsWith("mega",StringComparison.Ordinal)){
+                        // Sphere about pivot encloses any rotation, lean and the wind offset.
+                        float radius=(mesh.Center.Length()+mesh.Extent.Length())*1.08f;
+                        var m=cascadeVps[c];
+                        float sx=new Vector3(m.M11,m.M21,m.M31).Length();
+                        float sy=new Vector3(m.M12,m.M22,m.M32).Length();
+                        int count=0;
+                        for(int j=0;j<casters.Length;j+=2){
+                            var p=casters[j];
+                            var clip=Vector4.Transform(new Vector4(p.X,p.Y,p.Z,1),m);
+                            float reach=radius*p.W+1;
+                            if(Math.Abs(clip.X)>clip.W+reach*sx || Math.Abs(clip.Y)>clip.W+reach*sy)continue;
+                            shadowInstances[count++]=p;shadowInstances[count++]=casters[j+1];
+                        }
+                        if(count==0)continue;
+                        if(count<casters.Length)casters=shadowInstances[..count];
                     }
                     var sObj = new ShadowObjectCbData
                     {
@@ -1557,10 +1593,10 @@ public sealed class D3D12Renderer : IViewportRenderer
                         NormalMatrixRow1 = sn1,
                         NormalMatrixRow2 = sn2
                     };
-                    _commandList.SetGraphicsRootConstantBufferView(1, AllocCb(in sObj));
+                    _commandList.SetGraphicsRootConstantBufferView(1, AllocCb(in sObj,casters));
                     _commandList.IASetVertexBuffers(0, mesh.VertexBufferView);
                     _commandList.IASetIndexBuffer(mesh.IndexBufferView);
-                    _commandList.DrawIndexedInstanced((uint)mesh.IndexCount, 1, 0, 0, 0);
+                    _commandList.DrawIndexedInstanced((uint)mesh.IndexCount, (uint)(casters?.Length/2??1), 0, 0, 0);
                 }
             }
 
@@ -1591,6 +1627,7 @@ public sealed class D3D12Renderer : IViewportRenderer
             if (!item.Visible) continue;
             if (!_meshes.TryGetValue(item.MeshId, out var mesh) || mesh.IndexCount == 0) continue;
 
+            if(item.Material.IsTerrainChunk && mesh.Outside(item.WorldMatrix*viewProj,.1f)) continue;
             MeshTangentGenerator.ComputeNormalMatrixRows(item.WorldMatrix, out var pn0, out var pn1, out var pn2, out float pSign);
             bool wantReverse = pSign < 0f;
             if (wantReverse != prepassReverseCull)
@@ -1605,10 +1642,10 @@ public sealed class D3D12Renderer : IViewportRenderer
                 NormalMatrixRow0 = pn0,
                 NormalMatrixRow1 = pn1,
                 NormalMatrixRow2 = pn2
-            }));
+            },item.Plants));
             _commandList.IASetVertexBuffers(0, mesh.VertexBufferView);
             _commandList.IASetIndexBuffer(mesh.IndexBufferView);
-            _commandList.DrawIndexedInstanced((uint)mesh.IndexCount, 1, 0, 0, 0);
+            _commandList.DrawIndexedInstanced((uint)mesh.IndexCount, (uint)(item.Plants?.Length/2??1), 0, 0, 0);
         }
 
         _commandList.ResourceBarrierTransition(_normalBuffer!, ResourceStates.RenderTarget, ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource);
@@ -1789,7 +1826,7 @@ public sealed class D3D12Renderer : IViewportRenderer
             Layer1TextureResolutionWidth = Math.Max(settings.Layer1MaterialTextureResolution.X, 1f),
             Layer1TextureResolutionHeight = Math.Max(settings.Layer1MaterialTextureResolution.Y, 1f),
             Layer1MaterialSeed = settings.Layer1MaterialSeed,
-            Layer1MaterialCategory = 0,
+            Layer1MaterialCategory = settings.Layer1MaterialCategory,
             Layer1MaterialFlags = (settings.HasPaintedPbrLayer ? 1 : 0) |
                 (settings.Layer1HasMetallicMap ? 2 : 0) |
                 (settings.Layer1RandomOffset ? 4 : 0),
@@ -1798,7 +1835,8 @@ public sealed class D3D12Renderer : IViewportRenderer
             Layer1SlopeDistributionStrength = Math.Clamp(settings.Layer1SlopeDistributionStrength, 0f, 1.5f),
             Layer1AltitudeDistributionStrength = Math.Clamp(settings.Layer1AltitudeDistributionStrength, 0f, 1.5f),
             Layer1AntiTilingQuality = Math.Clamp(settings.Layer1AntiTilingQuality, 0, 3),
-            Layer1PomQuality = Math.Clamp(settings.Layer1PomQuality, 0, 3)
+            Layer1PomQuality = Math.Clamp(settings.Layer1PomQuality, 0, 3),
+            CarLightLeft=settings.CarLightLeft,CarLightRight=settings.CarLightRight,CarBeam=settings.CarBeam
         };
 
         var terrainLayersCb = BuildTerrainLayersCbData(settings, _uploadedCurvatureSize);
@@ -1823,6 +1861,7 @@ public sealed class D3D12Renderer : IViewportRenderer
             if (!item.Visible || objCounter >= MaxRenderablesPerFrame) continue;
             if (!_meshes.TryGetValue(item.MeshId, out var mesh) || mesh.IndexCount == 0) continue;
 
+            if(item.Material.IsTerrainChunk && mesh.Outside(item.WorldMatrix*viewProj,.1f)) continue;
             MeshTangentGenerator.ComputeNormalMatrixRows(item.WorldMatrix, out var nRow0, out var nRow1, out var nRow2, out float scaleSign);
             bool wantWire = settings.DebugView == DebugViewMode.TerrainWireframe && item.Material.IsTerrainChunk;
             int targetPsoState = wantWire ? 1 : (scaleSign < 0f ? 2 : 0);
@@ -1901,8 +1940,8 @@ public sealed class D3D12Renderer : IViewportRenderer
                     ObjectUvScale = Math.Max(mat.UvScale, 0.01f)
                 };
 
-                _commandList.SetGraphicsRootConstantBufferView(1, AllocCb(in objCb));
-                _commandList.DrawIndexedInstanced((uint)indexCount, 1, (uint)startIndex, 0, 0);
+                _commandList.SetGraphicsRootConstantBufferView(1, AllocCb(in objCb,item.Plants));
+                _commandList.DrawIndexedInstanced((uint)indexCount, (uint)(item.Plants?.Length/2??1), (uint)startIndex, 0, 0);
                 drawCalls++;
                 triCount += indexCount / 3;
             }
@@ -2654,7 +2693,12 @@ public sealed class D3D12Renderer : IViewportRenderer
                 settings.TerrainMultiLayerIndependentEnabled && _terrainMultiLayerPool.ActiveLayerCount > 0 ? 1 : 0,
                 settings.TerrainCurvatureMapEnabled && curvatureSize > 1 ? 1 : 0,
                 curvatureSize,
-                0)
+                0),
+            AutoLandscapeParams = new Vector4(
+                Math.Clamp(settings.TerrainAutoTransitionWidthDegrees, 1f, 30f),
+                Math.Clamp(settings.TerrainAutoNoiseScale, 0.0001f, 1f),
+                0f,
+                0f)
         };
     }
 

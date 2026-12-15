@@ -203,6 +203,7 @@ public sealed class TerrainPaintMask
     public List<TerrainMaterialLayer> Layers { get; } = new();
     public List<float[]> Weights { get; } = new();
     public List<float[]> OriginalWeights { get; } = new();
+    public TerrainAutoLandscapeSettings AutoLandscape { get; set; } = new();
 
     public int LayerCount => Layers.Count;
 
@@ -279,32 +280,53 @@ public sealed class TerrainPaintMask
     }
 
     /// <summary>
-    /// Builds a 512x512 RGBA8 weight texture (R=Layer0, G=Layer1, B=Layer2, A=Layer3) for fast GPU splatting.
+    /// Builds a 512x512 RGBA8 weight texture for the four paintable PBR layers.
+    /// G stores primary paint. Unused coverage retains the terrain base; B/A/R
+    /// store painted layers 2/3/4. The shader's secondary texture slots use this order.
     /// </summary>
-    public byte[] BuildGpuRgbaWeightTexture(int texSize = 512)
+    public byte[] BuildGpuRgbaWeightTexture(int texSize = 512, bool preserveBase = true)
     {
         var rgba = new byte[texSize * texSize * 4];
         for (int z = 0; z < texSize; z++)
         {
             float gz = (float)z / Math.Max(texSize - 1, 1) * (Resolution - 1);
-            int iz = Math.Clamp((int)MathF.Round(gz), 0, Resolution - 1);
+            int iz=(int)gz;
+            int row=Math.Min(iz+1,Resolution-1)*Resolution;
+            float fy=gz-iz;
             for (int x = 0; x < texSize; x++)
             {
                 float gx = (float)x / Math.Max(texSize - 1, 1) * (Resolution - 1);
-                int ix = Math.Clamp((int)MathF.Round(gx), 0, Resolution - 1);
+                int ix=(int)gx;
                 int sIdx = iz * Resolution + ix;
                 int dst = (z * texSize + x) * 4;
+                int next=Math.Min(ix+1,Resolution-1);
+                float fx=gx-ix;
+                float Weight(int layer){
+                    var w=Weights[layer];
+                    float a=w[sIdx]+fx*(w[iz*Resolution+next]-w[sIdx]);
+                    float b=w[row+ix]+fx*(w[row+next]-w[row+ix]);
+                    return a+fy*(b-a);
+                }
 
-                float w0 = Weights.Count > 0 ? Weights[0][sIdx] : 1f;
-                float w1 = Weights.Count > 1 && Layers[1].Visible ? Weights[1][sIdx] * Layers[1].Intensity : 0f;
-                float w2 = Weights.Count > 2 && Layers[2].Visible ? Weights[2][sIdx] * Layers[2].Intensity : 0f;
-                float w3 = Weights.Count > 3 && Layers[3].Visible ? Weights[3][sIdx] * Layers[3].Intensity : 0f;
+                // Manual strokes leave the original terrain visible outside the brush.
+                float wPrimary = !preserveBase && Weights.Count>0 ? Weight(0) : 0f;
+                if (Weights.Count > 1 && Layers[1].Visible)
+                    wPrimary += Weight(1);
+                float paintedSecondary1 = Weights.Count > 2 && Layers[2].Visible ? Weight(2) : 0f;
+                float paintedSecondary2 = Weights.Count > 3 && Layers[3].Visible ? Weight(3) : 0f;
+                float paintedSecondary3 = Weights.Count > 4 && Layers[4].Visible ? Weight(4) : 0f;
+                // Intensity scales automatic distribution only. Multiplying manual
+                // paint here made a full-strength brush unable to produce 100% of
+                // its selected material (for example a 0.7 layer intensity capped it).
+                float wSecondary1 = paintedSecondary1;
+                float wSecondary2 = paintedSecondary2;
+                float wSecondary3 = paintedSecondary3;
 
-                float sum = Math.Max(w0 + w1 + w2 + w3, 1e-5f);
-                rgba[dst] = (byte)Math.Clamp((int)MathF.Round((w0 / sum) * 255f), 0, 255);
-                rgba[dst + 1] = (byte)Math.Clamp((int)MathF.Round((w1 / sum) * 255f), 0, 255);
-                rgba[dst + 2] = (byte)Math.Clamp((int)MathF.Round((w2 / sum) * 255f), 0, 255);
-                rgba[dst + 3] = (byte)Math.Clamp((int)MathF.Round((w3 / sum) * 255f), 0, 255);
+                float sum = Math.Max(wPrimary + wSecondary1 + wSecondary2 + wSecondary3, preserveBase ? 1f : 1e-5f);
+                rgba[dst] = (byte)Math.Clamp((int)MathF.Round((wSecondary3 / sum) * 255f), 0, 255);
+                rgba[dst + 1] = (byte)Math.Clamp((int)MathF.Round((wPrimary / sum) * 255f), 0, 255);
+                rgba[dst + 2] = (byte)Math.Clamp((int)MathF.Round((wSecondary1 / sum) * 255f), 0, 255);
+                rgba[dst + 3] = (byte)Math.Clamp((int)MathF.Round((wSecondary2 / sum) * 255f), 0, 255);
             }
         }
         return rgba;
@@ -461,6 +483,46 @@ public sealed class TerrainPaintMask
         var opts = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
         return System.Text.Json.JsonSerializer.Deserialize<TerrainMaterialLayerStack>(File.ReadAllText(sidecar), opts);
     }
+
+    public static void SaveAutoLandscapeSidecar(string weightFilePath, TerrainAutoLandscapeSettings settings)
+    {
+        var opts = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web) { WriteIndented = true };
+        string sidecar = weightFilePath + ".auto.json";
+        string tmp = sidecar + ".tmp";
+        File.WriteAllText(tmp, System.Text.Json.JsonSerializer.Serialize(settings, opts));
+        File.Move(tmp, sidecar, overwrite: true);
+    }
+
+    public static TerrainAutoLandscapeSettings? LoadAutoLandscapeSidecar(string weightFilePath)
+    {
+        string sidecar = weightFilePath + ".auto.json";
+        if (!File.Exists(sidecar)) return null;
+        var opts = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        return System.Text.Json.JsonSerializer.Deserialize<TerrainAutoLandscapeSettings>(File.ReadAllText(sidecar), opts);
+    }
+}
+
+public enum TerrainAutoLandscapePreset
+{
+    PaisagemNatural,
+    MontanhasRochosas,
+    ColinasVerdes,
+    ValeNatural,
+    TerrenoArido
+}
+
+/// <summary>Persisted, deterministic auto-landscape layer distribution settings.</summary>
+public sealed class TerrainAutoLandscapeSettings
+{
+    public bool Enabled { get; set; }
+    public TerrainAutoLandscapePreset Preset { get; set; } = TerrainAutoLandscapePreset.PaisagemNatural;
+    public int Seed { get; set; } = 1337;
+    public float TransitionWidthDegrees { get; set; } = 8f;
+    public float NoiseStrength { get; set; } = 0.35f;
+    public float NoiseScale { get; set; } = 0.012f;
+    public float CurvatureStrength { get; set; } = 0.35f;
+
+    public TerrainAutoLandscapeSettings Clone() => (TerrainAutoLandscapeSettings)MemberwiseClone();
 }
 
 /// <summary>

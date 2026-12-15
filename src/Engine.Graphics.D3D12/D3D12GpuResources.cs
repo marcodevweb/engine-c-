@@ -192,7 +192,9 @@ internal unsafe struct LitFrameCbData
     public float Layer1AltitudeDistributionStrength; // 1020
     public int Layer1AntiTilingQuality; // 1024
     public int Layer1PomQuality; // 1028
-    private fixed byte _pad[248]; // 1032 + 248 = 1280 bytes (256 * 5)
+    private fixed byte _alignCar[8];
+    public Vector4 CarLightLeft,CarLightRight,CarBeam;
+    private fixed byte _pad[192];
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -604,5 +606,6 @@ internal unsafe struct TerrainLayersCbData
     public Vector4 GlobalBlendParams; // x=HeightBlendWidth, y=HeightInfluence, z=ManualPaintPriority, w=DistanceCullingMeters (336)
     public Vector4 GlobalScaleParams; // x=MinLayerContribution, y=MesoScaleMeters, z=MacroScaleMeters, w=ActiveLayerCount (352)
     public Int4 GlobalFlags;          // x=MultiLayerIndependentEnabled, y=CurvatureMapEnabled, z=CurvatureTexSize, w=Reserved (368)
-    private fixed byte _pad[144];     // 368 + 144 = 512 bytes (256 * 2)
+    public Vector4 AutoLandscapeParams; // x=Slope transition width in degrees, y=world-space regional noise scale (384)
+    private fixed byte _pad[128];     // 384 + 128 = 512 bytes (256 * 2)
 }
