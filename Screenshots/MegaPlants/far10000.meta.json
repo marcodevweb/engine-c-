@@ -62,7 +62,7 @@
   "altitudeDistributionStrength": 0.38,
   "antiTilingQuality": 2,
   "pomQuality": 2,
-  "drawCalls": 44,
-  "triangleCount": 512997,
-  "capturedUtc": "2026-12-14T18:40:07.793019Z"
+  "drawCalls": 51,
+  "triangleCount": 419324,
+  "capturedUtc": "2026-12-15T12:22:13.5803946Z"
 }

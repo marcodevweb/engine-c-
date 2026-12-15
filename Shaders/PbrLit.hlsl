@@ -552,11 +552,13 @@ struct PSInput
     float2 LightmapUv   : TEXCOORD3;
     float  ViewDepth    : TEXCOORD4;
     float4 WorldTangent : TEXCOORD5;
+    nointerpolation float PlantSeed : TEXCOORD6;
 };
 
 PSInput VSMain(VSInput input,uint iid:SV_InstanceID)
 {
     PSInput output;
+    output.PlantSeed = 0.0f;
     float4 worldPos = mul(float4(input.Position, 1.0f), gWorld);
     if(gWorld._44 < 0){
         float4 p=plants[2*iid], q=plants[2*iid+1];
@@ -565,9 +567,22 @@ PSInput VSMain(VSInput input,uint iid:SV_InstanceID)
         float a=cos(q.z), b=sin(q.z);
         float3x3 basis=float3x3(X*a+Z*b,up,Z*a-X*b);
         float3 pos=mul(input.Position,basis)*p.w;
-        pos.x+=sin(gWorld._14*1.8+p.x+0.6*p.z+pos.y)*pos.y*q.w*0.025;
+        float t = gWorld._14;
+        float phase = t * 1.8f + p.x * 0.13f + p.z * 0.17f + q.z;
+        float swayH = max(pos.y, 0.0f);
+        float trunkWave = sin(phase + pos.y * 0.45f);
+        float gustWave = cos(phase * 0.73f + p.x * 0.05f);
+        pos.x += (trunkWave * 0.022f + gustWave * 0.010f) * swayH * q.w;
+        pos.z += (cos(phase * 1.15f + pos.y * 0.35f) * 0.015f) * swayH * q.w;
+        if (input.TexCoord.y >= 2.0f)
+        {
+            float leafPhase = t * 4.6f + dot(pos.xyz, float3(2.3f, 3.1f, 2.7f));
+            pos.y += sin(leafPhase) * 0.016f * q.w * p.w;
+            pos.x += cos(leafPhase * 1.3f) * 0.012f * q.w * p.w;
+        }
         worldPos=float4(pos+p.xyz,1);
         input.Normal=mul(input.Normal,basis);
+        output.PlantSeed = frac(sin(dot(p.xz, float2(12.9898f, 78.233f))) * 43758.5453f);
     }
     output.PositionH = mul(worldPos, gViewProj);
     output.WorldPos = worldPos.xyz;
@@ -819,31 +834,47 @@ float4 PSMain(PSInput input) : SV_TARGET
 {
     // 1. Surface Albedo & Material Properties (in linear space)
     float3 albedo = gBaseColor;
-    if(gWorld._44<0){
+    float roughness = clamp(gRoughness, 0.045f, 1.0f);
+    float metallic = clamp(gMetallic, 0.0f, 1.0f);
+    bool isPlant = gWorld._44 < 0;
+    bool isLeaf = false;
+    if(isPlant){
         float2 uv=input.TexCoord;
-        float vein=abs(uv.x-.5);
         float grain=frac(sin(dot(floor(input.WorldPos*128),float3(7,31,19)))*4375.3);
         if(uv.y<0){
             float3 local=input.WorldPos;
             float ridges=sin(local.x*57+sin(local.z*64)+sin(local.y*4)+local.z*39);
             float birch=step(8.5,-uv.y);
-            albedo=lerp(float3(.102,.066,.041),float3(.48,.445,.38),birch)*(.68+.34*grain+.24*ridges);
+            float barkVar=lerp(0.88f,1.12f,input.PlantSeed);
+            albedo=lerp(float3(.102,.066,.041),float3(.48,.445,.38),birch)*(.68+.34*grain+.24*ridges)*barkVar;
+            roughness=clamp(0.86f-0.10f*grain+0.06f*abs(ridges),0.72f,0.96f);
         }else{
+            isLeaf=true;
             float canopy=saturate(uv.y-2);
+            float2 leafUv = input.LightmapUv * 14.0f;
+            float leafVein = abs(frac(leafUv.x * 0.5f) - 0.5f) * 2.0f;
             if(input.LightmapUv.y < 1.5){
                 float3 bary=float3(input.LightmapUv,1-input.LightmapUv.x-input.LightmapUv.y);
                 float edge=dot(bary,bary);
-                float2 cell=floor(input.LightmapUv*15);
-                float fleck=frac(52.982*frac(dot(cell,float2(.06711,.005837))));
-                float detail=saturate(1-length(fwidth(input.LightmapUv))*4);
-                clip(.56-edge+detail*(fleck-.45)*.52);
-                albedo*=lerp(1,.73+.54*fleck,detail);
+                float2 iCell = floor(leafUv);
+                float2 fCell = frac(leafUv);
+                float2 uCell = fCell * fCell * (3.0f - 2.0f * fCell);
+                float n00 = frac(52.9829189f * frac(dot(iCell, float2(0.06711056f, 0.00583715f))));
+                float n10 = frac(52.9829189f * frac(dot(iCell + float2(1.0f, 0.0f), float2(0.06711056f, 0.00583715f))));
+                float n01 = frac(52.9829189f * frac(dot(iCell + float2(0.0f, 1.0f), float2(0.06711056f, 0.00583715f))));
+                float n11 = frac(52.9829189f * frac(dot(iCell + float2(1.0f, 1.0f), float2(0.06711056f, 0.00583715f))));
+                float fleck = lerp(lerp(n00, n10, uCell.x), lerp(n01, n11, uCell.x), uCell.y);
+                float gradLen=length(fwidth(input.LightmapUv));
+                float detail=saturate(1-gradLen*4);
+                float distFill=saturate(gradLen*3.5f);
+                clip(lerp(0.68f,0.78f,distFill)-edge+detail*(fleck-.45)*.32);
+                albedo*=lerp(1.0f, 0.80f + 0.34f * fleck + 0.06f * leafVein, detail);
             }
-            albedo*=uv.x*(.46+.67*canopy+.13*grain);
+            float3 tintVar=lerp(float3(0.90f,0.97f,0.86f),float3(1.10f,1.02f,0.92f),input.PlantSeed);
+            albedo*=uv.x*(.48+.66*canopy+.12*grain)*tintVar;
+            roughness=clamp(0.64f+0.14f*(1.0f-canopy)+0.06f*grain,0.58f,0.82f);
         }
     }
-    float roughness = clamp(gRoughness, 0.045f, 1.0f);
-    float metallic = clamp(gMetallic, 0.0f, 1.0f);
 
     if (gIsCheckerboard != 0)
     {
@@ -1551,6 +1582,14 @@ float layer1ClearCoat = 0.0f;
 
     float combinedShadow = shadow * cloudShadow;
     float3 directLighting = (diffuse + specular) * sunIrradiance * NdotL * combinedShadow;
+    if (isLeaf && gSunEnabled != 0)
+    {
+        float viewDotBack = pow(saturate(dot(-L, V)), 3.0f);
+        float wrapBack = saturate(dot(-N, L) * 0.55f + 0.35f);
+        float sss = (viewDotBack * 0.45f + wrapBack * 0.18f) * (0.30f + 0.70f * combinedShadow);
+        float3 leafSssColor = albedo * float3(1.18f, 1.42f, 0.55f);
+        directLighting += leafSssColor * sunIrradiance * sss * 0.24f;
+    }
 
     // Clear coat is an energy-conserving dielectric lobe layered over the base material.
     float coatRoughness = layer1ClearCoatRoughness;

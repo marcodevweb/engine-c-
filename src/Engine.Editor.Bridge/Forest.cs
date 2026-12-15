@@ -5,12 +5,33 @@ using Engine.Serialization;
 using Engine.Terrain;
 namespace Engine.Editor.Bridge;
 
+public enum VegetationQualityPreset { Low, Medium, High, Ultra, Gtx1650Optimized }
+
 public static class Forest
 {
+    public static VegetationQualityPreset QualityPreset { get; set; } = VegetationQualityPreset.Gtx1650Optimized;
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<(int Kind, int X, int Z), int> _lodHistory = new();
     static readonly Vector3[] Colors=[new(.053f,.148f,.029f),new(.135f,.176f,.078f),new(.069f,.125f,.038f),new(.048f,.109f,.061f),new(.054f,.141f,.031f),new(.091f,.153f,.031f),new(.048f,.129f,.032f),new(.112f,.19f,.043f)];
     public static IEnumerable<SceneRenderable> Draw(Grove g,TerrainData t,Vector3 eye,IViewportRenderer gpu,HashSet<string> cache,Matrix4x4 vp)
     {
         var h=t.Heightmap;
+        if(_lodHistory.Count>250000)_lodHistory.Clear();
+        float projScale = MathF.Sqrt(vp.M12 * vp.M12 + vp.M22 * vp.M22 + vp.M32 * vp.M32);
+        float fovNorm = projScale > 0.05f && projScale < 20f ? projScale / 1.83f : 1f;
+        float lodScale = QualityPreset switch
+        {
+            VegetationQualityPreset.Low => 0.55f,
+            VegetationQualityPreset.Medium => 0.80f,
+            VegetationQualityPreset.High => 1.25f,
+            VegetationQualityPreset.Ultra => 1.70f,
+            _ => 1.05f, // Gtx1650Optimized
+        };
+        int maxShadowLod = QualityPreset switch
+        {
+            VegetationQualityPreset.Low => 0,
+            VegetationQualityPreset.Ultra => 2,
+            _ => 1,
+        };
         var groups=new Dictionary<(int,int),List<Vector4>>();
         foreach(var p in g.Items){
             if(p.Terrain!=t.EntityId || (uint)p.Kind>=g.Palette.Count) continue;
@@ -55,9 +76,24 @@ public static class Forest
                 fade = tFade * tFade * (3f - 2f * tFade);
                 if (fade < 0.02f) continue;
             }
-            // Stagger switches within a grove while keeping a stable threshold per plant.
-            float ratio=dist/(size*(1+.065f*MathF.Sin(p.Angle*9+p.X)));
-            int lod=ratio<1.3f?0:ratio<3.6f?1:ratio<9?2:3;
+            // Screen-size projected LOD 2.0 with stagger and hysteresis so large trees preserve detail at long range.
+            float ratio=dist/(size*fovNorm*lodScale*(1+.065f*MathF.Sin(p.Angle*9+p.X)));
+            var key=(p.Kind,(int)MathF.Round(p.X*4f),(int)MathF.Round(p.Z*4f));
+            int prevLod=_lodHistory.GetValueOrDefault(key,-1);
+            float t0=1.65f,t1=4.10f,t2=9.6f;
+            int targetLod=ratio<t0?0:ratio<t1?1:ratio<t2?2:3;
+            int lod;
+            if(prevLod<0||Math.Abs(targetLod-prevLod)>1){
+                lod=targetLod;
+            }else{
+                lod=prevLod switch{
+                    0=>ratio>t0*1.10f?1:0,
+                    1=>ratio<t0*0.90f?0:ratio>t1*1.10f?2:1,
+                    2=>ratio<t1*0.90f?1:ratio>t2*1.10f?3:2,
+                    _=>ratio<t2*0.90f?2:3,
+                };
+            }
+            _lodHistory[key]=lod;
             if(!groups.TryGetValue((p.Kind,lod),out var data))groups[(p.Kind,lod)]=data=[];
             var n=p.Align?h.SampleNormal(p.X,p.Z):Vector3.UnitY;
             data.Add(new(pos,p.Scale*fade));
@@ -68,7 +104,7 @@ public static class Forest
             string id=$"mega{s.Model}-{lod}";
             if(cache.Add(id))gpu.UploadOrUpdateMesh(id,lod==0?Botany.Model(s.Model,0):Botany.CrownModel(s.Model,lod));
             foreach(var batch in data.Chunk(512))
-                yield return new SceneRenderable{EntityId=id,MeshId=id,Plants=batch,Material=new(){BaseColor=Colors[s.Model/4],IsCheckerboard=false,Roughness=.76f,CastShadows=s.Shadows&&lod<2}};
+                yield return new SceneRenderable{EntityId=id,MeshId=id,Plants=batch,Material=new(){BaseColor=Colors[s.Model/4],IsCheckerboard=false,Roughness=.76f,CastShadows=s.Shadows&&lod<=maxShadowLod}};
         }
     }
 

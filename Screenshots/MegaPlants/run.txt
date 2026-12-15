@@ -32,11 +32,11 @@ plant29 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\p
 plant30 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant30.png
 plant31 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\plant31.png
 far10000 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\far10000.png
-10000 29,9 fps
+10000 52,8 fps
 far50000 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\far50000.png
-50000 23,1 fps
+50000 37,7 fps
 far100000 True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\far100000.png
-100000 15,8 fps
+100000 28,6 fps
 near True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\near.png
 mountain True C:\Users\Cliente Xpert\Downloads\engine c#\Screenshots\MegaPlants\mountain.png
 done

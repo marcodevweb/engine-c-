@@ -46,7 +46,19 @@ PSInput VSMain(VSInput input,uint iid:SV_InstanceID)
         float a=cos(q.z), b=sin(q.z);
         float3x3 basis=float3x3(X*a+Z*b,up,Z*a-X*b);
         float3 pos=mul(input.Position,basis)*p.w;
-        pos.x+=sin(gWorld._14*1.8+p.x+0.6*p.z+pos.y)*pos.y*q.w*0.025;
+        float t = gWorld._14;
+        float phase = t * 1.8f + p.x * 0.13f + p.z * 0.17f + q.z;
+        float swayH = max(pos.y, 0.0f);
+        float trunkWave = sin(phase + pos.y * 0.45f);
+        float gustWave = cos(phase * 0.73f + p.x * 0.05f);
+        pos.x += (trunkWave * 0.022f + gustWave * 0.010f) * swayH * q.w;
+        pos.z += (cos(phase * 1.15f + pos.y * 0.35f) * 0.015f) * swayH * q.w;
+        if (input.TexCoord.y >= 2.0f)
+        {
+            float leafPhase = t * 4.6f + dot(pos.xyz, float3(2.3f, 3.1f, 2.7f));
+            pos.y += sin(leafPhase) * 0.016f * q.w * p.w;
+            pos.x += cos(leafPhase * 1.3f) * 0.012f * q.w * p.w;
+        }
         worldPos=float4(pos+p.xyz,1);
         input.Normal=mul(input.Normal,basis);
     }
@@ -65,7 +77,8 @@ float4 PSMain(PSInput input) : SV_TARGET
         float2 cell=floor(input.canopy*15);
         float fleck=frac(52.982*frac(dot(cell,float2(.06711,.005837))));
         float detail=saturate(1-length(fwidth(input.canopy))*4);
-        clip(.56-edge+detail*(fleck-.45)*.52);
+        float distFill=saturate(length(fwidth(input.canopy))*3.5f);
+        clip(lerp(0.56f,0.68f,distFill)-edge+detail*(fleck-.45)*.52);
     }
     float3 n = normalize(input.WorldNormal);
     return float4(n * 0.5f + 0.5f, gRoughnessPad.x);
